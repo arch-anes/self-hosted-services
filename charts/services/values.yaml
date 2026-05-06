@@ -111,6 +111,8 @@ applications:
   joal: {}
   #   enabled: true
   #   private: false
+  kokoro: {}
+  #   enabled: true
   lidarr: {}
   #   enabled: true
   #   private: false
