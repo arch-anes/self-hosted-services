@@ -338,7 +338,6 @@
                 "opencode",
                 "pgadmin4",
                 "postgresql",
-                "prometheus",
                 "prowlarr",
                 "radarr",
                 "red",
@@ -358,6 +357,7 @@
                 "valheim",
                 "vaultwarden",
                 "velero",
+                "victoria_metrics",
                 "wakapi",
                 "woodpecker",
                 "zfs_exporter"
