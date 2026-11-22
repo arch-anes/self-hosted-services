@@ -34,6 +34,8 @@ spec:
     replicaCount: 1
     podAnnotations:
       secret.reloader.stakater.com/reload: "{{ .Values.fqdn }}-tls,postgresql-cluster-cert"
+    podLabels:
+      networking.arch-anes.io/private: {{ include "app.private" (list . "stalwart") | default "false" | quote }}
     certificate:
       secretName: "{{ .Values.fqdn }}-tls"
       certmanager:
@@ -341,6 +343,7 @@ spec:
           enabled: {{ include "metrics.enabled" . | default false }}
     ingress:
       enabled: true
+      className: {{ include "app.ingressClass" (list . "stalwart") | quote }}
       annotations:
         {{- if include "app.private" (list . "stalwart") }}
         traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
@@ -364,7 +367,7 @@ spec:
             - mail.{{ .Values.fqdn }}
             - {{ .Values.fqdn }}
     traefik:
-      enabled: true
+      enabled: false
       ports:
         submissions:
           match: HostSNI(`mail.{{ .Values.fqdn }}`)
@@ -488,4 +491,76 @@ spec:
                 attrs:
                   attributes:
                     mail: info@{{ .Values.fqdn }}
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransportTCP
+metadata:
+  name: stalwart
+  namespace: "{{ .Values.applicationsNamespace }}"
+  labels:
+    networking.arch-anes.io/public: {{ if include "app.private" (list . "stalwart") }}"false"{{ else }}"true"{{ end }}
+spec:
+  proxyProtocol:
+    version: 2
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: stalwart-smtps
+  namespace: "{{ .Values.applicationsNamespace }}"
+  labels:
+    networking.arch-anes.io/public: {{ if include "app.private" (list . "stalwart") }}"false"{{ else }}"true"{{ end }}
+spec:
+  entryPoints:
+    - smtp
+  routes:
+    - match: HostSNI(`mail.{{ .Values.fqdn }}`)
+      services:
+        - name: stalwart
+          port: submissions
+          serversTransport: stalwart
+  tls:
+    passthrough: true
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: stalwart-imaps
+  namespace: "{{ .Values.applicationsNamespace }}"
+  labels:
+    networking.arch-anes.io/public: {{ if include "app.private" (list . "stalwart") }}"false"{{ else }}"true"{{ end }}
+spec:
+  entryPoints:
+    - imap
+  routes:
+    - match: HostSNI(`mail.{{ .Values.fqdn }}`)
+      services:
+        - name: stalwart
+          port: imaptls
+          serversTransport: stalwart
+  tls:
+    passthrough: true
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: stalwart-mx
+  namespace: "{{ .Values.applicationsNamespace }}"
+  labels:
+    networking.arch-anes.io/public: {{ if include "app.private" (list . "stalwart") }}"false"{{ else }}"true"{{ end }}
+spec:
+  entryPoints:
+    - mx
+  routes:
+    - match: HostSNI(`mail.{{ .Values.fqdn }}`)
+      services:
+        - name: stalwart
+          port: smtp
+          serversTransport: stalwart
+  tls:
+    passthrough: true
 {{- end }}

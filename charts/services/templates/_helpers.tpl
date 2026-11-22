@@ -13,6 +13,16 @@
   {{- dig "private" $privateDefault $appValues | ternary "true" "" -}}
 {{- end -}}
 
+{{- define "app.ingressClass" -}}
+  {{- $scope := index . 0 -}}
+  {{- $app := index . 1 -}}
+  {{- if include "app.private" (list $scope $app) -}}
+traefik
+  {{- else -}}
+traefik-public
+  {{- end -}}
+{{- end -}}
+
 {{- define "app.require" -}}
   {{- $scope := index . 0 -}}
   {{- $thisApp := index . 1 -}}
@@ -30,6 +40,18 @@
 {{- define "ldap.base_dn" -}}
   {{- $d := trimSuffix "." (lower .Values.fqdn) -}}
   {{- printf "dc=%s" (join ",dc=" (splitList "." $d)) -}}
+{{- end -}}
+
+{{- define "ip.cluster_pod_cidr" -}}
+10.42.0.0/16
+{{- end -}}
+
+{{- define "ip.cluster_service_cidr" -}}
+10.43.0.0/16
+{{- end -}}
+
+{{- define "ip.kubernetes_service_ip" -}}
+10.43.0.1
 {{- end -}}
 
 {{- define "ip.local_ipv4_ranges" -}}
