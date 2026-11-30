@@ -15,7 +15,7 @@ spec:
   values:
     image:
       repository: public.ecr.aws/docker/library/odoo
-      tag: 19.0@sha256:03a47921f9eef2c225ded1167fe7828465d2b3177883f30d173bb1c3c792949b
+      tag: 19.0@sha256:c30b26d599d06c2fe9ce5c215725f034ad7636326b4f9ce2469eabb5e59ea1a3
     podOptions:
       defaultAffinity: false
     workload:
