@@ -105,7 +105,7 @@ spec:
                           name: gluetun
                           key: server_countries
                 - name: socks5
-                  image: ghcr.io/heiher/hev-socks5-server:main
+                  image: ghcr.io/heiher/hev-socks5-server:2.14.0
                   ports:
                     - name: socks5
                       containerPort: 1080
