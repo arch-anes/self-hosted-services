@@ -489,11 +489,6 @@ spec:
                 pg_hba:
                   - "hostssl all all 10.42.0.0/16 scram-sha-256"
                   - "hostssl all all 10.43.0.0/16 scram-sha-256"
-                  # Remove once https://github.com/stalwartlabs/stalwart/issues/2380 is resolved and the application no longer requires non-SSL connections to the database
-                  {{- if (include "app.enabled" (list . "stalwart")) }}
-                  - "hostnossl stalwart stalwart 10.42.0.0/16 scram-sha-256"
-                  - "hostnossl stalwart stalwart 10.43.0.0/16 scram-sha-256"
-                  {{- end }}
           users:
             - name: postgres
               password:
