@@ -336,9 +336,8 @@ spec:
                 model: authentik_policies_expression.expressionpolicy
                 attrs:
                   expression: |
-                    recovery_email = context.get("pending_user").attributes.get("recovery_email")
-                    if recovery_email:
-                        context["email"] = recovery_email
+                    recovery_email = context["pending_user"].attributes.get("recovery_email")
+                    context["email"] = recovery_email or context["pending_user"].email
                     return True
               - identifiers:
                   name: default-recovery-user-write
