@@ -563,12 +563,15 @@ spec:
                 id: prompt-recovery-email
                 model: authentik_stages_prompt.prompt
                 attrs:
-                  field_key: recovery_email
+                  field_key: attributes.recovery_email
                   label: Recovery Email
                   type: email
                   required: false
                   placeholder: recovery@example.com
                   order: 100
+                  initial_value: |
+                    return user.attributes.get("recovery_email", "") or user.attributes.get("recoveryEmail", "")
+                  initial_value_expression: true
               - identifiers:
                   name: default-user-settings
                 model: authentik_stages_prompt.promptstage
