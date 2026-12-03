@@ -102,6 +102,9 @@ spec:
       {{- end }}
     global:
       checkNewVersion: false
+    tlsOptions:
+      default:
+        minVersion: VersionTLS13
     accessLog:
       enabled: true
       addInternals: true
