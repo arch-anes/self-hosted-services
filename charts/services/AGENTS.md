@@ -80,9 +80,10 @@ This guide applies to the `charts/services` subtree. Follow the repository-wide
   annotation changes. Validate the rendered workload and run the standard
   chart checks; retain unit tests for helper logic or other behavior that
   cannot be verified from rendered output.
-- You MUST NOT set CPU limits. For TrueCharts or TrueForge charts, explicitly
-  set the CPU limit to `null`. See [Stop using CPU limits][cpu-limits] for the
-  rationale.
+- You MUST NOT set CPU limits. For TrueCharts or TrueForge charts, set the CPU
+  limit to `0` in the shared resources and in every container-level resource
+  override, including sidecars. Verify the rendered workloads contain no
+  `limits.cpu`. See [Stop using CPU limits][cpu-limits] for the rationale.
 
 ### 3.2 Backups
 
