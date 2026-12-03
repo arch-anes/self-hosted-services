@@ -572,6 +572,14 @@ spec:
               databases:
                 - immich
             {{- end }}
+            {{- if (include "app.enabled" (list . "lidarr")) }}
+            - name: lidarr
+              password:
+                type: AlphaNumeric
+              databases:
+                - lidarr_log
+                - lidarr_main
+            {{- end }}
             {{- if (include "app.enabled" (list . "miniflux")) }}
             - name: miniflux
               password:

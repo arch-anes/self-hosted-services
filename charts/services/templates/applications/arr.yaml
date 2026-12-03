@@ -9,6 +9,8 @@
 #   prowlarr_api_key: "some_key"
 #   tdarr_api_key: "some_key"
 #   # Generate 32 characters key: openssl rand -hex 16
+#   lidarr_api_key: "some_key"
+#   # Generate 32 characters key: openssl rand -hex 16
 #   radarr_api_key: "some_key"
 #   # Generate 32 characters key: openssl rand -hex 16
 #   sonarr_api_key: "some_key"

@@ -173,6 +173,9 @@ applications:
   joal: {}
   #   enabled: true
   #   private: false
+  lidarr: {}
+  #   enabled: true
+  #   private: false
   llama_cpp:
     # enabled: true
     use_vulkan: false

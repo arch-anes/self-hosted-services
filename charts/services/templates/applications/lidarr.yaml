@@ -1,0 +1,128 @@
+{{- if (include "app.enabled" (list . "lidarr")) }}
+{{- include "app.require" (list . "Lidarr" "postgresql" "PostgreSQL") -}}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: lidarr
+  namespace: "{{ .Values.applicationsNamespace }}"
+spec:
+  chart: oci://oci.trueforge.org/truecharts/lidarr
+  version: 31.0.1
+  targetNamespace: "{{ .Values.applicationsNamespace }}"
+  serverSide: "true"
+  forceConflicts: true
+  values:
+    podOptions:
+      defaultAffinity: false
+    workload:
+      main:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        podSpec:
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchExpressions:
+                      - key: app.kubernetes.io/instance
+                        operator: In
+                        values:
+                          - jellyfin
+                  topologyKey: "kubernetes.io/hostname"
+          containers:
+            main:
+              env:
+                LIDARR__APP__THEME: dark
+                LIDARR__AUTH__METHOD: Forms
+                LIDARR__AUTH__REQUIRED: Enabled
+                LIDARR__POSTGRES__HOST: postgresql-primary
+                LIDARR__POSTGRES__PORT: "5432"
+                LIDARR__POSTGRES__MAINDB: lidarr_main
+                LIDARR__POSTGRES__LOGDB: lidarr_log
+                LIDARR__POSTGRES__USER: lidarr
+                LIDARR__AUTH__APIKEY:
+                  secretKeyRef:
+                    name: arr
+                    key: lidarr_api_key
+                    expandObjectName: false
+                LIDARR__POSTGRES__PASSWORD:
+                  secretKeyRef:
+                    name: postgresql-pguser-lidarr
+                    key: password
+                    expandObjectName: false
+                PGSSLMODE: verify-full
+                PGSSLROOTCERT: /etc/postgres/tls/ca.crt
+                PGSSLCERT: /etc/postgres/tls/tls.crt
+                PGSSLKEY: /etc/postgres/tls/tls.key
+            exportarr:
+              env:
+                API_KEY:
+                  secretKeyRef:
+                    name: arr
+                    key: lidarr_api_key
+                    expandObjectName: false
+              resources:
+                requests:
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+                  cpu: 0
+    resources:
+      requests:
+        memory: {{ include "app.resources.memory" (list $ "500Mi") }}
+        cpu: {{ include "app.resources.cpu" (list $ "250m") }}
+      limits:
+        memory: 1Gi
+        cpu: 0
+    global:
+      traefik:
+        commonMiddlewares: []
+    ingress:
+      main:
+        enabled: true
+        annotations:
+          {{- if include "app.private" (list . "lidarr") }}
+          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
+          {{- end }}
+          homer.service.name: Arr
+          homer.item.name: Lidarr
+          homer.item.logo: "https://raw.githubusercontent.com/Lidarr/Lidarr/3dd04cecbf6f03a1d263ce20e8da82a7a1727320/Logo/256.png"
+        hosts:
+          - host: lidarr.{{ .Values.fqdn }}
+            paths:
+              - path: /
+        tls:
+          - secretName: "{{ .Values.fqdn }}-tls"
+            hosts:
+              - lidarr.{{ .Values.fqdn }}
+    persistence:
+      postgresql-certs:
+        enabled: true
+        type: secret
+        objectName: postgresql-cluster-cert
+        expandObjectName: false
+        mountPath: /etc/postgres/tls
+        readOnly: true
+        defaultMode: "0400"
+      config:
+        type: emptyDir
+      multimedia:
+        enabled: true
+        type: pvc
+        mountPath: /jellyfin
+        existingClaim: multimedia
+    metrics:
+      main:
+        enabled: {{ include "metrics.enabled" . | default false }}
+        endpoints:
+          - port: metrics
+            path: /metrics
+            relabelings:
+              - action: replace
+                # Stable “instance” = app.kubernetes.io/instance (bazarr|chaptarr|lidarr|prowlarr|radarr|sonarr|)
+                sourceLabels: [__meta_kubernetes_namespace, __meta_kubernetes_pod_label_app_kubernetes_io_instance]
+                separator: ":"
+                replacement: "$1$2"
+                targetLabel: instance
+{{- end }}

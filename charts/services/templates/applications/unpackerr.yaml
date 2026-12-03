@@ -59,6 +59,14 @@ spec:
                     key: radarr_api_key
                     expandObjectName: false
                 {{- end }}
+                {{- if (include "app.enabled" (list . "lidarr")) }}
+                UN_LIDARR_0_URL: http://lidarr:8686
+                UN_LIDARR_0_API_KEY:
+                  secretKeyRef:
+                    name: arr
+                    key: lidarr_api_key
+                    expandObjectName: false
+                {{- end }}
                 {{- if .Values.applications.unpackerr.dashboard.enabled }}
                 UN_WEBSERVER_UI_PASSWORD:
                   secretKeyRef:
