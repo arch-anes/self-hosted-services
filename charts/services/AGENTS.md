@@ -189,6 +189,9 @@ The following annotations are optional:
 - You MUST express container images with conventional `repository` and `tag`
   fields so Renovate's regex managers can detect them.
 - You MUST use the `oci://` prefix in the `chart` field for OCI Helm charts.
+- You MUST check the latest published chart version in the upstream OCI
+  registry before adding or updating an application. Chart and application
+  versions can diverge.
 - You MUST keep Helm dependencies discoverable through the `chart`, `repo`, and
   `version` fields used by Renovate.
 - You SHOULD run `scripts/check-helm-chart-values.py` from the repository root
