@@ -165,6 +165,7 @@ spec:
           {{- if include "app.private" (list . "home_assistant") }}
           traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
           {{- end }}
+          traefik.ingress.kubernetes.io/router.tls.options: platform-compat@kubernetescrd
           homer.service.name: Automation
           homer.item.name: "Home Assistant"
           homer.item.logo: "https://upload.wikimedia.org/wikipedia/en/4/49/Home_Assistant_logo_%282023%29.svg"
