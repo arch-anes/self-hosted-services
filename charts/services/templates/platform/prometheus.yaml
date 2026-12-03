@@ -531,6 +531,8 @@ spec:
                           key: grafana-gotify-token
                     - name: EXTENDED_DETAILS
                       value: "true"
+                    - name: DISPATCH_ERRORS
+                      value: "true"
       - apiVersion: v1
         kind: Service
         metadata:

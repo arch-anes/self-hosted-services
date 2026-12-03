@@ -86,6 +86,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: Postgres Exporter is encountering scrape errors
+                    description: The PostgreSQL exporter for {{ "{{" }} $labels.pod {{ "}}" }} is returning scrape errors.
                 - alert: ExporterDown
                   expr: avg_over_time(up{job="crunchy-postgres-exporter",exported_job!="patroni"}[5m]) < 0.5
                   for: 10s
@@ -93,6 +94,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: Postgres exporter has been down at least 50% of the last 5 minutes
+                    description: The PostgreSQL exporter for {{ "{{" }} $labels.pod {{ "}}" }} has been unreachable for at least 50% of the last 5 minutes.
                 - alert: PGIsUp
                   expr: pg_up < 1 or patroni_postgres_running < 1
                   for: 60s
@@ -100,6 +102,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: Postgres exporter cannot communicate with PostgreSQL
+                    description: The PostgreSQL exporter cannot connect to {{ "{{" }} $labels.pod {{ "}}" }}; the database may be down or refusing connections.
                 - alert: PGNoPrimary
                   expr: max by (cluster_name) (ccp_is_in_recovery_status) < 2
                   for: 30s
@@ -107,6 +110,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: PostgreSQL cluster has no primary instance
+                    description: PostgreSQL cluster {{ "{{" }} $labels.cluster_name {{ "}}" }} has no primary instance.
                 - alert: PGIdleTxnWarning
                   expr: ccp_connection_stats_max_idle_in_txn_time > 300
                   for: 60s
@@ -114,6 +118,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: A session has been idle in transaction for over 5 minutes
+                    description: A session on {{ "{{" }} $labels.pod {{ "}}" }} has been idle in transaction for over 5 minutes.
                 - alert: PGIdleTxnCritical
                   expr: ccp_connection_stats_max_idle_in_txn_time > 900
                   for: 60s
@@ -121,6 +126,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: A session has been idle in transaction for over 15 minutes
+                    description: A session on {{ "{{" }} $labels.pod {{ "}}" }} has been idle in transaction for over 15 minutes.
                 - alert: PGQueryTimeWarning
                   expr: ccp_connection_stats_max_query_time > 43200
                   for: 60s
@@ -128,6 +134,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: A query has been running for over 12 hours
+                    description: A query on {{ "{{" }} $labels.pod {{ "}}" }} has been running for over 12 hours.
                 - alert: PGQueryTimeCritical
                   expr: ccp_connection_stats_max_query_time > 86400
                   for: 60s
@@ -135,6 +142,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: A query has been running for over 1 day
+                    description: A query on {{ "{{" }} $labels.pod {{ "}}" }} has been running for over 1 day.
                 - alert: PGConnPercWarning
                   expr: 100 * (ccp_connection_stats_total / ccp_connection_stats_max_connections) > 75
                   for: 60s
@@ -142,6 +150,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: PostgreSQL is using over 75% of available connections
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is using over 75% of available connections.
                 - alert: PGConnPercCritical
                   expr: 100 * (ccp_connection_stats_total / ccp_connection_stats_max_connections) > 90
                   for: 60s
@@ -149,6 +158,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: PostgreSQL is using over 90% of available connections
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is using over 90% of available connections.
                 - alert: PGDiskSizeWarning
                   expr: 100 * ((ccp_nodemx_data_disk_total_bytes - ccp_nodemx_data_disk_available_bytes) / ccp_nodemx_data_disk_total_bytes) > 75
                   for: 60s
@@ -156,6 +166,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: PostgreSQL data disk usage is over 75%
+                    description: The PostgreSQL data disk for {{ "{{" }} $labels.pod {{ "}}" }} is over 75% full.
                 - alert: PGDiskSizeCritical
                   expr: 100 * ((ccp_nodemx_data_disk_total_bytes - ccp_nodemx_data_disk_available_bytes) / ccp_nodemx_data_disk_total_bytes) > 90
                   for: 60s
@@ -163,6 +174,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: PostgreSQL data disk usage is over 90%
+                    description: The PostgreSQL data disk for {{ "{{" }} $labels.pod {{ "}}" }} is over 90% full.
                 - alert: DiskFillPredict
                   expr: predict_linear(ccp_nodemx_data_disk_available_bytes{mount_point!~"tmpfs"}[1h], 24 * 3600) < 0 and 100 * ((ccp_nodemx_data_disk_total_bytes - ccp_nodemx_data_disk_available_bytes) / ccp_nodemx_data_disk_total_bytes) > 70
                   for: 5m
@@ -170,6 +182,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: PostgreSQL data disk predicted to fill within 24 hours
+                    description: The PostgreSQL data disk for {{ "{{" }} $labels.pod {{ "}}" }} is predicted to fill within 24 hours.
                 - alert: PGClusterRoleChange
                   expr: count by (pg_cluster) (ccp_is_in_recovery_status != ignoring(instance,ip,pod,role) (ccp_is_in_recovery_status offset 5m)) >= 1
                   for: 60s
@@ -177,6 +190,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: PostgreSQL cluster had a switchover/failover event
+                    description: PostgreSQL cluster {{ "{{" }} $labels.pg_cluster {{ "}}" }} had a switchover or failover event in the last 5 minutes.
                 - alert: PGReplicationByteLagWarning
                   expr: ccp_replication_lag_size_bytes > 5.24288e+07
                   for: 60s
@@ -184,6 +198,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: A replica is lagging over 50MB behind
+                    description: A PostgreSQL replica of {{ "{{" }} $labels.pod {{ "}}" }} is more than 50MB behind.
                 - alert: PGReplicationByteLagCritical
                   expr: ccp_replication_lag_size_bytes > 1.048576e+08
                   for: 60s
@@ -191,6 +206,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: A replica is lagging over 100MB behind
+                    description: A PostgreSQL replica of {{ "{{" }} $labels.pod {{ "}}" }} is more than 100MB behind.
                 - alert: PGReplicationSlotsInactive
                   expr: ccp_replication_slots_active == 0
                   for: 60s
@@ -198,6 +214,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: One or more replication slots are inactive
+                    description: One or more replication slots on {{ "{{" }} $labels.pod {{ "}}" }} are inactive.
                 - alert: PGXIDWraparoundWarning
                   expr: ccp_transaction_wraparound_percent_towards_wraparound > 50
                   for: 60s
@@ -205,6 +222,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: PostgreSQL is over 50% towards transaction ID wraparound
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 50% towards transaction ID wraparound.
                 - alert: PGXIDWraparoundCritical
                   expr: ccp_transaction_wraparound_percent_towards_wraparound > 75
                   for: 60s
@@ -212,6 +230,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: PostgreSQL is over 75% towards transaction ID wraparound
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 75% towards transaction ID wraparound.
                 - alert: PGEmergencyVacuumWarning
                   expr: ccp_transaction_wraparound_percent_towards_emergency_autovac > 110
                   for: 60s
@@ -219,6 +238,7 @@ spec:
                     severity: warning
                   annotations:
                     summary: PostgreSQL is over 110% beyond autovacuum_freeze_max_age — autovacuum may need tuning
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 110% beyond autovacuum_freeze_max_age; autovacuum may need tuning.
                 - alert: PGEmergencyVacuumCritical
                   expr: ccp_transaction_wraparound_percent_towards_emergency_autovac > 125
                   for: 60s
@@ -226,13 +246,15 @@ spec:
                     severity: critical
                   annotations:
                     summary: PostgreSQL is over 125% beyond autovacuum_freeze_max_age — autovacuum needs tuning
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 125% beyond autovacuum_freeze_max_age; autovacuum needs tuning.
                 - alert: PGArchiveCommandStatus
-                  expr: ccp_archive_command_status_seconds_since_last_fail > 300
+                  expr: pg_stat_archiver_last_archive_age{role="master"} > 300
                   for: 60s
                   labels:
                     severity: critical
                   annotations:
                     summary: PostgreSQL has a recent failing archive command
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} has not archived WAL for more than 5 minutes.
                 - alert: PGSequenceExhaustion
                   expr: ccp_sequence_exhaustion_count > 0
                   for: 60s
@@ -240,6 +262,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: One or more sequences are over 75% usage
+                    description: One or more sequences on {{ "{{" }} $labels.pod {{ "}}" }} are over 75% used.
                 - alert: PGSettingsPendingRestart
                   expr: ccp_settings_pending_restart_count > 0
                   for: 60s
@@ -247,6 +270,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: PostgreSQL has settings in pg_settings pending a restart
+                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} has settings pending a restart.
                 # repo1 (remote): full weekly on Tuesday, incremental daily
                 - alert: PGBackrestRepo1FullBackupStale
                   expr: ccp_backrest_last_full_backup_time_since_completion_seconds{stanza="db",repo="1"} > 648000
@@ -255,6 +279,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: pgBackRest repo1 full backup has not completed in over 7 days
+                    description: The pgBackRest repo1 full backup for stanza db has not completed in over 7 days.
                 - alert: PGBackrestRepo1IncrBackupStale
                   expr: ccp_backrest_last_incr_backup_time_since_completion_seconds{stanza="db",repo="1"} > 129600
                   for: 60s
@@ -262,6 +287,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: pgBackRest repo1 incremental backup has not completed in over 24 hours
+                    description: The pgBackRest repo1 incremental backup for stanza db has not completed in over 24 hours.
                 # repo2 (local volume): full weekly on Monday, incremental hourly
                 - alert: PGBackrestRepo2FullBackupStale
                   expr: ccp_backrest_last_full_backup_time_since_completion_seconds{stanza="db",repo="2"} > 648000
@@ -270,6 +296,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: pgBackRest repo2 full backup has not completed in over 7 days
+                    description: The pgBackRest repo2 full backup for stanza db has not completed in over 7 days.
                 - alert: PGBackrestRepo2IncrBackupStale
                   expr: ccp_backrest_last_incr_backup_time_since_completion_seconds{stanza="db",repo="2"} > 7200
                   for: 60s
@@ -277,6 +304,7 @@ spec:
                     severity: critical
                   annotations:
                     summary: pgBackRest repo2 incremental backup has not completed in over 2 hours
+                    description: The pgBackRest repo2 incremental backup for stanza db has not completed in over 2 hours.
       # Source: https://github.com/ducnguyen-kasha-io/kasha-lab/blob/a954f765383ed322bdb1b6acda2be7628680ffc4/raw-templates/postgres-pgo/podmonitor.yaml
       - apiVersion: monitoring.coreos.com/v1
         kind: PodMonitor
