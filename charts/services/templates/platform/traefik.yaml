@@ -102,6 +102,13 @@ spec:
       {{- end }}
     global:
       checkNewVersion: false
+    tlsOptions:
+      default:
+        minVersion: VersionTLS13
+        curvePreferences:
+          - X25519MLKEM768
+          - SecP256r1MLKEM768
+          - SecP384r1MLKEM1024
     accessLog:
       enabled: true
       addInternals: true
