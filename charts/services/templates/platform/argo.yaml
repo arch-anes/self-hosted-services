@@ -14,7 +14,7 @@ spec:
   targetNamespace: platform
   takeOwnership: true
   serverSide: "true"
-  forceConflicts: true
+  forceConflicts: false
   values:
     global:
       domain: argo.{{ .Values.fqdn }}

@@ -401,7 +401,7 @@ spec:
   failurePolicy: abort # Do not uninstall this chart on failure, otherwise the cluster will be deleted
   takeOwnership: true
   serverSide: "true"
-  forceConflicts: true
+  forceConflicts: false
   values:
     objects:
       - apiVersion: v1
