@@ -55,7 +55,7 @@ GENERATED_SCHEMA_NAMES = {
     HELMCHART_SCHEMA_NAME,
 }
 COMMAND_TIMEOUT_SECONDS = 120
-KUBERNETES_VERSION = "1.36.0"
+KUBERNETES_VERSION = "1.37.0"
 KUBECONFORM_SCHEMA_LOCATIONS = (
     "default",
     "https://raw.githubusercontent.com/abelfodil/CRDs-catalog/helmchart/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json",
