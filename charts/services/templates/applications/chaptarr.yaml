@@ -36,6 +36,8 @@ spec:
           containers:
             main:
               env:
+                # .NET GC heap cap: 0x55 = 85% of the 4Gi limit (~3.4Gi), leaving ~0.6Gi for native memory.
+                DOTNET_GCHeapHardLimitPercent: "0x55"
                 CHAPTARR__APP__THEME: dark
                 CHAPTARR__AUTH__METHOD: Forms
                 CHAPTARR__AUTH__REQUIRED: Enabled
