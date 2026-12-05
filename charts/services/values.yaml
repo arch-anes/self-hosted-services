@@ -173,6 +173,8 @@ applications:
   joal: {}
   #   enabled: true
   #   private: false
+  kokoro: {}
+  #   enabled: true
   lidarr: {}
   #   enabled: true
   #   private: false
@@ -225,6 +227,9 @@ applications:
     # private: false
     updatePluginsOnStartup: false
   open_webui: {}
+  #   enabled: true
+  #   private: false
+  opencode: {}
   #   enabled: true
   #   private: false
   pgadmin4:
