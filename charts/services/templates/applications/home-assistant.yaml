@@ -52,6 +52,10 @@ spec:
               echo "" >> "$config"
               cat "$default/prometheus.default" >> "$config"
             fi
+            if [ ! -f "/config/prometheus.yaml" ]; then
+              echo "Creating missing Prometheus include file..."
+              cp "$default/prometheus-include.default" "/config/prometheus.yaml"
+            fi
             {{- end }}
             {{- if (include "app.enabled" (list . "authentik")) }}
             if ! grep -q "openid:" "$config"; then
@@ -101,6 +105,8 @@ spec:
           prometheus.default: |-
             prometheus:
               requires_auth: true
+          prometheus-include.default: |-
+            requires_auth: true
           {{- if (include "app.enabled" (list . "authentik")) }}
           openid.default: |-
             auth_oidc:
