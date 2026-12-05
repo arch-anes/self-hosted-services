@@ -17,6 +17,8 @@ spec:
       tolerations:
         - operator: Exists
           effect: NoSchedule
+    serviceMonitor:
+      enabled: {{ include "metrics.enabled" . | default false }}
     alloy:
       enableReporting: false
       resources:
