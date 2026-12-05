@@ -58,6 +58,19 @@ spec:
     defaultRules:
       rules:
         windows: false
+    additionalPrometheusRulesMap:
+      k3s-helmcharts:
+        groups:
+          - name: k3s-helmcharts
+            rules:
+              - alert: K3sHelmChartFailed
+                annotations:
+                  description: 'HelmChart {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.helmchart {{ "}}" }} ({{ "{{" }} $labels.chart {{ "}}" }} {{ "{{" }} $labels.chart_version {{ "}}" }}) has reported Failed=True for 15 minutes.'
+                  summary: K3s HelmChart failed to reconcile.
+                expr: kube_helmchart_status_condition{type="Failed"} == 1
+                for: 15m
+                labels:
+                  severity: critical
     {{- if (include "app.enabled" (list . "gotify")) }}
     alertmanager:
       alertmanagerSpec:
@@ -465,6 +478,60 @@ spec:
         secrets:
           - ipmi-exporter
         {{- end }}
+    # K3s HelmChart is a CRD; kube-state-metrics needs custom resource state
+    # to expose its status conditions to Prometheus.
+    kube-state-metrics:
+      rbac:
+        extraRules:
+          - apiGroups:
+              - helm.cattle.io
+            resources:
+              - helmcharts
+            verbs:
+              - list
+              - watch
+      customResourceState:
+        enabled: true
+        config:
+          kind: CustomResourceStateMetrics
+          spec:
+            resources:
+              - groupVersionKind:
+                  group: helm.cattle.io
+                  version: v1
+                  kind: HelmChart
+                metricNamePrefix: kube_helmchart
+                # Charts that have not reconciled yet have no conditions.
+                errorLogV: 10
+                labelsFromPath:
+                  helmchart:
+                    - metadata
+                    - name
+                  namespace:
+                    - metadata
+                    - namespace
+                  chart:
+                    - spec
+                    - chart
+                  chart_version:
+                    - spec
+                    - version
+                metrics:
+                  - name: status_condition
+                    help: "K3s HelmChart condition status (1=True, 0=False/Unknown)."
+                    each:
+                      type: Gauge
+                      gauge:
+                        path:
+                          - status
+                          - conditions
+                        labelsFromPath:
+                          type:
+                            - type
+                          reason:
+                            - reason
+                        valueFrom:
+                          - status
     ## k3s only ##
     # Avoid duplicated metrics in k3s: https://tinyurl.com/mrhjre9n
     kubelet:
