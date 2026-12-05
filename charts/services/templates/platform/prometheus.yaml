@@ -172,6 +172,13 @@ spec:
             gnetId: 1860
             revision: 46
             datasource: Prometheus
+          {{- if and (include "app.enabled" (list . "nvidia_gpu")) (include "metrics.enabled" .) }}
+          nvidia-dcgm-exporter:
+            # renovate: depName="NVIDIA DCGM Exporter"
+            gnetId: 12239
+            revision: 2
+            datasource: Prometheus
+          {{- end }}
           kubernetes-views-global:
             # renovate: depName="Kubernetes Views Global"
             gnetId: 15757

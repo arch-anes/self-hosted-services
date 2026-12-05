@@ -1,33 +1,72 @@
 {{- if and .Values.primaryTenant (include "app.enabled" (list . "nvidia_gpu")) }}
-{{- include "app.require" (list . "NVIDIA GPU Device Plugin" "node-feature-discovery" "Node Feature Discovery") -}}
+{{- include "app.require" (list . "NVIDIA GPU Operator" "node-feature-discovery" "Node Feature Discovery") -}}
 ---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
-  name: nvidia-gpu
+  name: nvidia-gpu-operator
   namespace: kube-system
 spec:
-  chart: nvidia-device-plugin
-  repo: https://nvidia.github.io/k8s-device-plugin
-  version: 0.20.2
+  chart: gpu-operator
+  repo: https://helm.ngc.nvidia.com/nvidia
+  version: v26.7.3
   targetNamespace: kube-system
   serverSide: "true"
   forceConflicts: true
   values:
-    tolerations:
-      - key: nvidia.com/gpu
-        operator: Exists
-        effect: NoSchedule
-      - key: "dedicated"
-        operator: Equal
-        value: "ai"
-        effect: "NoSchedule"
+    operator:
+      runtimeClass: ""
+      resources:
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+          memory: {{ include "app.resources.memory" (list $ "256Mi") }}
+        limits:
+          cpu: null
+          memory: 512Mi
+    daemonsets:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        - key: dedicated
+          operator: Equal
+          value: ai
+          effect: NoSchedule
+    driver:
+      enabled: false
+    toolkit:
+      enabled: false
+    devicePlugin:
+      resources:
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+          memory: {{ include "app.resources.memory" (list $ "64Mi") }}
+        limits:
+          memory: 128Mi
+    gfd:
+      resources:
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+          memory: {{ include "app.resources.memory" (list $ "64Mi") }}
+        limits:
+          memory: 128Mi
+    dcgmExporter:
+      enabled: {{ include "metrics.enabled" . | default false }}
+      resources:
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+          memory: {{ include "app.resources.memory" (list $ "64Mi") }}
+        limits:
+          memory: 128Mi
+      serviceMonitor:
+        enabled: {{ include "metrics.enabled" . | default false }}
+        relabelings:
+          - sourceLabels: [__meta_kubernetes_pod_node_name]
+            targetLabel: node
+          - sourceLabels: [__meta_kubernetes_pod_name]
+            targetLabel: instance
+    migManager:
+      enabled: false
     nfd:
       enabled: false
-    resources:
-      requests:
-        memory: {{ include "app.resources.memory" (list $ "64Mi") }}
-        cpu: {{ include "app.resources.cpu" (list $ "250m") }}
-      limits:
-        memory: 128Mi
 {{- end }}
