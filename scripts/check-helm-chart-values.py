@@ -56,9 +56,12 @@ GENERATED_SCHEMA_NAMES = {
 }
 COMMAND_TIMEOUT_SECONDS = 120
 KUBERNETES_VERSION = "1.37.0"
+CRD_CATALOG_REPOSITORY = "abelfodil/CRDs-catalog"
+CRD_CATALOG_BRANCH = "main"
 KUBECONFORM_SCHEMA_LOCATIONS = (
     "default",
-    "https://raw.githubusercontent.com/abelfodil/CRDs-catalog/helmchart/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json",
+    f"https://raw.githubusercontent.com/{CRD_CATALOG_REPOSITORY}/{CRD_CATALOG_BRANCH}"
+    "/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json",
 )
 
 JsonSchema = dict[str, object] | bool
@@ -205,6 +208,40 @@ def _executable_digest(command: str) -> str:
     if not executable:
         raise RuntimeError(f"required executable is missing: {command}")
     return _sha256_file(Path(executable).resolve())
+
+
+def _crd_catalog_revision() -> str:
+    """Return the current CRD catalog branch revision used to key caches."""
+    try:
+        result = subprocess.run(
+            [
+                "git",
+                "ls-remote",
+                f"https://github.com/{CRD_CATALOG_REPOSITORY}.git",
+                f"refs/heads/{CRD_CATALOG_BRANCH}",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            stdin=subprocess.DEVNULL,
+            timeout=COMMAND_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"cannot resolve CRD catalog revision: {exc}") from exc
+    if result.returncode or not result.stdout.strip():
+        diagnostic = result.stderr.strip() or f"refs/heads/{CRD_CATALOG_BRANCH} not found"
+        raise RuntimeError(f"cannot resolve CRD catalog revision: {diagnostic}")
+    return result.stdout.split()[0]
+
+
+def _kubeconform_cache_dir(output_dir: Path, catalog_revision: str) -> Path:
+    """Return a Kubeconform cache scoped to the current CRD catalog revision."""
+    cache_root = output_dir / ".kubeconform-cache"
+    cache_dir = cache_root / catalog_revision
+    if not cache_dir.is_dir():
+        shutil.rmtree(cache_root, ignore_errors=True)
+        cache_dir.mkdir(parents=True)
+    return cache_dir
 
 
 def _helm_schema_binary() -> Path:
@@ -1523,6 +1560,7 @@ def check_charts(
     output_dir: Path,
     generator_digest: str,
     manifest_tool_digest: str,
+    manifest_cache_dir: Path,
 ) -> CheckSummary:
     """Run dynamically discovered HelmCharts through independent worker pools.
 
@@ -1707,7 +1745,6 @@ def check_charts(
                 schedule_validation(resource)
 
         add_resources(resources)
-        manifest_cache_dir = output_dir / ".kubeconform-cache"
         render_cache_dir = _render_cache_dir()
 
         while pending:
@@ -1823,23 +1860,25 @@ def main() -> int:
         output_dir = root / ".cache" / "upstream-charts"
         output_dir.mkdir(parents=True, exist_ok=True)
         generator_digest = _sha256_file(_helm_schema_binary())
+        crd_catalog_revision = _crd_catalog_revision()
+        manifest_cache_dir = _kubeconform_cache_dir(output_dir, crd_catalog_revision)
         manifest_tool_digest = hashlib.sha256(
             "\0".join(
                 (
                     _executable_digest("helm"),
                     _executable_digest("kubeconform"),
                     KUBERNETES_VERSION,
+                    crd_catalog_revision,
                     *KUBECONFORM_SCHEMA_LOCATIONS,
                     "ignore-missing-schemas",
                 )
             ).encode()
         ).hexdigest()
         rendered_services = render_services_chart(root)
-        manifest_cache_dir = output_dir / ".kubeconform-cache"
         if diagnostic := validate_services_manifests(rendered_services, manifest_cache_dir):
             raise CheckError(f"services chart manifests are invalid:\n{diagnostic}")
         resources = services_helmcharts(rendered_services)
-        summary = check_charts(resources, output_dir, generator_digest, manifest_tool_digest)
+        summary = check_charts(resources, output_dir, generator_digest, manifest_tool_digest, manifest_cache_dir)
     except (CheckError, RuntimeError, OSError, yaml.YAMLError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
