@@ -33,4 +33,51 @@ spec:
         value: "ai"
         effect: "NoSchedule"
     sharedDevNum: 10
+{{- if (include "metrics.enabled" .) }}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: intel-xpu-exporter
+  namespace: platform
+spec:
+  chart: oci://ghcr.io/intel/xpumanager/charts/xpumd
+  version: 2.4.0
+  targetNamespace: platform
+  serverSide: "true"
+  forceConflicts: true
+  values:
+    gpuAccess: plugin
+    image:
+      pullPolicy: IfNotPresent
+    crashlog:
+      directory: ""
+    config:
+      service:
+        pipelines:
+          metrics:
+            exporters:
+              - intel_xpu_info
+              - prometheus
+    nodeSelector:
+      intel.feature.node.kubernetes.io/gpu: "true"
+    resourcesOverride:
+      requests:
+        cpu: {{ include "app.resources.cpu" (list $ "10m") }}
+        memory: {{ include "app.resources.memory" (list $ "64Mi") }}
+      limits:
+        gpu.intel.com/monitoring: 1
+        memory: 128Mi
+    tolerations:
+      - key: dedicated
+        operator: Equal
+        value: ai
+        effect: NoSchedule
+    prometheus:
+      monitor: true
+      release: prometheus
+    grafana:
+      dashboards: true
+      namespace: platform
+{{- end }}
 {{- end }}
