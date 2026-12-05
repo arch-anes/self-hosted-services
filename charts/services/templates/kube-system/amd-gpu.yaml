@@ -1,29 +1,73 @@
 {{- if and .Values.primaryTenant (include "app.enabled" (list . "amd_gpu")) }}
+{{- include "app.require" (list . "AMD GPU Operator" "node-feature-discovery" "Node Feature Discovery") -}}
 ---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
-  name: amd-gpu
+  name: amd-gpu-operator
   namespace: kube-system
 spec:
-  chart: amd-gpu
-  repo: https://rocm.github.io/k8s-device-plugin/
-  version: 0.22.0
+  chart: gpu-operator-charts
+  repo: https://rocm.github.io/gpu-operator
+  version: v1.5.1
   targetNamespace: kube-system
   serverSide: "true"
   forceConflicts: true
   values:
-    tolerations:
-      - key: "dedicated"
-        operator: Equal
-        value: "ai"
-        effect: "NoSchedule"
-    node_selector_enabled: true
-    dp:
-      resources:
-        requests:
-          memory: {{ include "app.resources.memory" (list $ "64Mi") }}
-          cpu: {{ include "app.resources.cpu" (list $ "250m") }}
-        limits:
-          memory: 128Mi
+    controllerManager:
+      manager:
+        resources:
+          requests:
+            cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+            memory: {{ include "app.resources.memory" (list $ "256Mi") }}
+          limits:
+            memory: 512Mi
+    node-feature-discovery:
+      enabled: false
+    installdefaultNFDRule: false
+    kmm:
+      enabled: false
+      watch: false
+    remediation:
+      enabled: false
+      installCRDs: false
+    crds:
+      defaultCR:
+        upgrade: true
+    deviceConfig:
+      spec:
+        driver:
+          enable: false
+        devicePlugin:
+          devicePluginTolerations:
+            - key: dedicated
+              operator: Equal
+              value: ai
+              effect: NoSchedule
+          nodeLabellerTolerations:
+            - key: dedicated
+              operator: Equal
+              value: ai
+              effect: NoSchedule
+        metricsExporter:
+          enable: {{ include "metrics.enabled" . | default false }}
+          resource:
+            requests:
+              cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+              memory: {{ include "app.resources.memory" (list $ "64Mi") }}
+            limits:
+              memory: 128Mi
+          tolerations:
+            - key: dedicated
+              operator: Equal
+              value: ai
+              effect: NoSchedule
+          prometheus:
+            serviceMonitor:
+              enable: {{ include "metrics.enabled" . | default false }}
+              attachMetadata:
+                node: true
+              relabelings:
+                - sourceLabels: [__meta_kubernetes_pod_name]
+                  targetLabel: instance
 {{- end }}
