@@ -1,5 +1,15 @@
 {{- if (include "app.enabled" (list . "home_assistant")) }}
 {{- include "app.require" (list . "Home Assistant" "postgresql" "PostgreSQL") -}}
+# ---
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: home-assistant-metrics
+#   namespace: "{{ .Values.applicationsNamespace }}"
+# type: Opaque
+# stringData:
+#   token: "your-home-assistant-long-lived-access-token"
+
 ---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
@@ -36,6 +46,13 @@ spec:
               echo "" >> "$config"
               cat "$default/http.default" >> "$config"
             fi
+            {{- if (include "metrics.enabled" .) }}
+            if ! grep -q "prometheus:" "$config"; then
+              echo "Section [prometheus] does NOT exist in [$config]. Appending..."
+              echo "" >> "$config"
+              cat "$default/prometheus.default" >> "$config"
+            fi
+            {{- end }}
             {{- if (include "app.enabled" (list . "authentik")) }}
             if ! grep -q "openid:" "$config"; then
               echo "Section [openid] does NOT exist in [$config]. Appending..."
@@ -81,6 +98,9 @@ spec:
               purge_keep_days: 30
               commit_interval: 3
               db_url: !env_var DATABASE_URL
+          prometheus.default: |-
+            prometheus:
+              requires_auth: true
           {{- if (include "app.enabled" (list . "authentik")) }}
           openid.default: |-
             auth_oidc:
@@ -151,13 +171,7 @@ spec:
         commonMiddlewares: []
     metrics:
       main:
-        # TODO: fix authentication for metrics endpoint
-        enabled: {{ include "metrics.enabled" . | default false }}
-        type: servicemonitor
-        targetSelector: main
-        endpoints:
-          - port: metrics
-            path: /api/prometheus
+        enabled: false
     ingress:
       main:
         enabled: true
@@ -193,8 +207,9 @@ spec:
     dependencies:
       postgresql:
         enabled: false
-    {{- if (include "app.enabled" (list . "authentik")) }}
+    {{- if or (include "app.enabled" (list . "authentik")) (include "metrics.enabled" .) }}
     extraTpl:
+      {{- if (include "app.enabled" (list . "authentik")) }}
       - apiVersion: v1
         kind: ConfigMap
         metadata:
@@ -269,5 +284,34 @@ spec:
               rewrite:
                 - transform:
                     template: client_secret
+      {{- end }}
+      {{- if (include "metrics.enabled" .) }}
+      - apiVersion: monitoring.coreos.com/v1
+        kind: ServiceMonitor
+        metadata:
+          name: home-assistant-metrics
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          jobLabel: app.kubernetes.io/name
+          selector:
+            matchLabels:
+              app.kubernetes.io/instance: home-assistant
+              app.kubernetes.io/name: home-assistant
+              service.name: main
+          endpoints:
+            - port: main
+              path: /api/prometheus
+              interval: 60s
+              scrapeTimeout: 30s
+              authorization:
+                type: Bearer
+                credentials:
+                  name: home-assistant-metrics
+                  key: token
+              relabelings:
+                - action: replace
+                  sourceLabels: [__meta_kubernetes_pod_name]
+                  targetLabel: instance
+      {{- end }}
     {{- end }}
 {{- end }}
