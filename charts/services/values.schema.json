@@ -254,6 +254,11 @@
         ]
       }
     },
+    "argoChartValues": {
+      "type": "object",
+      "title": "Argo chart values",
+      "description": "Internal raw inventory overrides injected by the kubernetes_apps Ansible role."
+    },
     "testFixtures": {
       "type": "object",
       "title": "Test fixtures",

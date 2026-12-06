@@ -19,6 +19,8 @@ highAvailability: true
 
 lowResourceMode: false
 
+argoChartValues: {}
+
 applications:
   akri:
     # enabled: true
