@@ -87,6 +87,26 @@ When a task reveals a durable repository pattern or pitfall, you SHOULD update
 the applicable guide. Unless guide maintenance is part of the requested task,
 leave that change unstaged and uncommitted for user review.
 
+### 3.4 Writing Agent Guides
+
+- Put rules in the nearest applicable guide. Root guidance covers
+  repository-wide safety, workflow, and cross-cutting architecture; chart and
+  role details belong in their scoped guides.
+- Document only non-obvious rules, pitfalls, and change checklists. Do not
+  restate file contents, schema structure, or behavior that is visible by
+  reading the implementation.
+- Do not document checks that a linter or CI job already performs with a clear
+  failure message. Point to the source of truth instead.
+- Record changes that require edits in multiple places as checklists, such as
+  adding a top-level value, an application, or a new role with inventory
+  variables.
+- Keep tool commands and complete validation lists in
+  [`.woodpecker/lint.yaml`](.woodpecker/lint.yaml). Guides may point to it but
+  SHOULD NOT duplicate it.
+- Keep guides close to the code they govern and consistent with the existing
+  heading and wrapping style.
+- Omit one-off, session-specific, or easily derivable learnings.
+
 ## 4. Project Architecture
 
 ### 4.1 Opinionated Configuration
