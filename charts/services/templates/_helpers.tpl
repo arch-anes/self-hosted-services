@@ -32,8 +32,47 @@
   {{- printf "dc=%s" (join ",dc=" (splitList "." $d)) -}}
 {{- end -}}
 
+{{- define "ip.local_ipv4_ranges" -}}
+  {{- list "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" | toYaml }}
+{{- end -}}
+
+{{- define "ip.tailscale_ipv4_ranges" -}}
+  {{- list "100.64.0.0/10" | toYaml }}
+{{- end -}}
+
+{{- define "ip.tailscale_ipv6_ranges" -}}
+  {{- list "fd7a:115c:a1e0::/48" | toYaml }}
+{{- end -}}
+
+{{- define "ip.cloudflare_ip_ranges" -}}
+  {{- list
+    "173.245.48.0/20"
+    "103.21.244.0/22"
+    "103.22.200.0/22"
+    "103.31.4.0/22"
+    "141.101.64.0/18"
+    "108.162.192.0/18"
+    "190.93.240.0/20"
+    "188.114.96.0/20"
+    "197.234.240.0/22"
+    "198.41.128.0/17"
+    "162.158.0.0/15"
+    "104.16.0.0/13"
+    "104.24.0.0/14"
+    "172.64.0.0/13"
+    "131.0.72.0/22"
+    "2400:cb00::/32"
+    "2606:4700::/32"
+    "2803:f800::/32"
+    "2405:b500::/32"
+    "2405:8100::/32"
+    "2a06:98c0::/29"
+    "2c0f:f248::/32"
+    | toYaml }}
+{{- end -}}
+
 {{- define "ip.public_proxy_ranges" -}}
-  {{- $ranges := .Values.cloudFlareIpRanges -}}
+  {{- $ranges := include "ip.cloudflare_ip_ranges" . | fromYamlArray -}}
   {{- if .Values.behindTcpProxy -}}
     {{- $proxy := required "tcpProxyIp is required when behindTcpProxy is true" .Values.tcpProxyIp -}}
     {{- $ranges = concat $ranges (list (printf "%s/32" $proxy)) -}}
@@ -42,23 +81,28 @@
 {{- end -}}
 
 {{- define "ip.private_proxy_ranges" -}}
-  {{- concat .Values.localIpv4Ranges .Values.localIpv6Ranges | toYaml }}
+  {{- include "ip.local_ipv4_ranges" . }}
 {{- end -}}
 
 {{- define "ip.local_proxy_ranges.string" -}}
-  {{- concat .Values.localIpv4Ranges .Values.localIpv6Ranges | join "," }}
+  {{- include "ip.local_ipv4_ranges" . | fromYamlArray | join "," }}
 {{- end -}}
 
 {{- define "ip.private_ranges" -}}
-  {{- concat .Values.localIpv4Ranges .Values.localIpv6Ranges .Values.tailscaleIpv4Ranges .Values.tailscaleIpv6Ranges | toYaml }}
+  {{- $localIpv4 := include "ip.local_ipv4_ranges" . | fromYamlArray -}}
+  {{- $tailscaleIpv4 := include "ip.tailscale_ipv4_ranges" . | fromYamlArray -}}
+  {{- $tailscaleIpv6 := include "ip.tailscale_ipv6_ranges" . | fromYamlArray -}}
+  {{- concat $localIpv4 $tailscaleIpv4 $tailscaleIpv6 | toYaml }}
 {{- end -}}
 
 {{- define "ip.private_ipv4_ranges" -}}
-  {{- concat .Values.localIpv4Ranges .Values.tailscaleIpv4Ranges | toYaml }}
+  {{- $localIpv4 := include "ip.local_ipv4_ranges" . | fromYamlArray -}}
+  {{- $tailscaleIpv4 := include "ip.tailscale_ipv4_ranges" . | fromYamlArray -}}
+  {{- concat $localIpv4 $tailscaleIpv4 | toYaml }}
 {{- end -}}
 
 {{- define "ip.private_ipv6_ranges" -}}
-  {{- concat .Values.localIpv6Ranges .Values.tailscaleIpv6Ranges | toYaml }}
+  {{- include "ip.tailscale_ipv6_ranges" . }}
 {{- end -}}
 
 {{- define "ha.enabled" -}}
