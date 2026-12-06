@@ -1,0 +1,1 @@
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="{{ kubernetes_cluster_k3s_io_device | basename }}", ATTR{queue/scheduler}="bfq"

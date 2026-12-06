@@ -43,6 +43,10 @@
       helm-controller-arg:
         - 'job-resources={"requests":{"cpu":"100m","memory":"100M"},"limits":{"memory":"1G"}}'
 
+- name: Protect k3s I/O
+  ansible.builtin.include_tasks: k3s_io.yml
+  when: k3s_control_node | default(false) | bool
+
 - name: Install and deploy k3s
   ansible.builtin.import_role:
     name: xanmanning.k3s
