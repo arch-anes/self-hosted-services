@@ -14,6 +14,18 @@ This guide applies to the `roles` subtree. Follow the repository-wide
   example in [`../README.md`](../README.md) and to the `vars` section under
   `provisioner.inventory.hosts.all` in every applicable Molecule file.
 
+## Role Schemas
+
+- Inventory-visible role variables belong in
+  `roles/<role>/meta/values.schema.json`.
+- Do not duplicate role variables in `inventory.schema.json`; adding them to
+  the role schema is enough. Add new role schemas to its `allOf` list.
+- Close nested objects in role schemas so unknown nested keys fail.
+- `roles/kubernetes_apps/meta/values.schema.json` MUST keep
+  `chartValuesOverrides` as a partial object. Reference individual
+  `charts/services/values.schema.json` properties, never its root, which
+  requires every production value.
+
 ## Validation
 
 - Before running Ansible playbooks or Molecule tests, you MUST install

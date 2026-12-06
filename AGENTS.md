@@ -48,9 +48,10 @@ continue to apply; this root guide takes precedence if instructions conflict.
 
 ### 2.2 Sensitive Files and Secrets
 
-- You MUST NOT read or modify any file whose name contains `inventory`, such
-  as `inventory_home.yml`. These files contain sensitive production details
-  and credentials.
+- You MUST NOT read or modify any inventory data file, such as
+  `inventory_home.yml`. These files contain sensitive production details and
+  credentials. Schema files such as `inventory.schema.json` are not inventory
+  data and MAY be edited.
 - You MUST NOT commit real secrets.
 - You MAY commit clearly identified dummy or template secrets used only for
   tests, such as `molecule/default/sample_secrets.yml`.

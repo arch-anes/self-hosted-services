@@ -213,6 +213,19 @@ The following annotations are optional:
   repository root. This local, non-mutating validation does not require
   explicit permission under the root guide.
 
+### 9.1 Values schema
+
+- `values.schema.json` is the source of truth for the chart values. Keep types,
+  descriptions, and enums there rather than duplicating prose comments in
+  `values.yaml`.
+- `values.yaml` MUST keep the `yaml-language-server` modeline and the
+  commented-out optional fields under `applications`. Explanatory prose belongs
+  in the schema.
+- When adding a top-level value, add it to the schema `properties` and the root
+  `required` list. Keep `testFixtures` optional and last; it is test-only.
+- When adding an application, add it to `values.yaml` and the schema
+  `propertyNames.enum`.
+
 ## 10. Label-Driven Egress Isolation
 
 - Network policies live in [`templates/applications/networkpolicies.yaml`](templates/applications/networkpolicies.yaml).
