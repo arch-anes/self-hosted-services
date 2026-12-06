@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "self-hosted-services inventory",
+  "description": "Static Ansible inventory for the self-hosted-services playbooks.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "all": {
+      "$ref": "#/$defs/group"
+    },
+    "k3s_cluster": {
+      "$ref": "#/$defs/group"
+    },
+    "headscale": {
+      "$ref": "#/$defs/group"
+    },
+    "routers": {
+      "$ref": "#/$defs/group"
+    }
+  },
+  "$defs": {
+    "group": {
+      "type": "object",
+      "description": "An Ansible inventory group.",
+      "additionalProperties": false,
+      "properties": {
+        "hosts": {
+          "type": "object",
+          "description": "Hosts in this group, keyed by inventory host name.",
+          "additionalProperties": {
+            "$ref": "#/$defs/hostVars"
+          }
+        },
+        "children": {
+          "type": "object",
+          "description": "Nested groups, keyed by group name.",
+          "additionalProperties": {
+            "$ref": "#/$defs/group"
+          }
+        },
+        "vars": {
+          "$ref": "#/$defs/hostVars"
+        }
+      }
+    },
+    "hostVars": {
+      "type": "object",
+      "description": "Variables accepted on a host or group, composed from the role schemas.",
+      "allOf": [
+        {
+          "$ref": "roles/kubernetes_cluster/meta/values.schema.json"
+        },
+        {
+          "$ref": "roles/kubernetes_apps/meta/values.schema.json"
+        },
+        {
+          "$ref": "roles/prepare/meta/values.schema.json"
+        },
+        {
+          "$ref": "roles/system_setup/meta/values.schema.json"
+        },
+        {
+          "$ref": "roles/vpn/meta/values.schema.json"
+        },
+        {
+          "$ref": "roles/zfs/meta/values.schema.json"
+        },
+        {
+          "$ref": "roles/haproxy/meta/values.schema.json"
+        },
+        {
+          "$ref": "roles/qos/meta/values.schema.json"
+        }
+      ],
+      "properties": {
+        "skip_system_setup": {
+          "type": "boolean",
+          "description": "Skip host system setup."
+        },
+        "skip_zfs_setup": {
+          "type": "boolean",
+          "description": "Skip ZFS pool and dataset setup."
+        },
+        "skip_firewall_setup": {
+          "type": "boolean",
+          "description": "Skip firewall configuration."
+        },
+        "skip_vpn_setup": {
+          "type": "boolean",
+          "description": "Skip tailscale and headscale setup."
+        },
+        "skip_k8s_setup": {
+          "type": "boolean",
+          "description": "Skip k3s installation and cluster setup."
+        },
+        "skip_binary_update": {
+          "type": "boolean",
+          "description": "Skip installing or updating helper binaries."
+        },
+        "manifest_only_setup": {
+          "type": "boolean",
+          "description": "Apply only Kubernetes manifests."
+        }
+      },
+      "patternProperties": {
+        "^ansible_": {}
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "kubernetes_apps role values",
+  "description": "Inventory variables consumed by the kubernetes_apps role.",
+  "type": "object",
+  "properties": {
+    "chartValuesOverrides": {
+      "type": "object",
+      "description": "Partial Helm value overrides. Only included keys are merged; Helm validates the merged result against charts/services/values.schema.json.",
+      "additionalProperties": false,
+      "properties": {
+        "applicationsNamespace": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/applicationsNamespace"
+        },
+        "primaryTenant": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/primaryTenant"
+        },
+        "storageLocation": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/storageLocation"
+        },
+        "fqdn": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/fqdn"
+        },
+        "behindTcpProxy": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/behindTcpProxy"
+        },
+        "tcpProxyIp": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/tcpProxyIp"
+        },
+        "enableAllApplicationsByDefault": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/enableAllApplicationsByDefault"
+        },
+        "makeAllApplicationsPrivateByDefault": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/makeAllApplicationsPrivateByDefault"
+        },
+        "highAvailability": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/highAvailability"
+        },
+        "lowResourceMode": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/lowResourceMode"
+        },
+        "applications": {
+          "allOf": [
+            {
+              "$ref": "../../../charts/services/values.schema.json#/properties/applications"
+            },
+            {
+              "$ref": "../../../charts/services/values.schema.json#/allOf/0/else/properties/applications"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "qos role values",
+  "description": "Inventory variables consumed by the qos role.",
+  "type": "object",
+  "properties": {
+    "qos": {
+      "type": "object",
+      "description": "Router SQM settings.",
+      "additionalProperties": false,
+      "required": [
+        "download_kbps",
+        "upload_kbps"
+      ],
+      "properties": {
+        "download_kbps": {
+          "type": "integer",
+          "description": "Download bandwidth in kbps.",
+          "minimum": 1
+        },
+        "upload_kbps": {
+          "type": "integer",
+          "description": "Upload bandwidth in kbps.",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

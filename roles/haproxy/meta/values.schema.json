@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "haproxy role values",
+  "description": "Inventory variables consumed by the haproxy role.",
+  "type": "object",
+  "properties": {
+    "haproxy": {
+      "type": "object",
+      "description": "HAProxy settings for a router.",
+      "additionalProperties": false,
+      "required": [
+        "servers"
+      ],
+      "properties": {
+        "virtual_ip": {
+          "type": "string",
+          "description": "Virtual IP shared by the cluster nodes. Defaults to the router LAN IP plus one."
+        },
+        "servers": {
+          "type": "object",
+          "description": "Backend nodes, keyed by name.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

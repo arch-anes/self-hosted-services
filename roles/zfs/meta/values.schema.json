@@ -1,0 +1,111 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "zfs role values",
+  "description": "Inventory variables consumed by the zfs role.",
+  "type": "object",
+  "properties": {
+    "zfs": {
+      "type": "object",
+      "description": "ZFS pools and datasets to create on this host.",
+      "additionalProperties": false,
+      "required": [
+        "pools"
+      ],
+      "properties": {
+        "pools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/pool"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "pool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "vdevs"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "ZFS pool name."
+        },
+        "mountpoint": {
+          "type": "string",
+          "description": "Pool mountpoint. Defaults to /storage.",
+          "pattern": "^/"
+        },
+        "encryption_key_location": {
+          "type": "string",
+          "description": "Encryption key path. Defaults to /root/<pool>-keyfile-zfs.",
+          "pattern": "^/"
+        },
+        "filesystem_properties": {
+          "type": "object",
+          "description": "Filesystem properties applied when the pool is created.",
+          "additionalProperties": true
+        },
+        "vdevs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/vdev"
+          }
+        },
+        "datasets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/dataset"
+          }
+        }
+      }
+    },
+    "vdev": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "disks"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "vdev type, for example mirror, raidz1, or raidz2."
+        },
+        "disks": {
+          "type": "array",
+          "description": "Stable device paths passed to zpool.",
+          "items": {
+            "type": "string",
+            "pattern": "^/dev/disk/(by-id|by-partuuid|by-uuid)/[^/]+$"
+          }
+        }
+      }
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "recordsize"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Dataset name."
+        },
+        "recordsize": {
+          "type": "string",
+          "description": "ZFS recordsize, for example 16k or 1M."
+        },
+        "snapshot": {
+          "type": "boolean",
+          "description": "Enable Sanoid snapshots. Defaults to true."
+        }
+      }
+    }
+  }
+}

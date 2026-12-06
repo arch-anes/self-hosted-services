@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "vpn role values",
+  "description": "Inventory variables consumed by the vpn role.",
+  "type": "object",
+  "properties": {
+    "tailscale_oauth_secret": {
+      "type": "string",
+      "description": "Tailscale OAuth client secret. Prefer an encrypted inventory source.",
+      "writeOnly": true
+    },
+    "tailscale_exit_node": {
+      "type": "boolean",
+      "description": "Advertise this host as a Tailscale exit node."
+    }
+  }
+}
