@@ -2,6 +2,25 @@ suite: argo application values
 templates:
   - platform/argo.yaml
 tests:
+  - it: passes only the bootstrap overrides to the Argo CD Application
+    documentIndex: 1
+    set:
+      argoChartValues:
+        fqdn: example.com
+        applications:
+          crowdsec:
+            enabled: false
+    asserts:
+      - equal:
+          path: spec.values.applicationsets.self-hosted-services-default.template.spec.source.helm.valuesObject
+          value:
+            fqdn: example.com
+            applications:
+              crowdsec:
+                enabled: false
+      - notExists:
+          path: spec.values.applicationsets.self-hosted-services-default.template.spec.source.helm.valuesObject.argoChartValues
+
   - it: keeps the Ansible-owned valuesObject out of Argo CD syncs
     documentIndex: 1
     asserts:
@@ -18,3 +37,10 @@ tests:
           value:
             - ServerSideApply=true
             - RespectIgnoreDifferences=true
+
+  - it: does not snapshot chart defaults into the Argo CD Application
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.values.applicationsets.self-hosted-services-default.template.spec.source.helm.valuesObject
+          value: {}

@@ -9,10 +9,16 @@
         kubernetes_apps_aggregate_path: "/tmp/services.yml"
         kubernetes_apps_chart_folder: "{{ playbook_dir }}/charts/services"
 
+    - name: Reject reserved chart values
+      ansible.builtin.assert:
+        that:
+          - "'argoChartValues' not in (chartValuesOverrides | default({}))"
+        fail_msg: "argoChartValues is injected by this role and must not be set in chartValuesOverrides."
+
     - name: Render helm templates
       kubernetes.core.helm_template:
         chart_ref: "{{ kubernetes_apps_chart_folder }}"
-        release_values: "{{ chartValuesOverrides | default({}) }}"
+        release_values: "{{ (chartValuesOverrides | default({})) | combine({'argoChartValues': chartValuesOverrides | default({})}) }}"
       delegate_to: localhost
       register: kubernetes_apps_helm_template
       changed_when: false
