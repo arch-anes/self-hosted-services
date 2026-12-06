@@ -146,9 +146,16 @@ spec:
             name: self-hosted-services-{{ .Values.applicationsNamespace }}-cd
             namespace: platform
           spec:
+            ignoreDifferences:
+              - group: helm.cattle.io
+                kind: HelmChart
+                name: argo-cd-applicationset-{{ .Values.applicationsNamespace }}
+                jsonPointers:
+                  - /spec/values/applicationsets/self-hosted-services-{{ .Values.applicationsNamespace }}/template/spec/source/helm/valuesObject
             syncPolicy:
               syncOptions:
                 - ServerSideApply=true
+                - RespectIgnoreDifferences=true
               automated:
                 selfHeal: true
             project: self-hosted-services-{{ .Values.applicationsNamespace }}

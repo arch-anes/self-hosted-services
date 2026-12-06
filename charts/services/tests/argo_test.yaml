@@ -1,0 +1,20 @@
+suite: argo application values
+templates:
+  - platform/argo.yaml
+tests:
+  - it: keeps the Ansible-owned valuesObject out of Argo CD syncs
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.values.applicationsets.self-hosted-services-default.template.spec.ignoreDifferences
+          value:
+            - group: helm.cattle.io
+              kind: HelmChart
+              name: argo-cd-applicationset-default
+              jsonPointers:
+                - /spec/values/applicationsets/self-hosted-services-default/template/spec/source/helm/valuesObject
+      - equal:
+          path: spec.values.applicationsets.self-hosted-services-default.template.spec.syncPolicy.syncOptions
+          value:
+            - ServerSideApply=true
+            - RespectIgnoreDifferences=true
