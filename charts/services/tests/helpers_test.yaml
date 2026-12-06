@@ -99,9 +99,11 @@ tests:
           path: data\.app_private_foo_value
           value: "false"
 
-  - it: app.private defaults to public when the global flag is unset
+  - it: app.private defaults to public when the application object is empty
     set:
-      makeAllApplicationsPrivateByDefault: null
+      makeAllApplicationsPrivateByDefault: false
+      applications:
+        foo: {}
     asserts:
       - equal:
           path: data\.app_private_foo

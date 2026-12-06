@@ -1,39 +1,22 @@
+# yaml-language-server: $schema=./values.schema.json
 ---
-# Default values for self-hosted-services.
-# This is a YAML-formatted file.
-# Declare variables to be passed into your templates.
-
-# Namespace where application charts reside
 applicationsNamespace: default
 
-# The current deployment is for the primary tenant.
-# A value of false would not deploy to `kube-system` or `platform` namespaces.
 primaryTenant: true
 
-# Path where files are stored
 storageLocation: /storage
 
-# Base domain name to be used for all services
 fqdn: example.org
 
-# Enable proxy protocol and trusted headers when behind a TCP proxy (e.g., HAProxy)
 behindTcpProxy: true
-# IPv4 address of the TCP proxy.
 tcpProxyIp: 192.168.1.2
 
 enableAllApplicationsByDefault: true
 
-# Make every application intranet-only by default. Set an application-specific
-# private value to false to expose that application publicly.
 makeAllApplicationsPrivateByDefault: false
 
-# Global high availability configuration
-# Set to false to use 1 replica instead of 3 for services that support HA
 highAvailability: true
 
-# Low Resource Mode
-# Set to true to override application requests to minimal values (e.g. 10m CPU, 50Mi RAM)
-# Helps scheduling on resource-constrained clusters
 lowResourceMode: false
 
 applications:
@@ -51,7 +34,6 @@ applications:
   argo:
     # enabled: true
     private: true
-    # The git repository out of which to continuously deploy
     gitRepo: https://github.com/arch-anes/self-hosted-services.git
     targetRevision: HEAD
     syncWindows:
@@ -264,10 +246,10 @@ applications:
         provider: aws
         bucket: <some_bucket>
         config:
-          checksumAlgorithm: "" # Sometimes needed, see https://github.com/vmware-tanzu/velero-plugin-for-aws/blob/main/README.md
-          s3ForcePathStyle: true # if using an S3-compatible service
+          checksumAlgorithm: ""
+          s3ForcePathStyle: true
           region: <some_region>
-          s3Url: https://<some_endpoint> # if using an S3-compatible service
+          s3Url: https://<some_endpoint>
   wakapi: {}
   #   enabled: true
   #   private: false

@@ -1,0 +1,941 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "self-hosted-services values",
+  "description": "Values for the self-hosted-services Helm chart.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "applicationsNamespace",
+    "primaryTenant",
+    "storageLocation",
+    "fqdn",
+    "behindTcpProxy",
+    "tcpProxyIp",
+    "enableAllApplicationsByDefault",
+    "makeAllApplicationsPrivateByDefault",
+    "highAvailability",
+    "lowResourceMode",
+    "applications"
+  ],
+  "properties": {
+    "applicationsNamespace": {
+      "type": "string",
+      "title": "Application namespace",
+      "description": "Namespace where application charts and tenant resources are created.",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "examples": [
+        "default"
+      ]
+    },
+    "primaryTenant": {
+      "type": "boolean",
+      "title": "Primary tenant",
+      "description": "Whether this deployment is the primary tenant. Only the primary tenant deploys kube-system and platform resources."
+    },
+    "storageLocation": {
+      "type": "string",
+      "title": "Storage location",
+      "description": "Filesystem path where persistent application data is mounted.",
+      "pattern": "^/",
+      "examples": [
+        "/storage"
+      ]
+    },
+    "fqdn": {
+      "type": "string",
+      "title": "Base domain",
+      "description": "Base DNS domain used for every service ingress.",
+      "minLength": 1,
+      "pattern": "^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\\.)*[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\\.?$",
+      "examples": [
+        "example.org"
+      ]
+    },
+    "behindTcpProxy": {
+      "type": "boolean",
+      "title": "Behind TCP proxy",
+      "description": "Enable proxy protocol and trusted proxy headers when ingress traffic passes through HAProxy or another TCP proxy."
+    },
+    "tcpProxyIp": {
+      "type": "string",
+      "title": "TCP proxy IPv4 address",
+      "description": "IPv4 address of the TCP proxy.",
+      "format": "ipv4",
+      "examples": [
+        "192.168.1.2"
+      ]
+    },
+    "enableAllApplicationsByDefault": {
+      "type": "boolean",
+      "title": "Enable all applications by default",
+      "description": "Default enabled state for applications that do not set applications.<app>.enabled."
+    },
+    "makeAllApplicationsPrivateByDefault": {
+      "type": "boolean",
+      "title": "Make all applications private by default",
+      "description": "Default privacy for applications that do not set applications.<app>.private. Private applications only allow intranet traffic."
+    },
+    "highAvailability": {
+      "type": "boolean",
+      "title": "High availability",
+      "description": "Use three replicas for services that support high availability instead of one."
+    },
+    "lowResourceMode": {
+      "type": "boolean",
+      "title": "Low resource mode",
+      "description": "Override application requests with minimal CPU and memory values for resource-constrained clusters."
+    },
+    "applications": {
+      "type": "object",
+      "title": "Applications",
+      "description": "Per-application overrides. Keys must be application names from values.yaml.",
+      "properties": {
+        "akri": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appAkri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "argo": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appArgo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frigate": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/gpuApplication"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "immich": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appImmich"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jellyfin": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/gpuApplication"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "llama_cpp": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appLlamaCpp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "octoprint": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appOctoprint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "odoo": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appOdoo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "postgresql": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appPostgresql"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sparkyfitness": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appSparkyFitness"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "speedtest_tracker": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appSpeedtestTracker"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tdarr": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/gpuApplication"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unpackerr": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appUnpackerr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "velero": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appVelero"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "wakapi": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appWakapi"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/application"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "testFixtures": {
+      "type": "object",
+      "title": "Test fixtures",
+      "description": "Test-only values used by helm-unittest. Not part of the production configuration."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "testFixtures": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          }
+        },
+        "required": [
+          "testFixtures"
+        ]
+      },
+      "else": {
+        "properties": {
+          "applications": {
+            "propertyNames": {
+              "enum": [
+                "akri",
+                "alloy",
+                "amd_gpu",
+                "archivebox",
+                "argo",
+                "authentik",
+                "bazarr",
+                "blackbox_exporter",
+                "chaptarr",
+                "crowdsec",
+                "ddclient",
+                "descheduler",
+                "epicgames_freegames",
+                "filebrowser",
+                "flaresolverr",
+                "frigate",
+                "gluetun",
+                "gotify",
+                "headlamp",
+                "home_assistant",
+                "homebox",
+                "homer_operator",
+                "idrac_exporter",
+                "immich",
+                "intel_gpu",
+                "ipmi_exporter",
+                "kured",
+                "jellyfin",
+                "jellyseerr",
+                "joal",
+                "lidarr",
+                "llama_cpp",
+                "loki",
+                "minecraft_bedrock",
+                "miniflux",
+                "minio",
+                "mosquitto",
+                "n8n",
+                "netbox",
+                "nextcloud",
+                "node_problem_detector",
+                "nvidia_gpu",
+                "obico",
+                "octoprint",
+                "odoo",
+                "open_webui",
+                "pgadmin4",
+                "postgresql",
+                "prometheus",
+                "prowlarr",
+                "radarr",
+                "red",
+                "redis",
+                "redis_insight",
+                "searxng",
+                "smartctl_exporter",
+                "sonarr",
+                "sparkyfitness",
+                "speedtest_tracker",
+                "stalwart",
+                "tdarr",
+                "tempo",
+                "tracearr",
+                "transmission",
+                "unpackerr",
+                "valheim",
+                "vaultwarden",
+                "velero",
+                "wakapi",
+                "woodpecker",
+                "zfs_exporter"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Enabled",
+      "description": "Explicitly enable or disable this application. When unset, enableAllApplicationsByDefault decides."
+    },
+    "private": {
+      "type": "boolean",
+      "title": "Private",
+      "description": "Restrict ingress to intranet clients. When unset, makeAllApplicationsPrivateByDefault decides."
+    },
+    "gpuVendor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "title": "GPU vendor",
+      "description": "GPU vendor to request for this application. Leave unset or null to request no GPU.",
+      "enum": [
+        "intel",
+        "intel_xe",
+        "nvidia",
+        "amd",
+        null
+      ],
+      "enumDescriptions": [
+        "Intel i915 GPU.",
+        "Intel Xeon GPU.",
+        "NVIDIA GPU.",
+        "AMD GPU.",
+        "No GPU."
+      ]
+    },
+    "application": {
+      "type": "object",
+      "title": "Application",
+      "description": "Common application settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        }
+      },
+      "additionalProperties": false
+    },
+    "gpuApplication": {
+      "type": "object",
+      "title": "GPU application",
+      "description": "Application settings with a selectable GPU vendor.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "gpu_vendor": {
+          "$ref": "#/definitions/gpuVendor"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dashboard": {
+      "type": "object",
+      "title": "Dashboard",
+      "description": "Dashboard sidecar settings.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "description": "Enable the dashboard sidecar."
+        }
+      },
+      "additionalProperties": false
+    },
+    "garmin": {
+      "type": "object",
+      "title": "Garmin integration",
+      "description": "Garmin integration settings.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "description": "Enable the Garmin integration."
+        }
+      },
+      "additionalProperties": false
+    },
+    "machineLearning": {
+      "type": "object",
+      "title": "Machine learning",
+      "description": "Machine-learning workload settings.",
+      "properties": {
+        "gpu_vendor": {
+          "$ref": "#/definitions/gpuVendor"
+        }
+      },
+      "additionalProperties": false
+    },
+    "embeddings": {
+      "type": "object",
+      "title": "Embeddings",
+      "description": "Embedding workload settings.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "description": "Enable the embeddings workload."
+        },
+        "use_vulkan": {
+          "type": "boolean",
+          "title": "Use Vulkan",
+          "description": "Use the Vulkan backend for the embeddings workload instead of CUDA or ROCm."
+        },
+        "gpu_vendor": {
+          "$ref": "#/definitions/gpuVendor"
+        },
+        "gpu_count": {
+          "type": "integer",
+          "title": "GPU count",
+          "description": "Number of GPUs to request for the embeddings workload.",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "syncWindow": {
+      "type": "object",
+      "title": "Argo CD sync window",
+      "description": "One Argo CD sync window passed through to the argo-cd chart.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "title": "Window kind",
+          "description": "Whether this window allows or denies syncs.",
+          "enum": [
+            "allow",
+            "deny"
+          ],
+          "enumDescriptions": [
+            "Allow syncs during the window.",
+            "Block syncs during the window."
+          ]
+        },
+        "schedule": {
+          "type": "string",
+          "title": "Schedule",
+          "description": "Cron expression that opens the window."
+        },
+        "duration": {
+          "type": "string",
+          "title": "Duration",
+          "description": "How long the window stays open, for example 12h."
+        },
+        "manualSync": {
+          "type": "boolean",
+          "title": "Allow manual sync",
+          "description": "Allow manual syncs during a deny window."
+        }
+      },
+      "additionalProperties": true
+    },
+    "pgUser": {
+      "type": "object",
+      "title": "PostgreSQL user",
+      "description": "Additional PostgreSQL user passed through to the PGO cluster.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name",
+          "description": "User name."
+        },
+        "password": {
+          "type": "object",
+          "title": "Password",
+          "description": "Password generation settings.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "title": "Type",
+              "description": "Password generation type, for example AlphaNumeric."
+            }
+          },
+          "additionalProperties": true
+        },
+        "databases": {
+          "type": "array",
+          "title": "Databases",
+          "description": "Databases owned by this user.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "name"
+      ]
+    },
+    "pgBackup": {
+      "type": "object",
+      "title": "PostgreSQL remote backup location",
+      "description": "Remote backup location passed through to the PGO cluster.",
+      "properties": {
+        "s3": {
+          "type": "object",
+          "title": "S3",
+          "description": "S3-compatible backup destination.",
+          "properties": {
+            "bucket": {
+              "type": "string",
+              "title": "Bucket",
+              "description": "Bucket name."
+            },
+            "endpoint": {
+              "type": "string",
+              "title": "Endpoint",
+              "description": "S3 endpoint."
+            },
+            "region": {
+              "type": "string",
+              "title": "Region",
+              "description": "S3 region."
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "veleroConfig": {
+      "type": "object",
+      "title": "Config",
+      "description": "Provider-specific Velero configuration.",
+      "properties": {
+        "checksumAlgorithm": {
+          "type": "string",
+          "title": "Checksum algorithm",
+          "description": "S3 checksum algorithm. Sometimes needed for non-AWS S3 providers."
+        },
+        "s3ForcePathStyle": {
+          "type": "boolean",
+          "title": "Force path-style S3",
+          "description": "Use path-style S3 URLs for S3-compatible services."
+        },
+        "region": {
+          "type": "string",
+          "title": "Region",
+          "description": "S3 region."
+        },
+        "s3Url": {
+          "type": "string",
+          "title": "S3 URL",
+          "description": "S3-compatible endpoint URL."
+        }
+      },
+      "additionalProperties": true
+    },
+    "veleroBackup": {
+      "type": "object",
+      "title": "Velero backup location",
+      "description": "Velero backup storage location passed through to the velero chart.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name",
+          "description": "Backup location name."
+        },
+        "default": {
+          "type": "boolean",
+          "title": "Default",
+          "description": "Use this as the default backup location."
+        },
+        "provider": {
+          "type": "string",
+          "title": "Provider",
+          "description": "Velero object store provider, for example aws."
+        },
+        "bucket": {
+          "type": "string",
+          "title": "Bucket",
+          "description": "Bucket name."
+        },
+        "config": {
+          "$ref": "#/definitions/veleroConfig"
+        }
+      },
+      "additionalProperties": true,
+      "required": [
+        "name",
+        "provider"
+      ]
+    },
+    "appAkri": {
+      "type": "object",
+      "title": "Akri",
+      "description": "Akri device discovery settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "udevRules": {
+          "type": "array",
+          "title": "udev rules",
+          "description": "udev rules Akri uses to discover devices.",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            "KERNEL==\"ttyUSB[0-9]*\", ENV{ID_VENDOR}==\"ABCDEFGH\""
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "appArgo": {
+      "type": "object",
+      "title": "Argo CD",
+      "description": "Argo CD settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "gitRepo": {
+          "type": "string",
+          "title": "Git repository",
+          "description": "Git repository that Argo CD continuously deploys."
+        },
+        "targetRevision": {
+          "type": "string",
+          "title": "Target revision",
+          "description": "Git revision Argo CD tracks."
+        },
+        "syncWindows": {
+          "type": "array",
+          "title": "Sync windows",
+          "description": "Argo CD sync windows passed through to the argo-cd chart.",
+          "items": {
+            "$ref": "#/definitions/syncWindow"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "appImmich": {
+      "type": "object",
+      "title": "Immich",
+      "description": "Immich settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "gpu_vendor": {
+          "$ref": "#/definitions/gpuVendor"
+        },
+        "machine_learning": {
+          "$ref": "#/definitions/machineLearning"
+        },
+        "trusted_header_auth": {
+          "type": "boolean",
+          "title": "Trusted header authentication",
+          "description": "Trust authentication headers supplied by the ingress proxy. Keep this false unless the proxy strips client-supplied values."
+        }
+      },
+      "additionalProperties": false
+    },
+    "appLlamaCpp": {
+      "type": "object",
+      "title": "llama.cpp",
+      "description": "llama.cpp settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "gpu_vendor": {
+          "$ref": "#/definitions/gpuVendor"
+        },
+        "use_vulkan": {
+          "type": "boolean",
+          "title": "Use Vulkan",
+          "description": "Use the Vulkan backend instead of CUDA or ROCm."
+        },
+        "gpu_count": {
+          "type": "integer",
+          "title": "GPU count",
+          "description": "Number of GPUs to request.",
+          "minimum": 1
+        },
+        "max_loaded_models": {
+          "type": "integer",
+          "title": "Maximum loaded models",
+          "description": "Maximum number of models llama.cpp keeps loaded at once.",
+          "minimum": 1
+        },
+        "embeddings": {
+          "$ref": "#/definitions/embeddings"
+        }
+      },
+      "additionalProperties": false
+    },
+    "appOctoprint": {
+      "type": "object",
+      "title": "OctoPrint",
+      "description": "OctoPrint settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "devices": {
+          "type": "array",
+          "title": "Devices",
+          "description": "Akri device names exposed to OctoPrint.",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            "akri.sh/akri-udev-abcdefgh"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "appOdoo": {
+      "type": "object",
+      "title": "Odoo",
+      "description": "Odoo settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "updatePluginsOnStartup": {
+          "type": "boolean",
+          "title": "Update plugins on startup",
+          "description": "Update Odoo plugins during startup."
+        }
+      },
+      "additionalProperties": false
+    },
+    "appPostgresql": {
+      "type": "object",
+      "title": "PostgreSQL",
+      "description": "PostgreSQL settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "additionalUsers": {
+          "type": "array",
+          "title": "Additional users",
+          "description": "Additional PostgreSQL users passed through to the PGO cluster.",
+          "items": {
+            "$ref": "#/definitions/pgUser"
+          }
+        },
+        "remoteBackupLocation": {
+          "$ref": "#/definitions/pgBackup"
+        }
+      },
+      "additionalProperties": false
+    },
+    "appSparkyFitness": {
+      "type": "object",
+      "title": "SparkyFitness",
+      "description": "SparkyFitness settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "garmin": {
+          "$ref": "#/definitions/garmin"
+        }
+      },
+      "additionalProperties": false
+    },
+    "appSpeedtestTracker": {
+      "type": "object",
+      "title": "Speedtest Tracker",
+      "description": "Speedtest Tracker settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "dashboard": {
+          "$ref": "#/definitions/dashboard"
+        }
+      },
+      "additionalProperties": false
+    },
+    "appUnpackerr": {
+      "type": "object",
+      "title": "Unpackerr",
+      "description": "Unpackerr settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "dashboard": {
+          "$ref": "#/definitions/dashboard"
+        }
+      },
+      "additionalProperties": false
+    },
+    "appVelero": {
+      "type": "object",
+      "title": "Velero",
+      "description": "Velero settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "remoteBackupLocations": {
+          "type": "array",
+          "title": "Backup locations",
+          "description": "Velero backup storage locations passed through to the velero chart.",
+          "items": {
+            "$ref": "#/definitions/veleroBackup"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "appWakapi": {
+      "type": "object",
+      "title": "Wakapi",
+      "description": "Wakapi settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "trusted_header_auth": {
+          "type": "boolean",
+          "title": "Trusted header authentication",
+          "description": "Trust authentication headers supplied by the ingress proxy. Keep this false unless the proxy strips client-supplied values."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
