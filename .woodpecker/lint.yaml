@@ -15,24 +15,30 @@ steps:
       - rsync -a --delete --stats --human-readable "/cache/upstream-charts/$CI_COMMIT_BRANCH/" .cache/upstream-charts/
     failure: ignore
 
-  - name: Lint Ansible and Kubernetes
+  - name: Lint Ansible
+    image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
+    commands:
+      - ansible-lint
+      - yamllint .
+      - yamlfmt -lint
+      - check-jsonschema --schemafile group_vars.schema.json group_vars/all.yml
+      - check-jsonschema --check-metaschema inventory.schema.json group_vars.schema.json roles/*/meta/values.schema.json
+
+  - name: Lint Kubernetes
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
     depends_on:
       - Restore Helm chart cache
     commands:
-      - ansible-lint
       - helm format --check charts/services
       - helm lint charts/services
       - helm unittest charts/services
       - helm template charts/services | yamllint --no-warnings -
-      - yamllint .
-      - yamlfmt -lint
       - python3 scripts/check-helm-chart-values.py
 
   - name: Save Helm chart cache
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
     depends_on:
-      - Lint Ansible and Kubernetes
+      - Lint Kubernetes
     volumes:
       - woodpecker-cache:/cache
     commands:

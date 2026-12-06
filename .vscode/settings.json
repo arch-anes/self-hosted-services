@@ -1,3 +1,9 @@
 {
-    "ansible.python.interpreterPath": "/usr/bin/python3"
+    "ansible.python.interpreterPath": "/usr/bin/python3",
+    "yaml.schemas": {
+        "./inventory.schema.json": [
+            "inventory*.yml",
+            "inventory*.yaml"
+        ]
+    }
 }

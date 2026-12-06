@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../group_vars.schema.json
 ---
 ansible_managed: This file is managed by Ansible.
 k3s_control_node: false

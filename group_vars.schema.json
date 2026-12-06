@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "self-hosted-services group variables",
+  "description": "Group variables for the self-hosted-services playbooks.",
+  "$ref": "./inventory.schema.json#/$defs/hostVars"
+}
