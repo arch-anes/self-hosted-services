@@ -343,7 +343,7 @@ spec:
                     kubernetes.io/arch: amd64
                   containers:
                     - name: prewarm
-                      image: ghcr.io/arch-anes/crunchy-postgres:ubi9-17.12-2647
+                      image: ghcr.io/cloudnative-pg/postgresql:19.0-202611300810-minimal-trixie
                       command:
                         - psql
                         - -c
@@ -370,4 +370,6 @@ spec:
                           memory: {{ include "app.resources.memory" (list $ "32Mi") }}
                         limits:
                           memory: 64Mi
+
+{{ include "postgresql.app" (dict "root" $ "user" "immich" "extensions" (list "cube" "earthdistance" "vector" "vchord")) }}
 {{- end }}

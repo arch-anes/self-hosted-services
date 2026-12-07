@@ -39,7 +39,7 @@ spec:
                     name: postgresql-pguser-tracearr
                     key: password
                     expandObjectName: false
-                DATABASE_URL: postgres://tracearr:$(DATABASE_PASSWORD)@postgresql-primary:5432/tracearr?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
+                DATABASE_URL: postgres://tracearr:$(DATABASE_PASSWORD)@postgresql-timescaledb-primary:5432/tracearr?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
                 REDIS_HOST_PASSWORD:
                   secretKeyRef:
                     name: redis
@@ -82,7 +82,7 @@ spec:
       postgresql-certs:
         enabled: true
         type: secret
-        objectName: postgresql-cluster-cert
+        objectName: postgresql-timescaledb-cluster-cert
         expandObjectName: false
         mountPath: /etc/postgres/tls
         readOnly: true
@@ -116,4 +116,6 @@ spec:
               rewrite:
                 - transform:
                     template: cookie_secret
+
+{{ include "postgresql.app" (dict "root" $ "user" "tracearr" "cluster" "postgresql-timescaledb" "extensions" (list "timescaledb")) }}
 {{- end }}

@@ -125,4 +125,6 @@ spec:
                 separator: ":"
                 replacement: "$1$2"
                 targetLabel: instance
+
+{{ include "postgresql.app" (dict "root" $ "user" "lidarr" "databases" (list "lidarr_log" "lidarr_main")) }}
 {{- end }}

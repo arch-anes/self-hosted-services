@@ -129,4 +129,6 @@ spec:
         defaultMode: 0400
     redis:
       enabled: false
+
+{{ include "postgresql.app" (dict "root" $ "user" "obico") }}
 {{- end }}

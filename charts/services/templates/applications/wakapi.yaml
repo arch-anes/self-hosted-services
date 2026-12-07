@@ -186,4 +186,6 @@ spec:
               rewrite:
                 - transform:
                     template: client_secret
+
+{{ include "postgresql.app" (dict "root" $ "user" "wakapi") }}
 {{- end }}

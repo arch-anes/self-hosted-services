@@ -226,4 +226,6 @@ spec:
               rewrite:
                 - transform:
                     template: s3_secretkey
+
+{{ include "postgresql.app" (dict "root" $ "user" "homebox") }}
 {{- end }}

@@ -273,21 +273,13 @@ spec:
                 value: Loki
           {{- end }}
           {{- if (include "app.enabled" (list . "postgresql")) }}
-          pgbackrest:
-            url: https://raw.githubusercontent.com/CrunchyData/postgres-operator-examples/6b9bb005f171690d228bf49ca19f8f4caff95451/kustomize/monitoring/grafana/dashboards/pgbackrest.json
-            datasource: Prometheus
-          postgresql-pod-details:
-            url: https://raw.githubusercontent.com/CrunchyData/postgres-operator-examples/6b9bb005f171690d228bf49ca19f8f4caff95451/kustomize/monitoring/grafana/dashboards/pod_details.json
-            datasource: Prometheus
-          postgresql-details:
-            url: https://raw.githubusercontent.com/CrunchyData/postgres-operator-examples/6b9bb005f171690d228bf49ca19f8f4caff95451/kustomize/monitoring/grafana/dashboards/postgresql_details.json
-            datasource: Prometheus
-          postgresql-service-health:
-            url: https://raw.githubusercontent.com/CrunchyData/postgres-operator-examples/6b9bb005f171690d228bf49ca19f8f4caff95451/kustomize/monitoring/grafana/dashboards/postgresql_service_health.json
-            datasource: Prometheus
-          postgresql-query-statistics:
-            url: https://raw.githubusercontent.com/CrunchyData/postgres-operator-examples/6b9bb005f171690d228bf49ca19f8f4caff95451/kustomize/monitoring/grafana/dashboards/query_statistics.json
-            datasource: Prometheus
+          cloudnative-pg:
+            # renovate: depName="CloudNativePG"
+            gnetId: 20417
+            revision: 4
+            datasource:
+              - name: DS_PROMETHEUS
+                value: Prometheus
           {{- end }}
           {{- if (include "app.enabled" (list . "idrac_exporter")) }}
           bmc:

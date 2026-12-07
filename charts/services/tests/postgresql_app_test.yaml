@@ -1,0 +1,85 @@
+suite: postgresql application ownership
+templates:
+  - applications/radarr.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applications:
+    postgresql:
+      enabled: true
+    radarr:
+      enabled: true
+tests:
+  - it: creates the application database release
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.chart
+          value: generic
+      - equal:
+          path: metadata.name
+          value: postgresql-radarr
+      - equal:
+          path: spec.targetNamespace
+          value: default
+      - equal:
+          path: spec.forceConflicts
+          value: false
+      - equal:
+          path: spec.failurePolicy
+          value: abort
+      - equal:
+          path: spec.takeOwnership
+          value: true
+      - equal:
+          path: spec.serverSide
+          value: "true"
+
+  - it: creates the role as part of the application release
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.values.objects[0].kind
+          value: DatabaseRole
+      - equal:
+          path: spec.values.objects[0].metadata.name
+          value: postgresql-role-radarr
+      - equal:
+          path: spec.values.objects[0].spec.name
+          value: radarr
+      - equal:
+          path: spec.values.objects[0].spec.password.mode
+          value: generate
+      - equal:
+          path: spec.values.objects[0].spec.password.secret
+          value: postgresql-pguser-radarr
+      - equal:
+          path: spec.values.objects[0].spec.databaseRoleReclaimPolicy
+          value: retain
+
+  - it: creates every application database with the application as owner
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.values.objects[1].kind
+          value: Database
+      - equal:
+          path: spec.values.objects[1].metadata.name
+          value: postgresql-radarr-log
+      - equal:
+          path: spec.values.objects[1].spec.name
+          value: radarr_log
+      - equal:
+          path: spec.values.objects[1].spec.owner
+          value: radarr
+      - equal:
+          path: spec.values.objects[1].spec.databaseReclaimPolicy
+          value: retain
+      - equal:
+          path: spec.values.objects[2].metadata.name
+          value: postgresql-radarr-main
+      - equal:
+          path: spec.values.objects[2].spec.name
+          value: radarr_main
+      - equal:
+          path: spec.values.objects[2].spec.owner
+          value: radarr

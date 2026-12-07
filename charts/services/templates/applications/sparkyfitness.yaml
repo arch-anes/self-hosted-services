@@ -55,13 +55,13 @@ spec:
       auth:
         existingSecret: postgresql-pguser-sparkyfitness
         existingSecretKeys:
-          username: user
+          username: username
           password: password
     server:
       appDatabase:
         existingSecret: postgresql-pguser-sparkyfitness
         existingSecretKeys:
-          username: user
+          username: username
           password: password
       secrets:
         generate: true
@@ -193,4 +193,6 @@ spec:
                   provider: !KeyOf sparkyfitness-provider
                   policy_engine_mode: any
     {{- end }}
+
+{{ include "postgresql.app" (dict "root" $ "user" "sparkyfitness" "extensions" (list "pg_stat_statements")) }}
 {{- end }}

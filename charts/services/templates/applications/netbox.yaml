@@ -120,4 +120,6 @@ spec:
         - hosts:
             - netbox.{{ .Values.fqdn }}
           secretName: "{{ .Values.fqdn }}-tls"
+
+{{ include "postgresql.app" (dict "root" $ "user" "netbox") }}
 {{- end }}

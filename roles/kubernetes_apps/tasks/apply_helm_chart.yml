@@ -15,6 +15,28 @@
           - "'argoChartValues' not in (chartValuesOverrides | default({}))"
         fail_msg: "argoChartValues is injected by this role and must not be set in chartValuesOverrides."
 
+    # The 1.31 Helm chart is not released yet. Install its CRDs before the
+    # chart, which runs with crds.create=false.
+    - name: Install CloudNativePG CRDs
+      ansible.builtin.command:
+        cmd: >-
+          kubectl apply --server-side -f
+          https://raw.githubusercontent.com/cloudnative-pg/cloudnative-pg/v1.31.0-rc2/config/crd/bases/postgresql.cnpg.io_{{ item }}.yaml
+      loop:
+        - backups
+        - clusterimagecatalogs
+        - clusters
+        - databaseroles
+        - databases
+        - failoverquorums
+        - imagecatalogs
+        - poolers
+        - publications
+        - scheduledbackups
+        - subscriptions
+      when: (chartValuesOverrides | default({})).primaryTenant | default(true) | bool
+      changed_when: false
+
     - name: Render helm templates
       kubernetes.core.helm_template:
         chart_ref: "{{ kubernetes_apps_chart_folder }}"

@@ -230,4 +230,6 @@ spec:
                         name: vaultwarden
                         port:
                           number: 10102
+
+{{ include "postgresql.app" (dict "root" $ "user" "vaultwarden") }}
 {{- end }}

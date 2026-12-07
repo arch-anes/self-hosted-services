@@ -488,4 +488,6 @@ spec:
                 attrs:
                   attributes:
                     mail: info@{{ .Values.fqdn }}
+
+{{ include "postgresql.app" (dict "root" $ "user" "stalwart") }}
 {{- end }}

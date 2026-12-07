@@ -1,0 +1,237 @@
+suite: postgresql cloudnative-pg
+templates:
+  - platform/postgresql.yaml
+set:
+  primaryTenant: true
+  enableAllApplicationsByDefault: false
+  applications:
+    postgresql:
+      enabled: true
+      additionalUsers: []
+    prometheus:
+      enabled: true
+    radarr:
+      enabled: true
+    immich:
+      enabled: true
+tests:
+  - it: installs CloudNativePG and the Barman Cloud plugin
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.chart
+          value: cloudnative-pg
+      - equal:
+          path: spec.version
+          value: "0.29.2"
+      - equal:
+          path: spec.values.image.tag
+          value: 1.31.0-rc2
+      - equal:
+          path: spec.values.crds.create
+          value: false
+      - equal:
+          path: spec.forceConflicts
+          value: false
+
+  - it: installs the Barman Cloud plugin
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.chart
+          value: plugin-barman-cloud
+      - equal:
+          path: spec.version
+          value: "0.9.0"
+      - equal:
+          path: spec.forceConflicts
+          value: false
+
+  - it: creates the CNPG clusters and compatibility services
+    documentIndex: 2
+    asserts:
+      - equal:
+          path: spec.chart
+          value: generic
+      - equal:
+          path: spec.forceConflicts
+          value: false
+      - equal:
+          path: spec.values.objects[6].kind
+          value: ImageCatalog
+      - equal:
+          path: spec.values.objects[6].spec.images[0].major
+          value: 19
+      - matchRegex:
+          path: spec.values.objects[6].spec.images[0].image
+          pattern: '^ghcr.io/cloudnative-pg/postgresql:19\.0-'
+      - equal:
+          path: spec.values.objects[6].spec.images[0].extensions[0].name
+          value: pgvector
+      - equal:
+          path: spec.values.objects[6].spec.images[0].extensions[1].name
+          value: vchord
+      - equal:
+          path: spec.values.objects[6].spec.images[1].major
+          value: 18
+      - equal:
+          path: spec.values.objects[6].spec.images[1].extensions[0].name
+          value: timescaledb
+      - equal:
+          path: spec.values.objects[7].kind
+          value: ObjectStore
+      - equal:
+          path: spec.values.objects[9].kind
+          value: Cluster
+      - equal:
+          path: spec.values.objects[9].spec.instances
+          value: 3
+      - equal:
+          path: spec.values.objects[9].spec.imageCatalogRef.name
+          value: postgresql
+      - equal:
+          path: spec.values.objects[9].spec.imageCatalogRef.major
+          value: 19
+      - equal:
+          path: spec.values.objects[9].spec.postgresql.extensions[0].name
+          value: pgvector
+      - equal:
+          path: spec.values.objects[9].spec.postgresql.extensions[1].name
+          value: vchord
+      - equal:
+          path: spec.values.objects[9].spec.postgresql.shared_preload_libraries
+          value:
+            - pg_stat_statements
+            - vchord
+      - equal:
+          path: spec.values.objects[9].spec.postgresql.synchronous
+          value:
+            method: any
+            number: 1
+            dataDurability: preferred
+      - equal:
+          path: spec.values.objects[9].spec.managed.services.additional[0].serviceTemplate.metadata.name
+          value: postgresql-primary
+      - equal:
+          path: spec.values.objects[9].spec.certificates.serverTLSSecret
+          value: postgresql-cluster-cert
+      - equal:
+          path: spec.values.objects[9].spec.plugins[0].name
+          value: barman-cloud.cloudnative-pg.io
+      - equal:
+          path: spec.values.objects[10].kind
+          value: Cluster
+      - equal:
+          path: spec.values.objects[10].spec.imageCatalogRef.major
+          value: 18
+      - equal:
+          path: spec.values.objects[10].spec.postgresql.extensions[0].name
+          value: timescaledb
+      - equal:
+          path: spec.values.objects[10].spec.postgresql.shared_preload_libraries
+          value:
+            - pg_stat_statements
+            - timescaledb
+      - equal:
+          path: spec.values.objects[10].spec.postgresql.synchronous
+          value:
+            method: any
+            number: 1
+            dataDurability: preferred
+      - equal:
+          path: spec.values.objects[10].spec.managed.services.additional[0].serviceTemplate.metadata.name
+          value: postgresql-timescaledb-primary
+      - equal:
+          path: spec.values.objects[10].spec.certificates.serverTLSSecret
+          value: postgresql-timescaledb-cluster-cert
+
+  - it: follows the high availability setting
+    documentIndex: 2
+    set:
+      highAvailability: false
+    asserts:
+      - equal:
+          path: spec.values.objects[9].spec.instances
+          value: 1
+      - notExists:
+          path: spec.values.objects[9].spec.postgresql.synchronous
+      - equal:
+          path: spec.values.objects[10].spec.instances
+          value: 1
+      - notExists:
+          path: spec.values.objects[10].spec.postgresql.synchronous
+
+  - it: uses the official CloudNativePG alert rules
+    documentIndex: 2
+    asserts:
+      - equal:
+          path: spec.values.objects[12].kind
+          value: PrometheusRule
+      - equal:
+          path: spec.values.objects[12].metadata.name
+          value: cnpg-default-alerts
+      - lengthEqual:
+          path: spec.values.objects[12].spec.groups[0].rules
+          count: 7
+
+  - it: leaves application database resources to the application charts
+    documentIndex: 2
+    asserts:
+      - lengthEqual:
+          path: spec.values.objects
+          count: 15
+      - equal:
+          path: spec.values.objects[13].kind
+          value: ScheduledBackup
+
+  - it: creates resources for additional users
+    set:
+      applications:
+        postgresql:
+          additionalUsers:
+            - name: extra
+              databases:
+                - extra_main
+                - extra_log
+    documentIndex: 2
+    asserts:
+      - equal:
+          path: spec.values.objects[13].metadata.name
+          value: postgresql-role-extra
+      - equal:
+          path: spec.values.objects[13].spec.password.mode
+          value: generate
+      - equal:
+          path: spec.values.objects[13].spec.password.secret
+          value: postgresql-pguser-extra
+      - equal:
+          path: spec.values.objects[14].metadata.name
+          value: postgresql-extra-main
+      - equal:
+          path: spec.values.objects[14].spec.owner
+          value: extra
+      - equal:
+          path: spec.values.objects[15].metadata.name
+          value: postgresql-extra-log
+      - equal:
+          path: spec.values.objects[15].spec.owner
+          value: extra
+
+  - it: schedules plugin backups
+    documentIndex: 2
+    asserts:
+      - equal:
+          path: spec.values.objects[13].kind
+          value: ScheduledBackup
+      - equal:
+          path: spec.values.objects[13].spec.method
+          value: plugin
+      - equal:
+          path: spec.values.objects[13].spec.schedule
+          value: "0 15 2 * * 2"
+      - equal:
+          path: spec.values.objects[14].kind
+          value: ScheduledBackup
+      - equal:
+          path: spec.values.objects[14].spec.cluster.name
+          value: postgresql-timescaledb

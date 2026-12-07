@@ -176,9 +176,8 @@ applications:
   postgresql:
     # enabled: true
     additionalUsers:
-      - name: exampleUser1
-        password:
-          type: AlphaNumeric
+      - name: example-user
+        databases: []
     remoteBackupLocation:
       s3:
         bucket: "some-bucket"

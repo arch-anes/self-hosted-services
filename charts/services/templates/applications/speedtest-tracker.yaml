@@ -121,4 +121,6 @@ spec:
             path: /prometheus
             interval: 30m
             scrapeTimeout: 30s
+
+{{ include "postgresql.app" (dict "root" $ "user" "speedtest-tracker") }}
 {{- end }}
