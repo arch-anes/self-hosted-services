@@ -8,7 +8,7 @@ metadata:
 spec:
   chart: reflector
   repo: https://emberstack.github.io/helm-charts
-  version: 10.0.74
+  version: 10.0.81
   targetNamespace: kube-system
   serverSide: "true"
   forceConflicts: true
