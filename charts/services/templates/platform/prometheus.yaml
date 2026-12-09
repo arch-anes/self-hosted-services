@@ -195,7 +195,7 @@ spec:
           kubernetes-views-global:
             # renovate: depName="Kubernetes Views Global"
             gnetId: 15757
-            revision: 46
+            revision: 47
             datasource: Prometheus
           kubernetes-views-nodes:
             # renovate: depName="Kubernetes Views Nodes"
@@ -205,12 +205,12 @@ spec:
           kubernetes-views-namespaces:
             # renovate: depName="Kubernetes Views Namespaces"
             gnetId: 15758
-            revision: 47
+            revision: 48
             datasource: Prometheus
           kubernetes-views-pods:
             # renovate: depName="Kubernetes Views Pods"
             gnetId: 15760
-            revision: 42
+            revision: 43
             datasource: Prometheus
           prometheus:
             # renovate: depName="Prometheus"
