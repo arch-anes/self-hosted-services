@@ -25,7 +25,7 @@ metadata:
 spec:
   chart: stalwart
   repo: https://arch-anes.github.io/charts
-  version: 2.4.3
+  version: 2.4.5
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
