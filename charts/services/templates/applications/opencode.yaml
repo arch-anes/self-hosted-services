@@ -19,7 +19,7 @@ metadata:
 spec:
   chart: opencode
   repo: https://arch-anes.github.io/charts
-  version: 2.4.3
+  version: 2.5.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
