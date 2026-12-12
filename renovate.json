@@ -186,6 +186,17 @@
       "commitMessageExtra": "from {{currentVersion}} -> {{newVersion}} ([changelog](https://github.com/trueforge-org/truecharts/commits/master/charts/stable/{{depName}}))"
     },
     {
+      "description": "Gotify TrueCharts chart versioning",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "gotify",
+        "**/gotify"
+      ],
+      "allowedVersions": "<14"
+    },
+    {
       "matchPackageNames": [
         "**/tdarr*"
       ],

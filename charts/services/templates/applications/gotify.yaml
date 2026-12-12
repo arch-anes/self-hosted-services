@@ -7,9 +7,8 @@ metadata:
   name: gotify
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: gotify
-  repo: https://arch-anes.github.io/charts
-  version: 1.2.1
+  chart: oci://oci.trueforge.org/truecharts/gotify
+  version: 1.0.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -31,6 +30,7 @@ spec:
                     key: password
                     expandObjectName: false
                 GOTIFY_DATABASE_CONNECTION: host=postgresql-primary port=5432 user=gotify dbname=gotify password=$(DATABASE_PASSWORD)
+                GOTIFY_DEFAULTUSER_PASS: null
                 PGSSLMODE: verify-full
                 PGSSLROOTCERT: /etc/postgres/tls/ca.crt
                 PGSSLCERT: /etc/postgres/tls/tls.crt
@@ -91,6 +91,12 @@ spec:
         mountPath: /etc/postgres/tls
         readOnly: true
         defaultMode: "0400"
+    dependencies:
+      postgresql:
+        enabled: false
+    secret:
+      env-secrets:
+        enabled: false
     {{- if (include "app.enabled" (list . "authentik")) }}
     extraTpl:
       - apiVersion: v1
