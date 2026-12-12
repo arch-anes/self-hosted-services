@@ -127,11 +127,12 @@ spec:
           initContainers:
             init:
               env:
-                HA_DB_URL:
+                DATABASE_PASSWORD:
                   secretKeyRef:
                     name: postgresql-pguser-home-assistant
-                    key: uri
+                    key: password
                     expandObjectName: false
+                HA_DB_URL: postgresql://home-assistant:$(DATABASE_PASSWORD)@postgresql-primary/home-assistant
           containers:
             main:
               env:
@@ -314,4 +315,6 @@ spec:
                   targetLabel: instance
       {{- end }}
     {{- end }}
+
+{{ include "postgresql.app" (dict "root" $ "user" "home-assistant") }}
 {{- end }}

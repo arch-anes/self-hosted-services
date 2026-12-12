@@ -122,7 +122,7 @@ leave that change unstaged and uncommitted for user review.
 - Only the primary tenant (`.Values.primaryTenant: true`) MAY deploy system
   charts and core infrastructure.
 - You MUST deploy application charts and isolated service instances, including
-  `PostgresCluster` and MinIO `tenant` resources, once per tenant.
+  CloudNativePG `Cluster` and MinIO `tenant` resources, once per tenant.
 
 ### 4.3 Namespace Placement
 
@@ -137,13 +137,14 @@ release:
 - **`platform`:** Use for shared services and operators owned by the primary
   tenant. This includes ingress, GitOps, observability, backup, security,
   shared storage, and operators that manage shared or tenant resources, such
-  as the MinIO Operator and PGO. The `platform` namespace
+  as the MinIO Operator and CloudNativePG. The `platform` namespace
   is shared by multiple tenants, but MUST be created and managed only by the
   primary tenant.
 - **Application namespace:** Use `.Values.applicationsNamespace` for
   tenant-owned workloads and isolated service instances. This includes
-  application charts, Redis, MinIO `tenant` resources, `PostgresCluster`
-  resources, and their Secrets, ConfigMaps, Services, and monitoring objects.
+  application charts, Redis, MinIO `tenant` resources, CloudNativePG
+  `Cluster` resources, and their Secrets, ConfigMaps, Services, and monitoring
+  objects.
   These resources MUST remain isolated per tenant.
 
 When a HelmChart deploys a platform service, its `metadata.namespace` and

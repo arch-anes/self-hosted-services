@@ -98,4 +98,6 @@ spec:
     dependencies:
       postgresql:
         enabled: false
+
+{{ include "postgresql.app" (dict "root" $ "user" "miniflux") }}
 {{- end }}

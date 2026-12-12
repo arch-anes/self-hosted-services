@@ -799,4 +799,6 @@ spec:
               - X-authentik-meta-provider
               - X-authentik-meta-app
               - X-authentik-meta-version
+
+{{ include "postgresql.app" (dict "root" $ "user" "authentik") }}
 {{- end }}

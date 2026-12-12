@@ -267,4 +267,6 @@ spec:
                 - transform:
                     template: client_secret
     {{- end }}
+
+{{ include "postgresql.app" (dict "root" $ "user" "nextcloud") }}
 {{- end }}

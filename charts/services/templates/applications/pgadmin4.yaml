@@ -73,4 +73,6 @@ spec:
         cpu: {{ include "app.resources.cpu" (list $ "125m") }}
       limits:
         memory: 1Gi
+
+{{ include "postgresql.app" (dict "root" $ "user" "pgadmin4") }}
 {{- end }}

@@ -535,25 +535,12 @@
     "pgUser": {
       "type": "object",
       "title": "PostgreSQL user",
-      "description": "Additional PostgreSQL user passed through to the PGO cluster.",
+      "description": "Additional PostgreSQL user managed by CloudNativePG.",
       "properties": {
         "name": {
           "type": "string",
           "title": "Name",
-          "description": "User name."
-        },
-        "password": {
-          "type": "object",
-          "title": "Password",
-          "description": "Password generation settings.",
-          "properties": {
-            "type": {
-              "type": "string",
-              "title": "Type",
-              "description": "Password generation type, for example AlphaNumeric."
-            }
-          },
-          "additionalProperties": true
+          "description": "Lowercase PostgreSQL role name."
         },
         "databases": {
           "type": "array",
@@ -572,7 +559,7 @@
     "pgBackup": {
       "type": "object",
       "title": "PostgreSQL remote backup location",
-      "description": "Remote backup location passed through to the PGO cluster.",
+      "description": "Remote backup location used by the CNPG Barman Cloud plugin.",
       "properties": {
         "s3": {
           "type": "object",
@@ -587,7 +574,7 @@
             "endpoint": {
               "type": "string",
               "title": "Endpoint",
-              "description": "S3 endpoint."
+              "description": "S3 endpoint hostname. The chart adds the https:// scheme."
             },
             "region": {
               "type": "string",
@@ -840,7 +827,7 @@
         "additionalUsers": {
           "type": "array",
           "title": "Additional users",
-          "description": "Additional PostgreSQL users passed through to the PGO cluster.",
+          "description": "Additional PostgreSQL users managed by CloudNativePG.",
           "items": {
             "$ref": "#/definitions/pgUser"
           }

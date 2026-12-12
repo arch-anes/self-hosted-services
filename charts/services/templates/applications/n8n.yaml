@@ -111,4 +111,6 @@ spec:
         enabled: false
       valkey:
         enabled: false
+
+{{ include "postgresql.app" (dict "root" $ "user" "n8n") }}
 {{- end }}

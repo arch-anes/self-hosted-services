@@ -60,3 +60,37 @@ tests:
       - equal:
           path: spec.values.workload.microservices.podSpec.containers.microservices.env.IMMICH_TELEMETRY_INCLUDE
           value: all
+
+  - it: owns its PostgreSQL resources
+    documentIndex: 3
+    asserts:
+      - equal:
+          path: spec.chart
+          value: generic
+      - equal:
+          path: metadata.name
+          value: postgresql-immich
+      - equal:
+          path: spec.values.objects[0].kind
+          value: DatabaseRole
+      - equal:
+          path: spec.values.objects[0].spec.name
+          value: immich
+      - equal:
+          path: spec.values.objects[0].spec.password.mode
+          value: generate
+      - equal:
+          path: spec.values.objects[0].spec.password.secret
+          value: postgresql-pguser-immich
+      - equal:
+          path: spec.values.objects[1].kind
+          value: Database
+      - equal:
+          path: spec.values.objects[1].spec.owner
+          value: immich
+      - equal:
+          path: spec.values.objects[1].spec.extensions[0].name
+          value: cube
+      - equal:
+          path: spec.values.objects[1].spec.extensions[3].name
+          value: vchord

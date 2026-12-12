@@ -92,4 +92,6 @@ spec:
           resources:
             requests:
               storage: 50Gi
+
+{{ include "postgresql.app" (dict "root" $ "user" "woodpecker") }}
 {{- end }}

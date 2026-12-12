@@ -334,4 +334,6 @@ spec:
               use_subsync: true
               use_subsync_movie_threshold: true
               use_subsync_threshold: true
+
+{{ include "postgresql.app" (dict "root" $ "user" "bazarr") }}
 {{- end }}

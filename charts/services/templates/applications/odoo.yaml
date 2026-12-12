@@ -222,4 +222,6 @@ spec:
                 - transform:
                     template: odoo_sa_password
     {{- end }}
+
+{{ include "postgresql.app" (dict "root" $ "user" "odoo" "extensions" (list "vector")) }}
 {{- end }}

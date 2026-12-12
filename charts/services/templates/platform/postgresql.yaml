@@ -4,375 +4,53 @@
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
-  name: postgres-operator
+  name: cloudnative-pg
   namespace: platform
 spec:
-  chart: oci://registry.developers.crunchydata.com/crunchydata/pgo
-  version: 6.0.4
+  chart: cloudnative-pg
+  repo: https://cloudnative-pg.github.io/charts
+  version: 0.29.2
   targetNamespace: platform
   serverSide: "true"
-  forceConflicts: true
+  forceConflicts: false
   values:
-    relatedImages:
-      postgres_17:
-        image: ghcr.io/arch-anes/crunchy-postgres:ubi9-17.12-2647
-      postgres_18:
-        image: ghcr.io/arch-anes/crunchy-postgres:ubi9-18.7-2647
-    replicas: 1
+    crds:
+      create: false
+    image:
+      tag: 1.31.0-rc2
+    replicaCount: 1
     resources:
-      controller:
-        requests:
-          cpu: {{ include "app.resources.cpu" (list $ "500m") }}
-          memory: {{ include "app.resources.memory" (list $ "256Mi") }}
-        limits:
-          memory: 512Mi
+      requests:
+        cpu: {{ include "app.resources.cpu" (list $ "500m") }}
+        memory: {{ include "app.resources.memory" (list $ "256Mi") }}
+      limits:
+        memory: 512Mi
+    monitoring:
+      podMonitorEnabled: {{ include "metrics.enabled" . | default false }}
 
-{{- if (include "metrics.enabled" .) }}
 ---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
-  name: postgresql-monitoring
+  name: plugin-barman-cloud
   namespace: platform
 spec:
-  chart: generic
-  repo: https://arch-anes.github.io/charts
-  version: 0.2.1
+  chart: plugin-barman-cloud
+  repo: https://cloudnative-pg.github.io/charts
+  version: 0.9.0
   targetNamespace: platform
   serverSide: "true"
-  forceConflicts: true
+  forceConflicts: false
   values:
-    objects:
-      - apiVersion: rbac.authorization.k8s.io/v1
-        kind: ClusterRole
-        metadata:
-          name: prometheus-pgo-metrics
-        rules:
-          - nonResourceURLs: ["/metrics"]
-            verbs: ["get"]
-      - apiVersion: rbac.authorization.k8s.io/v1
-        kind: ClusterRoleBinding
-        metadata:
-          name: prometheus-pgo-metrics
-        roleRef:
-          apiGroup: rbac.authorization.k8s.io
-          kind: ClusterRole
-          name: prometheus-pgo-metrics
-        subjects:
-          - kind: ServiceAccount
-            name: prometheus-kube-prometheus-prometheus
-            namespace: platform
-      - apiVersion: v1
-        kind: Secret
-        metadata:
-          name: prometheus-pgo-metrics-token
-          namespace: platform
-          annotations:
-            kubernetes.io/service-account.name: prometheus-kube-prometheus-prometheus
-        type: kubernetes.io/service-account-token
-      - apiVersion: monitoring.coreos.com/v1
-        kind: PrometheusRule
-        metadata:
-          name: crunchy-postgres-rules
-          namespace: platform
-        spec:
-          groups:
-            - name: crunchy-postgres
-              rules:
-                - alert: PGExporterScrapeError
-                  expr: pg_exporter_last_scrape_error > 0
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: Postgres Exporter is encountering scrape errors
-                    description: The PostgreSQL exporter for {{ "{{" }} $labels.pod {{ "}}" }} is returning scrape errors.
-                - alert: ExporterDown
-                  expr: avg_over_time(up{job="crunchy-postgres-exporter",exported_job!="patroni"}[5m]) < 0.5
-                  for: 10s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: Postgres exporter has been down at least 50% of the last 5 minutes
-                    description: The PostgreSQL exporter for {{ "{{" }} $labels.pod {{ "}}" }} has been unreachable for at least 50% of the last 5 minutes.
-                - alert: PGIsUp
-                  expr: pg_up < 1 or patroni_postgres_running < 1
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: Postgres exporter cannot communicate with PostgreSQL
-                    description: The PostgreSQL exporter cannot connect to {{ "{{" }} $labels.pod {{ "}}" }}; the database may be down or refusing connections.
-                - alert: PGNoPrimary
-                  expr: max by (cluster_name) (ccp_is_in_recovery_status) < 2
-                  for: 30s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL cluster has no primary instance
-                    description: PostgreSQL cluster {{ "{{" }} $labels.cluster_name {{ "}}" }} has no primary instance.
-                - alert: PGIdleTxnWarning
-                  expr: ccp_connection_stats_max_idle_in_txn_time > 300
-                  for: 60s
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: A session has been idle in transaction for over 5 minutes
-                    description: A session on {{ "{{" }} $labels.pod {{ "}}" }} has been idle in transaction for over 5 minutes.
-                - alert: PGIdleTxnCritical
-                  expr: ccp_connection_stats_max_idle_in_txn_time > 900
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: A session has been idle in transaction for over 15 minutes
-                    description: A session on {{ "{{" }} $labels.pod {{ "}}" }} has been idle in transaction for over 15 minutes.
-                - alert: PGQueryTimeWarning
-                  expr: ccp_connection_stats_max_query_time > 43200
-                  for: 60s
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: A query has been running for over 12 hours
-                    description: A query on {{ "{{" }} $labels.pod {{ "}}" }} has been running for over 12 hours.
-                - alert: PGQueryTimeCritical
-                  expr: ccp_connection_stats_max_query_time > 86400
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: A query has been running for over 1 day
-                    description: A query on {{ "{{" }} $labels.pod {{ "}}" }} has been running for over 1 day.
-                - alert: PGConnPercWarning
-                  expr: 100 * (ccp_connection_stats_total / ccp_connection_stats_max_connections) > 75
-                  for: 60s
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: PostgreSQL is using over 75% of available connections
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is using over 75% of available connections.
-                - alert: PGConnPercCritical
-                  expr: 100 * (ccp_connection_stats_total / ccp_connection_stats_max_connections) > 90
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL is using over 90% of available connections
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is using over 90% of available connections.
-                - alert: PGDiskSizeWarning
-                  expr: 100 * ((ccp_nodemx_data_disk_total_bytes - ccp_nodemx_data_disk_available_bytes) / ccp_nodemx_data_disk_total_bytes) > 75
-                  for: 60s
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: PostgreSQL data disk usage is over 75%
-                    description: The PostgreSQL data disk for {{ "{{" }} $labels.pod {{ "}}" }} is over 75% full.
-                - alert: PGDiskSizeCritical
-                  expr: 100 * ((ccp_nodemx_data_disk_total_bytes - ccp_nodemx_data_disk_available_bytes) / ccp_nodemx_data_disk_total_bytes) > 90
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL data disk usage is over 90%
-                    description: The PostgreSQL data disk for {{ "{{" }} $labels.pod {{ "}}" }} is over 90% full.
-                - alert: DiskFillPredict
-                  expr: predict_linear(ccp_nodemx_data_disk_available_bytes{mount_point!~"tmpfs"}[1h], 24 * 3600) < 0 and 100 * ((ccp_nodemx_data_disk_total_bytes - ccp_nodemx_data_disk_available_bytes) / ccp_nodemx_data_disk_total_bytes) > 70
-                  for: 5m
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: PostgreSQL data disk predicted to fill within 24 hours
-                    description: The PostgreSQL data disk for {{ "{{" }} $labels.pod {{ "}}" }} is predicted to fill within 24 hours.
-                - alert: PGClusterRoleChange
-                  expr: count by (pg_cluster) (ccp_is_in_recovery_status != ignoring(instance,ip,pod,role) (ccp_is_in_recovery_status offset 5m)) >= 1
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL cluster had a switchover/failover event
-                    description: PostgreSQL cluster {{ "{{" }} $labels.pg_cluster {{ "}}" }} had a switchover or failover event in the last 5 minutes.
-                - alert: PGReplicationByteLagWarning
-                  expr: ccp_replication_lag_size_bytes > 5.24288e+07
-                  for: 60s
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: A replica is lagging over 50MB behind
-                    description: A PostgreSQL replica of {{ "{{" }} $labels.pod {{ "}}" }} is more than 50MB behind.
-                - alert: PGReplicationByteLagCritical
-                  expr: ccp_replication_lag_size_bytes > 1.048576e+08
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: A replica is lagging over 100MB behind
-                    description: A PostgreSQL replica of {{ "{{" }} $labels.pod {{ "}}" }} is more than 100MB behind.
-                - alert: PGReplicationSlotsInactive
-                  expr: ccp_replication_slots_active == 0
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: One or more replication slots are inactive
-                    description: One or more replication slots on {{ "{{" }} $labels.pod {{ "}}" }} are inactive.
-                - alert: PGXIDWraparoundWarning
-                  expr: ccp_transaction_wraparound_percent_towards_wraparound > 50
-                  for: 60s
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: PostgreSQL is over 50% towards transaction ID wraparound
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 50% towards transaction ID wraparound.
-                - alert: PGXIDWraparoundCritical
-                  expr: ccp_transaction_wraparound_percent_towards_wraparound > 75
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL is over 75% towards transaction ID wraparound
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 75% towards transaction ID wraparound.
-                - alert: PGEmergencyVacuumWarning
-                  expr: ccp_transaction_wraparound_percent_towards_emergency_autovac > 110
-                  for: 60s
-                  labels:
-                    severity: warning
-                  annotations:
-                    summary: PostgreSQL is over 110% beyond autovacuum_freeze_max_age — autovacuum may need tuning
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 110% beyond autovacuum_freeze_max_age; autovacuum may need tuning.
-                - alert: PGEmergencyVacuumCritical
-                  expr: ccp_transaction_wraparound_percent_towards_emergency_autovac > 125
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL is over 125% beyond autovacuum_freeze_max_age — autovacuum needs tuning
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} is over 125% beyond autovacuum_freeze_max_age; autovacuum needs tuning.
-                - alert: PGArchiveCommandStatus
-                  expr: pg_stat_archiver_last_archive_age{role="master"} > 300
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL has a recent failing archive command
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} has not archived WAL for more than 5 minutes.
-                - alert: PGSequenceExhaustion
-                  expr: ccp_sequence_exhaustion_count > 0
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: One or more sequences are over 75% usage
-                    description: One or more sequences on {{ "{{" }} $labels.pod {{ "}}" }} are over 75% used.
-                - alert: PGSettingsPendingRestart
-                  expr: ccp_settings_pending_restart_count > 0
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: PostgreSQL has settings in pg_settings pending a restart
-                    description: PostgreSQL on {{ "{{" }} $labels.pod {{ "}}" }} has settings pending a restart.
-                # repo1 (remote): full weekly on Tuesday, incremental daily
-                - alert: PGBackrestRepo1FullBackupStale
-                  expr: ccp_backrest_last_full_backup_time_since_completion_seconds{stanza="db",repo="1"} > 648000
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: pgBackRest repo1 full backup has not completed in over 7 days
-                    description: The pgBackRest repo1 full backup for stanza db has not completed in over 7 days.
-                - alert: PGBackrestRepo1IncrBackupStale
-                  expr: ccp_backrest_last_incr_backup_time_since_completion_seconds{stanza="db",repo="1"} > 129600
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: pgBackRest repo1 incremental backup has not completed in over 24 hours
-                    description: The pgBackRest repo1 incremental backup for stanza db has not completed in over 24 hours.
-                # repo2 (local volume): full weekly on Monday, incremental hourly
-                - alert: PGBackrestRepo2FullBackupStale
-                  expr: ccp_backrest_last_full_backup_time_since_completion_seconds{stanza="db",repo="2"} > 648000
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: pgBackRest repo2 full backup has not completed in over 7 days
-                    description: The pgBackRest repo2 full backup for stanza db has not completed in over 7 days.
-                - alert: PGBackrestRepo2IncrBackupStale
-                  expr: ccp_backrest_last_incr_backup_time_since_completion_seconds{stanza="db",repo="2"} > 7200
-                  for: 60s
-                  labels:
-                    severity: critical
-                  annotations:
-                    summary: pgBackRest repo2 incremental backup has not completed in over 2 hours
-                    description: The pgBackRest repo2 incremental backup for stanza db has not completed in over 2 hours.
-      # Source: https://github.com/ducnguyen-kasha-io/kasha-lab/blob/a954f765383ed322bdb1b6acda2be7628680ffc4/raw-templates/postgres-pgo/podmonitor.yaml
-      - apiVersion: monitoring.coreos.com/v1
-        kind: PodMonitor
-        metadata:
-          name: pgo-metrics
-          namespace: platform
-          labels:
-            app: postgres-operator
-        spec:
-          selector:
-            matchLabels:
-              postgres-operator.crunchydata.com/control-plane: "pgo"
-          podMetricsEndpoints:
-            - port: metrics
-              scheme: https
-              interval: 15s
-              scrapeTimeout: 15s
-              tlsConfig:
-                insecureSkipVerify: true
-              authorization:
-                type: Bearer
-                credentials:
-                  name: prometheus-pgo-metrics-token
-                  key: token
-      - apiVersion: monitoring.coreos.com/v1
-        kind: PodMonitor
-        metadata:
-          name: crunchy-postgres-exporter
-          namespace: platform
-        spec:
-          namespaceSelector:
-            any: true
-          selector:
-            matchLabels:
-              postgres-operator.crunchydata.com/crunchy-postgres-exporter: "true"
-          podMetricsEndpoints:
-            - honorLabels: true
-              path: /metrics
-              port: exporter
-              # Source: https://tinyurl.com/muyn5sc8
-              relabelings:
-                # Keep exporter port and drop all others
-                - sourceLabels: [__meta_kubernetes_pod_container_port_number]
-                  action: keep
-                  regex: "9187"
-                # Set label for namespace
-                - sourceLabels: [__meta_kubernetes_namespace]
-                  targetLabel: kubernetes_namespace
-                # Set label for pod name
-                - sourceLabels: [__meta_kubernetes_pod_name]
-                  targetLabel: pod
-                # Convert namespace and cluster name to pg_cluster=namespace:cluster
-                - sourceLabels: [__meta_kubernetes_namespace,__meta_kubernetes_pod_label_postgres_operator_crunchydata_com_cluster]
-                  targetLabel: pg_cluster
-                  separator: ":"
-                  replacement: '$1$2'
-                # Convert kubernetes pod ip to ip
-                - sourceLabels: [__meta_kubernetes_pod_ip]
-                  targetLabel: ip
-                # Convert postgres-operator.crunchydata.com/instance to deployment
-                - sourceLabels: [__meta_kubernetes_pod_label_postgres_operator_crunchydata_com_instance]
-                  targetLabel: deployment
-                # Convert postgres-operator.crunchydata.com/role to role
-                - sourceLabels: [__meta_kubernetes_pod_label_postgres_operator_crunchydata_com_role]
-                  targetLabel: role
-{{- end }}
+    resources:
+      requests:
+        cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+        memory: {{ include "app.resources.memory" (list $ "64Mi") }}
+      limits:
+        memory: 128Mi
 {{- end }}
 
+---
 # ---
 # apiVersion: v1
 # kind: Secret
@@ -381,13 +59,8 @@ spec:
 #   namespace: "{{ .Values.applicationsNamespace }}"
 # type: Opaque
 # stringData:
-#   s3.conf: |-
-#     [global]
-#     repo1-s3-key=some-id
-#     repo1-s3-key-secret=some-key
-#     repo1-cipher-pass=some-encryption-key
-
----
+#   ACCESS_KEY_ID: "some-id"
+#   ACCESS_SECRET_KEY: "some-key"
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -404,355 +77,438 @@ spec:
   forceConflicts: false
   values:
     objects:
-      - apiVersion: v1
-        kind: ConfigMap
+      - apiVersion: cert-manager.io/v1
+        kind: Issuer
         metadata:
-          name: postgresql
+          name: postgresql-selfsigned
           namespace: "{{ .Values.applicationsNamespace }}"
-        data:
-          bootstrap.sql: |
-            \c postgres
-            \o /tmp/grant_users_public_permissions.sql
-            \pset format unaligned
-            \pset tuples_only on
-
-            WITH dbs AS (
-              SELECT datname AS dbname,
-                    regexp_replace(datname, '(_main|_log|_cache)$', '') AS username
-              FROM pg_database
-              WHERE NOT datistemplate AND datallowconn
-            )
-            SELECT
-              'DO $$ BEGIN ' ||
-              'IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ' || quote_literal(username) || ') THEN ' ||
-                'EXECUTE ''ALTER DATABASE ' || quote_ident(dbname) || ' OWNER TO ' || quote_ident(username) || '''; ' ||
-              'END IF; END $$;' || E'\n' ||
-
-              '\connect ' || quote_ident(dbname) || E';\n' ||
-
-              'DO $$ BEGIN ' ||
-              'IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ' || quote_literal(username) || ') THEN ' ||
-                'EXECUTE ''ALTER SCHEMA public OWNER TO ' || quote_ident(username) || '''; ' ||
-                'EXECUTE ''GRANT ALL ON SCHEMA public TO ' || quote_ident(username) || '''; ' ||
-                'EXECUTE ''GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO ' || quote_ident(username) || '''; ' ||
-                'EXECUTE ''GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO ' || quote_ident(username) || '''; ' ||
-                'EXECUTE ''GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO ' || quote_ident(username) || '''; ' ||
-                'EXECUTE ''ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO ' || quote_ident(username) || '''; ' ||
-                'EXECUTE ''ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO ' || quote_ident(username) || '''; ' ||
-                'EXECUTE ''ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO ' || quote_ident(username) || '''; ' ||
-              'END IF; END $$;' || E'\n'
-            FROM dbs;
-            \o
-            \i /tmp/grant_users_public_permissions.sql
-            {{- if (include "app.enabled" (list . "immich")) }}
-            \c immich
-            BEGIN;
-            CREATE EXTENSION IF NOT EXISTS earthdistance CASCADE;
-            CREATE EXTENSION IF NOT EXISTS vector CASCADE;
-            CREATE EXTENSION IF NOT EXISTS vchord CASCADE;
-            COMMIT;
-            {{- end }}
-            {{- if (include "app.enabled" (list . "odoo")) }}
-            \c odoo
-            BEGIN;
-            CREATE EXTENSION IF NOT EXISTS vector CASCADE;
-            COMMIT;
-            {{- end }}
-            {{- if (include "app.enabled" (list . "tracearr")) }}
-            \c tracearr
-            BEGIN;
-            CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;
-            COMMIT;
-            {{- end }}
-            {{- if (include "app.enabled" (list . "sparkyfitness")) }}
-            \c sparkyfitness
-            BEGIN;
-            CREATE EXTENSION IF NOT EXISTS pg_stat_statements CASCADE;
-            GRANT EXECUTE ON FUNCTION pg_stat_statements_reset TO sparkyfitness;
-            COMMIT;
-            {{- end }}
-      - apiVersion: postgres-operator.crunchydata.com/v1
-        kind: PostgresCluster
+        spec:
+          selfSigned: {}
+      - apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: postgresql-internal-ca
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          isCA: true
+          commonName: postgresql-internal-ca
+          secretName: postgresql-internal-ca
+          duration: 87600h
+          privateKey:
+            algorithm: ECDSA
+            size: 256
+          issuerRef:
+            name: postgresql-selfsigned
+            kind: Issuer
+      - apiVersion: cert-manager.io/v1
+        kind: Issuer
+        metadata:
+          name: postgresql-internal-ca
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          ca:
+            secretName: postgresql-internal-ca
+      - apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: postgresql-cluster-cert
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          secretName: postgresql-cluster-cert
+          duration: 2160h
+          renewBefore: 360h
+          privateKey:
+            algorithm: ECDSA
+            size: 256
+          usages:
+            - server auth
+            - client auth
+          dnsNames:
+            - postgresql-rw
+            - postgresql-rw.{{ .Values.applicationsNamespace }}
+            - postgresql-rw.{{ .Values.applicationsNamespace }}.svc
+            - postgresql-primary
+            - postgresql-primary.{{ .Values.applicationsNamespace }}
+            - postgresql-primary.{{ .Values.applicationsNamespace }}.svc
+          issuerRef:
+            name: postgresql-internal-ca
+            kind: Issuer
+          secretTemplate:
+            labels:
+              cnpg.io/reload: "true"
+      - apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: postgresql-timescaledb-cluster-cert
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          secretName: postgresql-timescaledb-cluster-cert
+          duration: 2160h
+          renewBefore: 360h
+          privateKey:
+            algorithm: ECDSA
+            size: 256
+          usages:
+            - server auth
+            - client auth
+          dnsNames:
+            - postgresql-timescaledb-rw
+            - postgresql-timescaledb-rw.{{ .Values.applicationsNamespace }}
+            - postgresql-timescaledb-rw.{{ .Values.applicationsNamespace }}.svc
+            - postgresql-timescaledb-primary
+            - postgresql-timescaledb-primary.{{ .Values.applicationsNamespace }}
+            - postgresql-timescaledb-primary.{{ .Values.applicationsNamespace }}.svc
+          issuerRef:
+            name: postgresql-internal-ca
+            kind: Issuer
+          secretTemplate:
+            labels:
+              cnpg.io/reload: "true"
+      - apiVersion: v1
+        kind: Secret
+        metadata:
+          name: postgresql-backup-region
+          namespace: "{{ .Values.applicationsNamespace }}"
+        type: Opaque
+        stringData:
+          AWS_REGION: "{{ .Values.applications.postgresql.remoteBackupLocation.s3.region }}"
+      # Update the operand and every extension image together. PostgreSQL minor
+      # releases can break extension ABI compatibility.
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: ImageCatalog
         metadata:
           name: postgresql
           namespace: "{{ .Values.applicationsNamespace }}"
         spec:
-          postgresVersion: 17
-          instances:
-            - name: instance1
-              replicas: {{ include "ha.replicas" . }}
-              # Schedule pods on separate nodes
-              affinity:
-                podAntiAffinity:
-                  requiredDuringSchedulingIgnoredDuringExecution:
-                    - topologyKey: kubernetes.io/hostname
-                      labelSelector:
-                        matchLabels:
-                          postgres-operator.crunchydata.com/cluster: postgresql
-                          postgres-operator.crunchydata.com/instance-set: instance1
-              resources:
-                requests:
-                  cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
-                  memory: {{ include "app.resources.memory" (list $ "1Gi") }}
-                limits:
-                  hugepages-2Mi: "2Gi"
-                  memory: "4Gi"
-              dataVolumeClaimSpec:
-                accessModes:
-                - "ReadWriteOnce"
-                storageClassName: local-path-ephemeral
-                resources:
-                  requests:
-                    storage: 10Gi
-          config:
+          images:
+            - major: 19
+              image: ghcr.io/cloudnative-pg/postgresql:19.0-202611300810-minimal-trixie
+              extensions:
+                - name: pgvector
+                  image:
+                    reference: ghcr.io/cloudnative-pg/pgvector:0.8.7-202611301201-19-trixie
+                # TensorChord does not publish CNPG-layout images for current
+                # VectorChord releases. This image repackages pgsty/vchord.
+                - name: vchord
+                  image:
+                    reference: ghcr.io/grzonu/vchord-cnpg:19-1.5.0
+            # Tracearr needs TimescaleDB, which does not support PostgreSQL 19.
+            - major: 18
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-202611300810-minimal-trixie
+              extensions:
+                # Tracearr uses compression and continuous aggregates, which
+                # are Timescale License features.
+                - name: timescaledb
+                  image:
+                    reference: ghcr.io/solanicaio/timescaledb:2.32.1-202611201424-18.7-trixie
+      - apiVersion: barmancloud.cnpg.io/v1
+        kind: ObjectStore
+        metadata:
+          name: postgresql-backup
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          configuration:
+            destinationPath: "s3://{{ .Values.applications.postgresql.remoteBackupLocation.s3.bucket }}/postgresql"
+            endpointURL: "https://{{ .Values.applications.postgresql.remoteBackupLocation.s3.endpoint }}"
+            s3AddressingStyle: path
+            s3Credentials:
+              accessKeyId:
+                name: postgresql-backup-credentials
+                key: ACCESS_KEY_ID
+              secretAccessKey:
+                name: postgresql-backup-credentials
+                key: ACCESS_SECRET_KEY
+              region:
+                name: postgresql-backup-region
+                key: AWS_REGION
+            wal:
+              compression: zstd
+              encryption: AES256
+            data:
+              compression: zstd
+              encryption: AES256
+          retentionPolicy: "35d"
+      - apiVersion: barmancloud.cnpg.io/v1
+        kind: ObjectStore
+        metadata:
+          name: postgresql-timescaledb-backup
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          configuration:
+            destinationPath: "s3://{{ .Values.applications.postgresql.remoteBackupLocation.s3.bucket }}/postgresql-timescaledb"
+            endpointURL: "https://{{ .Values.applications.postgresql.remoteBackupLocation.s3.endpoint }}"
+            s3AddressingStyle: path
+            s3Credentials:
+              accessKeyId:
+                name: postgresql-backup-credentials
+                key: ACCESS_KEY_ID
+              secretAccessKey:
+                name: postgresql-backup-credentials
+                key: ACCESS_SECRET_KEY
+              region:
+                name: postgresql-backup-region
+                key: AWS_REGION
+            wal:
+              compression: zstd
+              encryption: AES256
+            data:
+              compression: zstd
+              encryption: AES256
+          retentionPolicy: "35d"
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: postgresql
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          instances: {{ include "ha.replicas" . | trim }}
+          imageCatalogRef:
+            apiGroup: postgresql.cnpg.io
+            kind: ImageCatalog
+            name: postgresql
+            major: 19
+          storage:
+            storageClass: local-path-ephemeral
+            size: 10Gi
+          resources:
+            requests:
+              cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
+              memory: {{ include "app.resources.memory" (list $ "1Gi") }}
+              hugepages-2Mi: "2Gi"
+            limits:
+              hugepages-2Mi: "2Gi"
+              memory: "4Gi"
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      cnpg.io/cluster: postgresql
+          certificates:
+            serverTLSSecret: postgresql-cluster-cert
+            serverCASecret: postgresql-internal-ca
+          postgresql:
+            extensions:
+              - name: pgvector
+              - name: vchord
+            {{- if .Values.highAvailability }}
+            synchronous:
+              method: any
+              number: 1
+              dataDurability: preferred
+            {{- end }}
             parameters:
               password_encryption: scram-sha-256
               max_connections: "1000"
               max_locks_per_transaction: "256"
-              shared_preload_libraries: "pg_stat_statements,cube,earthdistance,vector,vchord,timescaledb"
               shared_buffers: "1GB"
-          patroni:
-            dynamicConfiguration:
-              postgresql:
-                pg_hba:
-                  - "hostssl all all 10.42.0.0/16 scram-sha-256"
-                  - "hostssl all all 10.43.0.0/16 scram-sha-256"
-          users:
-            - name: postgres
-              password:
-                type: AlphaNumeric
-            {{- if (include "app.enabled" (list . "authentik")) }}
-            - name: authentik
-              password:
-                type: AlphaNumeric
-              databases:
-                - authentik
-            {{- end }}
-            {{- if (include "app.enabled" (list . "bazarr")) }}
-            - name: bazarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - bazarr
-            {{- end }}
-            {{- if (include "app.enabled" (list . "chaptarr")) }}
-            - name: chaptarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - chaptarr-main
-                - chaptarr-log
-                - chaptarr-cache
-            {{- end }}
-            {{- if (include "app.enabled" (list . "gotify")) }}
-            - name: gotify
-              password:
-                type: AlphaNumeric
-              databases:
-                - gotify
-            {{- end }}
-            {{- if (include "app.enabled" (list . "home_assistant")) }}
-            - name: home-assistant
-              password:
-                type: AlphaNumeric
-              databases:
-                - home-assistant
-            {{- end }}
-            {{- if (include "app.enabled" (list . "homebox")) }}
-            - name: homebox
-              password:
-                type: AlphaNumeric
-              databases:
-                - homebox
-            {{- end }}
-            {{- if (include "app.enabled" (list . "immich")) }}
-            - name: immich
-              password:
-                type: AlphaNumeric
-              databases:
-                - immich
-            {{- end }}
-            {{- if (include "app.enabled" (list . "lidarr")) }}
-            - name: lidarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - lidarr_log
-                - lidarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "miniflux")) }}
-            - name: miniflux
-              password:
-                type: AlphaNumeric
-              databases:
-                - miniflux
-            {{- end }}
-            {{- if (include "app.enabled" (list . "n8n")) }}
-            - name: n8n
-              password:
-                type: AlphaNumeric
-              databases:
-                - n8n
-            {{- end }}
-            {{- if (include "app.enabled" (list . "netbox")) }}
-            - name: netbox
-              password:
-                type: AlphaNumeric
-              databases:
-                - netbox
-            {{- end }}
-            {{- if (include "app.enabled" (list . "nextcloud")) }}
-            - name: nextcloud
-              password:
-                type: AlphaNumeric
-              databases:
-                - nextcloud
-            {{- end }}
-            {{- if (include "app.enabled" (list . "obico")) }}
-            - name: obico
-              password:
-                type: AlphaNumeric
-              databases:
-                - obico
-            {{- end }}
-            {{- if (include "app.enabled" (list . "odoo")) }}
-            - name: odoo
-              password:
-                type: AlphaNumeric
-              databases:
-                - odoo
-            {{- end }}
-            {{- if (include "app.enabled" (list . "open_webui")) }}
-            - name: open-webui
-              password:
-                type: AlphaNumeric
-              databases:
-                - open-webui
-            {{- end }}
-            {{- if (include "app.enabled" (list . "pgadmin4")) }}
-            - name: pgadmin4
-              password:
-                type: AlphaNumeric
-              databases:
-                - pgadmin4
-            {{- end }}
-            {{- if (include "app.enabled" (list . "prowlarr")) }}
-            - name: prowlarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - prowlarr_log
-                - prowlarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "radarr")) }}
-            - name: radarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - radarr_log
-                - radarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "sonarr")) }}
-            - name: sonarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - sonarr_log
-                - sonarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "speedtest_tracker")) }}
-            - name: speedtest-tracker
-              password:
-                type: AlphaNumeric
-              databases:
-                - speedtest-tracker
-            {{- end }}
-            {{- if (include "app.enabled" (list . "sparkyfitness")) }}
-            - name: sparkyfitness
-              password:
-                type: AlphaNumeric
-              databases:
-                - sparkyfitness
-            {{- end }}
-            {{- if (include "app.enabled" (list . "stalwart")) }}
-            - name: stalwart
-              password:
-                type: AlphaNumeric
-              databases:
-                - stalwart
-            {{- end }}
-            {{- if (include "app.enabled" (list . "tracearr")) }}
-            - name: tracearr
-              password:
-                type: AlphaNumeric
-              databases:
-                - tracearr
-            {{- end }}
-            {{- if (include "app.enabled" (list . "vaultwarden")) }}
-            - name: vaultwarden
-              password:
-                type: AlphaNumeric
-              databases:
-                - vaultwarden
-            {{- end }}
-            {{- if (include "app.enabled" (list . "wakapi")) }}
-            - name: wakapi
-              password:
-                type: AlphaNumeric
-              databases:
-                - wakapi
-            {{- end }}
-            {{- if (include "app.enabled" (list . "woodpecker")) }}
-            - name: woodpecker
-              password:
-                type: AlphaNumeric
-              databases:
-                - woodpecker
-            {{- end }}
-{{- with .Values.applications.postgresql.additionalUsers }}
-{{- toYaml . | nindent 12 }}
-{{- end }}
-          databaseInitSQL:
+            shared_preload_libraries:
+              - pg_stat_statements
+              - vchord
+            pg_hba:
+              - hostssl all all 10.42.0.0/16 scram-sha-256
+              - hostssl all all 10.43.0.0/16 scram-sha-256
+          managed:
+            services:
+              additional:
+                - selectorType: rw
+                  serviceTemplate:
+                    metadata:
+                      name: postgresql-primary
+                    spec:
+                      type: ClusterIP
+          plugins:
+            - name: barman-cloud.cloudnative-pg.io
+              isWALArchiver: true
+              parameters:
+                barmanObjectName: postgresql-backup
+      # TimescaleDB does not support PostgreSQL 19, so Tracearr gets its own
+      # PostgreSQL 18 cluster until TimescaleDB supports 19.
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: postgresql-timescaledb
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          instances: {{ include "ha.replicas" . | trim }}
+          imageCatalogRef:
+            apiGroup: postgresql.cnpg.io
+            kind: ImageCatalog
             name: postgresql
-            key: bootstrap.sql
-          {{- if (include "metrics.enabled" .) }}
-          monitoring:
-            pgmonitor:
-              exporter: {}
-          {{- end }}
-          backups:
-            pgbackrest:
-              manual:
-                repoName: repo1
-                options:
-                  - --type=full
-              global:
-                compress-level: '1'
-                compress-level-network: '1'
-                compress-type: zst
-                repo1-s3-uri-style: path # Backblaze support
-                repo1-retention-full: "5" # Keep 5 full backups
-                repo1-cipher-type: aes-256-cbc
-                repo2-retention-full: "2"
-              configuration:
-                - secret:
-                    name: postgresql-backup-credentials
-              repos:
-                - name: repo1
-                  {{- .Values.applications.postgresql.remoteBackupLocation | toYaml | nindent 18 }}
-                  schedules:
-                    full: "15 2 * * 2" # Every Tuesday at 2:15 AM
-                    incremental: "15 12 * * *" # Every day at 12:15 PM
-                - name: repo2
-                  schedules:
-                    full: "0 8 * * 1" # Every Monday at 8:00 AM
-                    incremental: "45 * * * *" # Every hour at :45
-                  volume:
-                    volumeClaimSpec:
-                      accessModes:
-                      - "ReadWriteOnce"
-                      storageClassName: local-path-persistent-namespaced
-                      resources:
-                        requests:
-                          storage: 10Gi
-{{- end }}
+            major: 18
+          storage:
+            storageClass: local-path-ephemeral
+            size: 10Gi
+          resources:
+            requests:
+              cpu: {{ include "app.resources.cpu" (list $ "500m") }}
+              memory: {{ include "app.resources.memory" (list $ "512Mi") }}
+            limits:
+              memory: "1Gi"
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      cnpg.io/cluster: postgresql-timescaledb
+          certificates:
+            serverTLSSecret: postgresql-timescaledb-cluster-cert
+            serverCASecret: postgresql-internal-ca
+          postgresql:
+            extensions:
+              - name: timescaledb
+            {{- if .Values.highAvailability }}
+            synchronous:
+              method: any
+              number: 1
+              dataDurability: preferred
+            {{- end }}
+            parameters:
+              password_encryption: scram-sha-256
+              max_connections: "200"
+              max_locks_per_transaction: "4096"
+              shared_buffers: "256MB"
+              timescaledb.telemetry_level: "off"
+            shared_preload_libraries:
+              - pg_stat_statements
+              - timescaledb
+            pg_hba:
+              - hostssl all all 10.42.0.0/16 scram-sha-256
+              - hostssl all all 10.43.0.0/16 scram-sha-256
+          managed:
+            services:
+              additional:
+                - selectorType: rw
+                  serviceTemplate:
+                    metadata:
+                      name: postgresql-timescaledb-primary
+                    spec:
+                      type: ClusterIP
+          plugins:
+            - name: barman-cloud.cloudnative-pg.io
+              isWALArchiver: true
+              parameters:
+                barmanObjectName: postgresql-timescaledb-backup
+      {{- if (include "metrics.enabled" .) }}
+      - apiVersion: monitoring.coreos.com/v1
+        kind: PodMonitor
+        metadata:
+          name: postgresql
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          selector:
+            matchExpressions:
+              - key: cnpg.io/cluster
+                operator: In
+                values:
+                  - postgresql
+                  - postgresql-timescaledb
+          podMetricsEndpoints:
+            - port: metrics
+      # Source: https://github.com/cloudnative-pg/cloudnative-pg/blob/main/docs/src/samples/monitoring/prometheusrule.yaml
+      - apiVersion: monitoring.coreos.com/v1
+        kind: PrometheusRule
+        metadata:
+          name: cnpg-default-alerts
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          groups:
+            - name: cnp-default.rules
+              rules:
+                - alert: LongRunningTransaction
+                  annotations:
+                    description: Pod {{ "{{" }} $labels.pod {{ "}}" }} is taking more than 5 minutes (300 seconds) for a query.
+                    summary: A query is taking longer than 5 minutes.
+                  expr: |-
+                    cnpg_backends_max_tx_duration_seconds > 300
+                  for: 1m
+                  labels:
+                    severity: warning
+                - alert: BackendsWaiting
+                  annotations:
+                    description: Pod {{ "{{" }} $labels.pod {{ "}}" }} has been waiting for longer than 5 minutes.
+                    summary: If a backend is waiting for longer than 5 minutes.
+                  expr: |-
+                    cnpg_backends_waiting_total > 300
+                  for: 1m
+                  labels:
+                    severity: warning
+                - alert: PGDatabaseXidAge
+                  annotations:
+                    description: Over 300,000,000 transactions from frozen xid on pod {{ "{{" }} $labels.pod {{ "}}" }}.
+                    summary: Number of transactions from the frozen XID to the current one.
+                  expr: |-
+                    cnpg_pg_database_xid_age > 300000000
+                  for: 1m
+                  labels:
+                    severity: warning
+                - alert: PGReplication
+                  annotations:
+                    description: Standby is lagging behind by over 300 seconds (5 minutes).
+                    summary: The standby is lagging behind the primary.
+                  expr: |-
+                    cnpg_pg_replication_lag > 300
+                  for: 1m
+                  labels:
+                    severity: warning
+                - alert: LastFailedArchiveTime
+                  annotations:
+                    description: Archiving failed for {{ "{{" }} $labels.pod {{ "}}" }}.
+                    summary: Checks the last time archiving failed. Will be < 0 when it has not failed.
+                  expr: |-
+                    (cnpg_pg_stat_archiver_last_failed_time - cnpg_pg_stat_archiver_last_archived_time) > 1
+                    and on(namespace, pod) cnpg_pg_replication_in_recovery == 0
+                  for: 1m
+                  labels:
+                    severity: warning
+                - alert: DatabaseDeadlockConflicts
+                  annotations:
+                    description: There have been over 10 deadlocks in the last hour in {{ "{{" }} $labels.pod {{ "}}" }}.
+                    summary: Checks the number of database conflicts.
+                  expr: |-
+                    increase(cnpg_pg_stat_database_deadlocks[1h]) > 10
+                  for: 1m
+                  labels:
+                    severity: warning
+                - alert: ReplicaFailingReplication
+                  annotations:
+                    description: Replica {{ "{{" }} $labels.pod {{ "}}" }} is failing to replicate.
+                    summary: Checks if the replica is failing to replicate.
+                  expr: |-
+                    cnpg_pg_replication_in_recovery > cnpg_pg_replication_is_wal_receiver_up
+                  for: 1m
+                  labels:
+                    severity: warning
+      {{- end }}
+      {{- with include "postgresql.resources" . }}
+      {{- . | nindent 6 }}
+      {{- end }}
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: ScheduledBackup
+        metadata:
+          name: postgresql-full
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          schedule: "0 15 2 * * 2" # Every Tuesday at 2:15 AM
+          backupOwnerReference: self
+          cluster:
+            name: postgresql
+          method: plugin
+          pluginConfiguration:
+            name: barman-cloud.cloudnative-pg.io
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: ScheduledBackup
+        metadata:
+          name: postgresql-timescaledb-full
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          schedule: "0 45 2 * * 2" # Every Tuesday at 2:45 AM
+          backupOwnerReference: self
+          cluster:
+            name: postgresql-timescaledb
+          method: plugin
+          pluginConfiguration:
+            name: barman-cloud.cloudnative-pg.io
+{{- end -}}

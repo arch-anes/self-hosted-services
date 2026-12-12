@@ -20,7 +20,7 @@ This page is the operational reference. It lists the included applications and o
 
 ## High availability
 
-Redis, PostgreSQL, Authentik, CrowdSec, and Homer Operator run with three replicas by default. On limited hardware, set `highAvailability: false` in your inventory values to run one replica of each instead. This reduces resource use and fault tolerance.
+Redis, PostgreSQL, Authentik, CrowdSec, and Homer Operator run with three replicas by default. PostgreSQL clusters also use quorum-based synchronous replication with `dataDurability: preferred`. On limited hardware, set `highAvailability: false` in your inventory values to run one replica of each instead. This reduces resource use and fault tolerance.
 
 ```yaml
 # In your inventory chartValuesOverrides or values.yaml
@@ -59,7 +59,7 @@ highAvailability: false  # Set to false to use 1 replica instead of 3
 ### Operations, hardware, and AI
 
 - **NetBox and Odoo:** Change the default `admin` / `admin` credentials after first sign-in.
-- **PostgreSQL:** Create an S3-compatible backup bucket and access key, then configure the [PostgreSQL secrets](charts/services/templates/postgresql.yaml) with those credentials and an encryption key.
+- **PostgreSQL:** Create an S3-compatible backup bucket and access key, then create a `postgresql-backup-credentials` Secret with `ACCESS_KEY_ID` and `ACCESS_SECRET_KEY`. The region is read from `applications.postgresql.remoteBackupLocation`.
 - **pgAdmin4:** Configure the [pgAdmin4 secret](charts/services/templates/pgadmin4.yaml) with an admin password.
 - **OctoPrint:** Create an account on first visit.
 - **Obico:** Configure the [Obico secret](charts/services/templates/obico.yaml) with a Django secret key.
@@ -85,68 +85,131 @@ highAvailability: false  # Set to false to use 1 replica instead of 3
 
 ## Backup and disaster recovery
 
+### PostgreSQL version and extensions
+
+The main PostgreSQL cluster runs the official CloudNativePG PostgreSQL 19.0
+minimal image with pgvector and VectorChord Image Volume Extensions. Tracearr runs
+on a dedicated PostgreSQL 18.7 cluster with the TimescaleDB Community Edition
+extension, because TimescaleDB 2.32.2 does not support PostgreSQL 19 yet. No
+custom PostgreSQL operand image is used.
+
+The main cluster serves `postgresql-primary`. Tracearr uses
+`postgresql-timescaledb-primary`.
+
+TimescaleDB Community Edition is distributed under the Timescale License, not an
+open-source license. It is used here for internal self-hosted operation only; do
+not expose it as a database service to third parties. The CNCF `timescaledb-oss`
+image contains only the Apache-2.0 core, which lacks the compression and continuous
+aggregates that Tracearr requires.
+
+The TimescaleDB and VectorChord images are community repackages in the
+CloudNativePG extension layout. Pin them by tag and read their release notes
+before updating; some VectorChord releases require an index rebuild and PostgreSQL
+minor releases can break extension ABI compatibility.
+
+### Application database lifecycle
+
+Each application owns its `DatabaseRole` and `Database` through a
+`postgresql-<user>` Helm release declared in the application template.
+CloudNativePG generates the connection Secret named `postgresql-pguser-<user>`.
+The platform PostgreSQL release only owns the clusters, backups, monitoring, and
+`additionalUsers`.
+
+Application databases and roles use `retain` reclaim policies. Deleting an
+application object or disabling the application deletes the CNPG `Database` and
+`DatabaseRole` objects but does not drop the underlying database, role, or data.
+Re-enabling the application recreates the objects and adopts the retained
+database. Data is lost only if the `Database` object is changed to
+`databaseReclaimPolicy: delete`, or if the CNPG `Cluster` and its PVCs are
+deleted. Both clusters use `local-path-ephemeral` storage, so cluster deletion
+is destructive; keep object-store backups current.
+
+### PostgreSQL backups
+
+PostgreSQL uses CloudNativePG with the Barman Cloud plugin. Backups go to the
+bucket configured in `applications.postgresql.remoteBackupLocation`. Create a
+`postgresql-backup-credentials` Secret in the application namespace with
+`ACCESS_KEY_ID` and `ACCESS_SECRET_KEY`; the region is read from
+`applications.postgresql.remoteBackupLocation`.
+
+Weekly full base backups run for both clusters, with WAL archived continuously
+for point-in-time recovery. Barman Cloud object-store backups are full backups;
+the previous local `repo2` incremental PVC tier is not reproduced. Use CSI
+volume snapshots if you need a local backup copy.
+
+### PostgreSQL migration from PGO
+
+See [`POSTGRESQL_MIGRATION.md`](POSTGRESQL_MIGRATION.md) for the full cutover
+runbook. CNPG cannot read the existing pgBackRest repository, so the migration
+uses logical dump and restore into the PostgreSQL 19 main cluster and the
+PostgreSQL 18.7 Tracearr cluster.
+
 ### PostgreSQL restore from scratch
 
-Use this when the cluster is lost and needs to be recreated from the remote backup. Add a `dataSource` block to the `PostgresCluster` manifest before applying it:
+Create a recovery `Cluster` that references the `postgresql-backup`
+`ObjectStore`:
 
 ```yaml
-        spec:
-          dataSource:
-            pgbackrest:
-              stanza: db
-              configuration:
-                - secret:
-                    name: postgresql-backup-credentials
-              options:
-                - --type=time
-                - --target="2021-06-09 14:15:11-04"
-              global:
-                compress-level: '1'
-                compress-level-network: '1'
-                compress-type: zst
-                repo1-s3-uri-style: path
-                repo1-cipher-type: aes-256-cbc
-              repo:
-                name: repo1
-                {{- .Values.applications.postgresql.remoteBackupLocation | toYaml | nindent 16 }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgresql-restored
+  namespace: default
+spec:
+  instances: 1
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: postgresql
+    major: 19
+  storage:
+    storageClass: local-path-ephemeral
+    size: 10Gi
+  postgresql:
+    extensions:
+      - name: pgvector
+      - name: vchord
+    shared_preload_libraries:
+      - pg_stat_statements
+      - vchord
+  bootstrap:
+    recovery:
+      source: postgresql-backup
+  externalClusters:
+    - name: postgresql-backup
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: postgresql-backup
+          serverName: postgresql
 ```
 
-Remove the `dataSource` block once the cluster is running to prevent it from re-triggering on the next reconcile.
+For Tracearr, use `major: 18`, the `timescaledb` extension, the
+`postgresql-timescaledb-backup` ObjectStore, and the
+`postgresql-timescaledb-primary` Service.
+
+Once the recovered cluster is running, update the `postgresql-primary` Service
+(managed by the original cluster) or the applications to point at the
+recovered `-rw` service. The application Secrets are regenerated by External
+Secrets; update them if the credentials differ.
 
 ### PostgreSQL point-in-time recovery
 
-To recover a running cluster to a specific time, add this restore configuration to the `PostgresCluster` manifest:
+Add a `recoveryTarget` to the recovery `Cluster`:
 
 ```yaml
-        spec:
-          backups:
-            pgbackrest:
-              restore:
-                enabled: true
-                repoName: repo1
-                options:
-                  - --type=time
-                  - --target="2021-06-09 14:15:11-04"
+  bootstrap:
+    recovery:
+      source: postgresql-backup
+      recoveryTarget:
+        targetTime: "2026-12-06 12:00:00+00"
 ```
 
-Trigger the restore, then disable it after recovery completes:
+Apply the recovery `Cluster`; CloudNativePG replays WAL to the target time.
+There is no in-place annotation on the existing cluster: point-in-time
+recovery creates a new `Cluster`, and you cut over to it.
 
-```
-kubectl annotate -n default postgrescluster postgresql --overwrite \
-  postgres-operator.crunchydata.com/pgbackrest-restore="$(date)"
-```
-
-Once recovery is complete, disable the restore to prevent it from re-triggering:
-
-```yaml
-spec:
-  backups:
-    pgbackrest:
-      restore:
-        enabled: false
-```
-
-See the [Crunchy Data recovery reference](https://access.crunchydata.com/documentation/postgres-operator/latest/tutorials/backups-disaster-recovery/disaster-recovery#perform-an-in-place-point-in-time-recovery-pitr).
+See the [CloudNativePG recovery reference](https://cloudnative-pg.io/docs/1.30/recovery).
 
 ### Velero
 
