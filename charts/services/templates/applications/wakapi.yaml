@@ -7,9 +7,8 @@ metadata:
   name: wakapi
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: wakapi
-  repo: https://arch-anes.github.io/charts
-  version: 0.2.0
+  chart: oci://oci.trueforge.org/truecharts/wakapi
+  version: 1.0.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -31,6 +30,11 @@ spec:
                   secretKeyRef:
                     name: wakapi
                     key: password_salt
+                    expandObjectName: false
+                WAKAPI_COOKIE_KEY:
+                  secretKeyRef:
+                    name: wakapi-cookie-key
+                    key: cookie_key
                     expandObjectName: false
                 WAKAPI_INSECURE_COOKIES: "false"
                 WAKAPI_INVITE_CODES: "false"
@@ -110,6 +114,12 @@ spec:
     persistence:
       data:
         enabled: false
+    dependencies:
+      postgresql:
+        enabled: false
+    secret:
+      wakapi-secrets:
+        enabled: false
     configmap:
       authentik-blueprint:
         enabled: {{ and (include "app.enabled" (list . "wakapi")) (not .Values.applications.wakapi.trusted_header_auth) }}
@@ -186,4 +196,24 @@ spec:
               rewrite:
                 - transform:
                     template: client_secret
+      - apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: wakapi-cookie-key
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          refreshPolicy: CreatedOnce
+          target:
+            creationPolicy: Owner
+            deletionPolicy: Retain
+            name: wakapi-cookie-key
+          dataFrom:
+            - sourceRef:
+                generatorRef:
+                  apiVersion: generators.external-secrets.io/v1alpha1
+                  kind: ClusterGenerator
+                  name: base64-password-generator
+              rewrite:
+                - transform:
+                    template: cookie_key
 {{- end }}
