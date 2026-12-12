@@ -23,11 +23,6 @@ spec:
         limits:
           memory: 128Mi
     worker:
-      config:
-        core:
-          featureSources:
-            - all
-            - "-system"
       tolerations:
         - effect: "NoSchedule"
           operator: Exists
