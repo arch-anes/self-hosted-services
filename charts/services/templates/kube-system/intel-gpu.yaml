@@ -1,5 +1,4 @@
 {{- if and .Values.primaryTenant (include "app.enabled" (list . "intel_gpu")) }}
-{{- include "app.require" (list . "Intel GPU Operator" "node-feature-discovery" "Node Feature Discovery") -}}
 ---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
