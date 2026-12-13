@@ -27,9 +27,7 @@ spec:
           containers:
             main:
               env:
-                ENABLE_MJPG_STREAMER: "true"
-                MJPG_STREAMER_INPUT: "-fps 30 -r 1920x1080"
-                CAMERA_DEV: /dev/video0
+                ENABLE_MJPG_STREAMER: "false"
               resources:
                 requests:
                   memory: {{ include "app.resources.memory" (list $ "512Mi") }}
@@ -40,14 +38,6 @@ spec:
                   {{- range .Values.applications.octoprint.devices }}
                   {{ . }}: "1"
                   {{- end }}
-    service:
-      webcam:
-        enabled: true
-        ports:
-          webcam:
-            enabled: true
-            port: 8080
-            targetPort: 8080
     ingress:
       main:
         enabled: true
@@ -66,22 +56,6 @@ spec:
           - secretName: "{{ .Values.fqdn }}-tls"
             hosts:
               - octoprint.{{ .Values.fqdn }}
-      webcam:
-        enabled: true
-        targetSelector:
-          webcam: webcam
-        annotations:
-          prometheus.io/probe: "false"
-          homer.item.excluded: "true"
-          traefik.ingress.kubernetes.io/router.middlewares: {{ if include "app.private" (list . "octoprint") }}platform-intranet-allowlist@kubernetescrd,{{ end }}platform-cluster-admin-authentication@kubernetescrd
-        hosts:
-          - host: octoprint-webcam.{{ .Values.fqdn }}
-            paths:
-              - path: /
-        tls:
-          - secretName: "{{ .Values.fqdn }}-tls"
-            hosts:
-              - octoprint-webcam.{{ .Values.fqdn }}
     persistence:
       data:
         enabled: true
