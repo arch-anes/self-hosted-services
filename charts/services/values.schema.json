@@ -882,6 +882,12 @@
                 "description": "V4L2 capture frame rate.",
                 "minimum": 1,
                 "maximum": 120
+              },
+              "rtspAuth": {
+                "type": "boolean",
+                "title": "RTSP authentication",
+                "description": "Require the API credentials on the device RTSP stream. Disable to let internal apps read the stream without authentication.",
+                "default": true
               }
             },
             "required": [
