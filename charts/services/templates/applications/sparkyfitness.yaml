@@ -119,8 +119,9 @@ spec:
         - secretName: "{{ .Values.fqdn }}-tls"
           hosts:
             - fit.{{ .Values.fqdn }}
-    {{- if (include "app.enabled" (list . "authentik")) }}
     extraObjects:
+      {{- include "postgresql.app" (dict "root" $ "user" "sparkyfitness" "extensions" (list "pg_stat_statements")) | nindent 6 }}
+      {{- if (include "app.enabled" (list . "authentik")) }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:
@@ -190,5 +191,5 @@ spec:
                   name: SparkyFitness
                   provider: !KeyOf sparkyfitness-provider
                   policy_engine_mode: any
-    {{- end }}
+      {{- end }}
 {{- end }}

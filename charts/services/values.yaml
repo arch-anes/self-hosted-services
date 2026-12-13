@@ -189,6 +189,7 @@ applications:
     private: true
   postgresql:
     # enabled: true
+    postgresVersion: 19
     remoteBackupLocation:
       s3:
         bucket: "some-bucket"

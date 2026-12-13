@@ -13,6 +13,8 @@ spec:
   serverSide: "true"
   forceConflicts: true
   values:
+    extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "sonarr" "databases" (list "sonarr_log" "sonarr_main")) | nindent 6 }}
     podOptions:
       defaultAffinity: false
     workload:

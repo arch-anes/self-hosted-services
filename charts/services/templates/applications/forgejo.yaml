@@ -147,6 +147,7 @@ spec:
           ENABLED_ISSUE_BY_REPOSITORY: true
           ENABLED_ISSUE_BY_LABEL: true
     extraDeploy:
+      {{- include "postgresql.app" (dict "root" $ "user" "forgejo") | nindent 6 }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:
