@@ -511,6 +511,9 @@ spec:
               max_locks_per_transaction: "256"
               shared_preload_libraries: "pg_stat_statements,cube,earthdistance,vector,vchord,timescaledb"
               shared_buffers: "1GB"
+              wal_level: logical
+              max_replication_slots: "50"
+              max_wal_senders: "50"
           patroni:
             dynamicConfiguration:
               postgresql:
