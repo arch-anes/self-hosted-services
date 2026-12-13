@@ -17,8 +17,7 @@ metadata:
   name: joal
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: generic
-  repo: https://arch-anes.github.io/charts
+  chart: oci://ghcr.io/arch-anes/charts/generic
   version: 0.2.1
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"

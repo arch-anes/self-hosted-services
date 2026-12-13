@@ -16,8 +16,7 @@ metadata:
   name: llama-cpp
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: llama-cpp
-  repo: https://arch-anes.github.io/charts
+  chart: oci://ghcr.io/arch-anes/charts/llama-cpp
   version: 1.2.98
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"

@@ -19,8 +19,7 @@ metadata:
   name: obico
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: obico
-  repo: https://arch-anes.github.io/charts
+  chart: oci://ghcr.io/arch-anes/charts/obico
   version: 0.1.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
