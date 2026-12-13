@@ -20,113 +20,131 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: obico
-  repo: https://charts.gabe565.com
-  version: 0.6.0
+  repo: https://arch-anes.github.io/charts
+  version: 0.1.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
   values:
-    server:
-      controller:
+    podOptions:
+      defaultAffinity: false
+    workload:
+      main:
         annotations:
           reloader.stakater.com/auto: "true"
-      # Uncomment after first run to fix Traefik Ingress and then comment out again
-      # initContainers:
-      #   migrate:
-      #     command:
-      #       - python
-      #       - manage.py
-      #       - site
-      #       - --add
-      #       - obico.{{ .Values.fqdn }}
-      env:
-        DATABASE_PASSWORD:
-          valueFrom:
-            secretKeyRef:
-              name: postgresql-pguser-obico
-              key: password
-        DATABASE_URL: postgres://obico:$(DATABASE_PASSWORD)@postgresql-primary/obico
-        PGSSLMODE: verify-full
-        PGSSLROOTCERT: /etc/postgres/tls/ca.crt
-        PGSSLCERT: /etc/postgres/tls/tls.crt
-        PGSSLKEY: /etc/postgres/tls/tls.key
-        REDIS_HOST_PASSWORD:
-          valueFrom:
-            secretKeyRef:
-              name: redis
-              key: redis-password
-        REDIS_URL: redis://:$(REDIS_HOST_PASSWORD)@redis-master:6379
-        DJANGO_SECRET_KEY:
-          valueFrom:
-            secretKeyRef:
-              name: obico
-              key: django_secret_key
-        SITE_USES_HTTPS: True
-        SITE_IS_PUBLIC: True
-      resources:
-        requests:
-          cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
-          memory: {{ include "app.resources.memory" (list $ "250Mi") }}
-        limits:
-          memory: 1Gi
-      ingress:
-        main:
-          enabled: true
-          annotations:
-            {{- if include "app.private" (list . "obico") }}
-            traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-            {{- end }}
-            homer.service.name: Automation
-            homer.item.name: obico
-            homer.item.rank: "1"
-            homer.item.logo: "https://raw.githubusercontent.com/TheSpaghettiDetective/obico-server/471c0364c7c823194bc9c5c2b13e76aa1ebad6b9/frontend/static/img/logo-compact.png"
-          hosts:
-            - host: obico.{{ .Values.fqdn }}
-              paths:
-                - path: /
-          tls:
-            - secretName: "{{ .Values.fqdn }}-tls"
-              hosts:
-                - obico.{{ .Values.fqdn }}
-      probes:
-        liveness:
-          spec:
-            periodSeconds: 30
-          type: HTTP
-          path: /hc
-        readiness:
-          spec:
-            periodSeconds: 30
-            initialDelaySeconds: 15
-          type: HTTP
-          path: /hc
-        startup:
-          type: HTTP
-          path: /hc
-      initContainers:
-        migrate:
-          volumeMounts:
-            - name: postgres-tls
-              mountPath: /etc/postgres/tls
-      additionalContainers:
-        tasks:
-          volumeMounts:
-            - name: postgres-tls
-              mountPath: /etc/postgres/tls
-    ml-api:
-      resources:
-        requests:
-          cpu: {{ include "app.resources.cpu" (list $ "250m") }}
-          memory: {{ include "app.resources.memory" (list $ "250Mi") }}
-        limits:
-          memory: 2Gi
+        podSpec:
+          containers:
+            main:
+              env: &obico-env
+                DATABASE_PASSWORD:
+                  secretKeyRef:
+                    name: postgresql-pguser-obico
+                    key: password
+                    expandObjectName: false
+                DATABASE_URL: postgres://obico:$(DATABASE_PASSWORD)@postgresql-primary/obico
+                DJANGO_SECRET_KEY:
+                  secretKeyRef:
+                    name: obico
+                    key: django_secret_key
+                    expandObjectName: false
+                REDIS_HOST_PASSWORD:
+                  secretKeyRef:
+                    name: redis
+                    key: redis-password
+                    expandObjectName: false
+                REDIS_URL: redis://:$(REDIS_HOST_PASSWORD)@redis-master:6379
+                PGSSLMODE: verify-full
+                PGSSLROOTCERT: /etc/postgres/tls/ca.crt
+                PGSSLCERT: /etc/postgres/tls/tls.crt
+                PGSSLKEY: /etc/postgres/tls/tls.key
+                SITE_USES_HTTPS: "True"
+                SITE_IS_PUBLIC: "True"
+                CSRF_TRUSTED_ORIGINS: '["https://obico.{{ .Values.fqdn }}"]'
+              resources:
+                requests:
+                  cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
+                  memory: {{ include "app.resources.memory" (list $ "250Mi") }}
+                limits:
+                  memory: 1Gi
+                  cpu: 0
+            tasks:
+              env: *obico-env
+              resources:
+                requests:
+                  cpu: {{ include "app.resources.cpu" (list $ "250m") }}
+                  memory: {{ include "app.resources.memory" (list $ "250Mi") }}
+                limits:
+                  memory: 1Gi
+                  cpu: 0
+          initContainers:
+            collectstatic:
+              env: *obico-env
+            migrate:
+              env: *obico-env
+      ml:
+        podSpec:
+          containers:
+            ml:
+              resources:
+                requests:
+                  cpu: {{ include "app.resources.cpu" (list $ "250m") }}
+                  memory: {{ include "app.resources.memory" (list $ "250Mi") }}
+                limits:
+                  memory: 2Gi
+    resources:
+      requests:
+        cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+        memory: {{ include "app.resources.memory" (list $ "250Mi") }}
+      limits:
+        memory: 1Gi
+        cpu: 0
+    global:
+      traefik:
+        commonMiddlewares: []
+    ingress:
+      main:
+        enabled: true
+        annotations:
+          {{- if include "app.private" (list . "obico") }}
+          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
+          {{- end }}
+          homer.service.name: Automation
+          homer.item.name: obico
+          homer.item.rank: "1"
+          homer.item.logo: "https://raw.githubusercontent.com/TheSpaghettiDetective/obico-server/471c0364c7c823194bc9c5c2b13e76aa1ebad6b9/frontend/static/img/logo-compact.png"
+        hosts:
+          - host: obico.{{ .Values.fqdn }}
+            paths:
+              - path: /
+        tls:
+          - secretName: "{{ .Values.fqdn }}-tls"
+            hosts:
+              - obico.{{ .Values.fqdn }}
     persistence:
+      media:
+        enabled: true
+        type: emptyDir
+        size: 10Gi
       postgres-tls:
         enabled: true
         type: secret
-        name: postgresql-cluster-cert
+        objectName: postgresql-cluster-cert
+        expandObjectName: false
         mountPath: /etc/postgres/tls
-        defaultMode: 0400
-    redis:
-      enabled: false
+        readOnly: true
+        defaultMode: "0400"
+        targetSelector:
+          main:
+            main: {}
+            tasks: {}
+            migrate: {}
+            collectstatic: {}
+    dependencies:
+      postgresql:
+        enabled: false
+      valkey:
+        enabled: false
+    secret:
+      obico:
+        enabled: false
 {{- end }}
