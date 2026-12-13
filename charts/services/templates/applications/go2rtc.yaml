@@ -1,0 +1,160 @@
+{{- if (include "app.enabled" (list . "go2rtc")) }}
+# ---
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: go2rtc-api
+#   namespace: "{{ .Values.applicationsNamespace }}"
+# type: Opaque
+# stringData:
+#   username: admin
+#   # Use URL-safe characters; the aggregator embeds these credentials in RTSP URLs.
+#   password: "changeme"
+
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: go2rtc
+  namespace: "{{ .Values.applicationsNamespace }}"
+spec:
+  chart: go2rtc
+  repo: https://arch-anes.github.io/charts
+  version: 0.1.1
+  targetNamespace: "{{ .Values.applicationsNamespace }}"
+  serverSide: "true"
+  forceConflicts: true
+  values:
+    podOptions:
+      defaultAffinity: false
+    configmap:
+      go2rtc:
+        data:
+          go2rtc.yaml: |
+            api:
+              listen: ":1984"
+              username: ${GO2RTC_API_USER}
+              password: ${GO2RTC_API_PASSWORD}
+              local_auth: true
+            log:
+              level: info
+            rtsp:
+              listen: ":8554"
+            {{- if .Values.applications.go2rtc.devices }}
+            streams:
+              {{- range .Values.applications.go2rtc.devices }}
+              {{ .name }}: "rtsp://${GO2RTC_API_USER}:${GO2RTC_API_PASSWORD}@go2rtc-{{ .name }}:8554/{{ .name }}"
+              {{- end }}
+            {{- end }}
+            webrtc:
+              listen: ":8555"
+    resources:
+      requests:
+        memory: {{ include "app.resources.memory" (list $ "128Mi") }}
+        cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+      limits:
+        memory: 512Mi
+        cpu: 0
+    workload:
+      main:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        podSpec:
+          containers:
+            main:
+              env:
+                GO2RTC_API_USER:
+                  secretKeyRef:
+                    name: go2rtc-api
+                    key: username
+                    expandObjectName: false
+                GO2RTC_API_PASSWORD:
+                  secretKeyRef:
+                    name: go2rtc-api
+                    key: password
+                    expandObjectName: false
+    ingress:
+      main:
+        enabled: true
+        annotations:
+          {{- if include "app.private" (list . "go2rtc") }}
+          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
+          {{- end }}
+          homer.service.name: Monitoring
+          homer.item.name: go2rtc
+          homer.item.logo: "https://raw.githubusercontent.com/AlexxIT/go2rtc/master/website/public/images/go2rtc.png"
+        hosts:
+          - host: go2rtc.{{ .Values.fqdn }}
+            paths:
+              - path: /
+        tls:
+          - secretName: "{{ .Values.fqdn }}-tls"
+            hosts:
+              - go2rtc.{{ .Values.fqdn }}
+    {{- if .Values.applications.go2rtc.devices }}
+    extraTpl:
+      {{- range .Values.applications.go2rtc.devices }}
+      - apiVersion: helm.cattle.io/v1
+        kind: HelmChart
+        metadata:
+          name: go2rtc-{{ .name }}
+          namespace: "{{ $.Values.applicationsNamespace }}"
+        spec:
+          chart: go2rtc
+          repo: https://arch-anes.github.io/charts
+          version: 0.1.1
+          targetNamespace: "{{ $.Values.applicationsNamespace }}"
+          serverSide: "true"
+          forceConflicts: true
+          values:
+            podOptions:
+              defaultAffinity: false
+              hostUsers: true
+            configmap:
+              go2rtc:
+                data:
+                  go2rtc.yaml: |
+                    api:
+                      listen: ":1984"
+                      username: ${GO2RTC_API_USER}
+                      password: ${GO2RTC_API_PASSWORD}
+                      local_auth: true
+                    log:
+                      level: info
+                    rtsp:
+                      listen: ":8554"
+                      username: ${GO2RTC_API_USER}
+                      password: ${GO2RTC_API_PASSWORD}
+                    streams:
+                      {{ .name }}: "ffmpeg:device?video={{ .device }}&input_format={{ default "mjpeg" .inputFormat }}{{ if .videoSize }}&video_size={{ .videoSize }}{{ end }}{{ if .framerate }}&framerate={{ .framerate }}{{ end }}#video=copy#output=mjpeg"
+                    webrtc:
+                      listen: ":8555"
+            resources:
+              requests:
+                memory: {{ include "app.resources.memory" (list $ "128Mi") }}
+                cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+              limits:
+                memory: 512Mi
+                cpu: 0
+                {{ .resource }}: "1"
+            workload:
+              main:
+                annotations:
+                  reloader.stakater.com/auto: "true"
+                podSpec:
+                  containers:
+                    main:
+                      env:
+                        GO2RTC_API_USER:
+                          secretKeyRef:
+                            name: go2rtc-api
+                            key: username
+                            expandObjectName: false
+                        GO2RTC_API_PASSWORD:
+                          secretKeyRef:
+                            name: go2rtc-api
+                            key: password
+                            expandObjectName: false
+      {{- end }}
+    {{- end }}
+{{- end }}

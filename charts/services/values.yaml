@@ -74,6 +74,16 @@ applications:
     private: true
   gluetun: {}
   #   enabled: true
+  go2rtc:
+    # enabled: true
+    private: true
+    devices: []
+    #   - name: printer
+    #     resource: akri.sh/akri-udev-abcdefgh
+    #     device: /dev/video0
+    #     inputFormat: mjpeg
+    #     videoSize: 1920x1080
+    #     framerate: 30
   gotify: {}
   #   enabled: true
   #   private: false

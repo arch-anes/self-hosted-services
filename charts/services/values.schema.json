@@ -122,6 +122,16 @@
             }
           ]
         },
+        "go2rtc": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/appGo2rtc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "immich": {
           "anyOf": [
             {
@@ -306,6 +316,7 @@
                 "flaresolverr",
                 "frigate",
                 "gluetun",
+                "go2rtc",
                 "gotify",
                 "headlamp",
                 "home_assistant",
@@ -803,6 +814,83 @@
           "examples": [
             "akri.sh/akri-udev-abcdefgh"
           ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "appGo2rtc": {
+      "type": "object",
+      "title": "go2rtc",
+      "description": "go2rtc settings.",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/enabled"
+        },
+        "private": {
+          "$ref": "#/definitions/private"
+        },
+        "devices": {
+          "type": "array",
+          "title": "Devices",
+          "description": "Camera devices. Each device gets its own go2rtc HelmChart.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "title": "Device name",
+                "description": "Name used for the go2rtc stream and HelmChart.",
+                "minLength": 1,
+                "maxLength": 46,
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+              },
+              "resource": {
+                "type": "string",
+                "title": "Device resource",
+                "description": "Device plugin resource requested by the go2rtc pod.",
+                "minLength": 1,
+                "pattern": "^[a-z0-9.-]+/[A-Za-z0-9][A-Za-z0-9_.-]*$"
+              },
+              "device": {
+                "type": "string",
+                "title": "Device path",
+                "description": "Video device path inside the go2rtc container.",
+                "pattern": "^/dev/"
+              },
+              "inputFormat": {
+                "type": "string",
+                "title": "Input format",
+                "description": "V4L2 input format.",
+                "enum": [
+                  "mjpeg",
+                  "yuyv422",
+                  "nv12",
+                  "h264",
+                  "hevc"
+                ],
+                "default": "mjpeg"
+              },
+              "videoSize": {
+                "type": "string",
+                "title": "Video size",
+                "description": "V4L2 capture size, for example 1920x1080.",
+                "pattern": "^[1-9][0-9]*x[1-9][0-9]*$"
+              },
+              "framerate": {
+                "type": "integer",
+                "title": "Frame rate",
+                "description": "V4L2 capture frame rate.",
+                "minimum": 1,
+                "maximum": 120
+              }
+            },
+            "required": [
+              "name",
+              "resource",
+              "device"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
