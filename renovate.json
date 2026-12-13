@@ -193,6 +193,14 @@
       "sourceUrl": "https://github.com/HaveAGitGat/tdarr"
     },
     {
+      "description": "Group go2rtc chart updates",
+      "matchPackageNames": [
+        "**/go2rtc*"
+      ],
+      "groupName": "go2rtc",
+      "sourceUrl": "https://github.com/AlexxIT/go2rtc"
+    },
+    {
       "matchPackageNames": [
         "**/intel-device-plugins-*"
       ],
