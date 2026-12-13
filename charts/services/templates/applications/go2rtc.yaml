@@ -18,8 +18,7 @@ metadata:
   name: go2rtc
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: go2rtc
-  repo: https://arch-anes.github.io/charts
+  chart: oci://ghcr.io/arch-anes/charts/go2rtc
   version: 0.1.1
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
@@ -100,8 +99,7 @@ spec:
           name: go2rtc-{{ .name }}
           namespace: "{{ $.Values.applicationsNamespace }}"
         spec:
-          chart: go2rtc
-          repo: https://arch-anes.github.io/charts
+          chart: oci://ghcr.io/arch-anes/charts/go2rtc
           version: 0.1.1
           targetNamespace: "{{ $.Values.applicationsNamespace }}"
           serverSide: "true"

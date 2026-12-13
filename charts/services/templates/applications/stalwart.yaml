@@ -23,8 +23,7 @@ metadata:
   name: stalwart
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: stalwart
-  repo: https://arch-anes.github.io/charts
+  chart: oci://ghcr.io/arch-anes/charts/stalwart
   version: 2.4.5
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
