@@ -24,7 +24,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://ghcr.io/arch-anes/charts/stalwart
-  version: 2.4.5
+  version: 3.0.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -331,13 +331,6 @@ spec:
         passwordSecret:
           name: stalwart
           key: default-admin-password
-    nats:
-      enabled: false
-      config: {}
-      promExporter:
-        enabled: {{ include "metrics.enabled" . | default false }}
-        podMonitor:
-          enabled: {{ include "metrics.enabled" . | default false }}
     ingress:
       enabled: true
       annotations:
