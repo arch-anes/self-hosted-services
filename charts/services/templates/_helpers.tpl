@@ -24,9 +24,7 @@
 {{- end -}}
 
 {{- define "metrics.enabled" -}}
-  {{- if or (include "app.enabled" (list . "prometheus")) (include "app.enabled" (list . "victoria_metrics")) -}}
-true
-  {{- end -}}
+  {{- include "app.enabled" (list . "victoria_metrics") -}}
 {{- end -}}
 
 {{- define "ldap.base_dn" -}}

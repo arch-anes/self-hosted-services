@@ -191,9 +191,6 @@ applications:
         bucket: "some-bucket"
         endpoint: "some-endpoint"
         region: "some-region"
-  prometheus:
-    # enabled: true
-    private: true
   prowlarr: {}
   #   enabled: true
   #   private: false

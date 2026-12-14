@@ -1,13 +1,10 @@
-suite: monitoring migration
+suite: victoria metrics high availability
 templates:
   - platform/victoria-metrics.yaml
-  - platform/prometheus.yaml
   - platform/alloy.yaml
   - platform/tempo.yaml
 set:
   applications:
-    prometheus:
-      enabled: true
     victoria_metrics:
       enabled: true
 tests:
@@ -88,27 +85,32 @@ tests:
           path: spec.values.grafana.dashboards.default.prometheus.datasource
           value: VictoriaMetrics
 
-  - it: disables VictoriaMetrics scraping and alerting during the migration
+  - it: enables VictoriaMetrics scraping and alerting
     template: platform/victoria-metrics.yaml
+    set:
+      applications:
+        gotify:
+          enabled: true
     documentSelector:
       path: metadata.name
       value: victoria-metrics
     asserts:
-      - equal:
+      - notExists:
           path: spec.values.vmagent.enabled
-          value: false
-      - equal:
-          path: spec.values.vmalert.enabled
-          value: false
-      - equal:
+      - notExists:
+          path: spec.values.vmalert
+      - notExists:
           path: spec.values.alertmanager.enabled
-          value: false
-      - equal:
+      - notExists:
           path: spec.values.kube-state-metrics.enabled
-          value: false
-      - equal:
+      - notExists:
           path: spec.values.prometheus-node-exporter.enabled
-          value: false
+      - equal:
+          path: spec.values.alertmanager.config.route.receiver
+          value: gotify
+      - equal:
+          path: spec.values.kube-state-metrics.customResourceState.enabled
+          value: true
       - equal:
           path: spec.values.grafana.enabled
           value: true
@@ -116,100 +118,73 @@ tests:
           path: spec.values.grafana.persistence.existingClaim
           value: prometheus-grafana
 
-  - it: backfills Prometheus data after installing VictoriaMetrics
+  - it: moves the Gotify bridge and PushProx into the VictoriaMetrics release
     template: platform/victoria-metrics.yaml
     set:
-      highAvailability: true
+      applications:
+        gotify:
+          enabled: true
     documentSelector:
       path: metadata.name
       value: victoria-metrics
     asserts:
-      - equal:
-          path: spec.values.extraObjects[0].kind
-          value: Job
       - equal:
           path: spec.values.extraObjects[0].metadata.name
-          value: victoriametrics-migrate-prometheus
+          value: alertmanager-gotify-bridge
       - equal:
-          path: spec.values.extraObjects[0].metadata.annotations["helm.sh/hook"]
-          value: post-install
+          path: spec.values.extraObjects[1].metadata.name
+          value: alertmanager-gotify-bridge
       - equal:
-          path: spec.values.extraObjects[0].spec.template.spec.containers[0].image
-          value: victoriametrics/vmctl:v1.156.0
-      - contains:
-          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
-          content: remote-read
-      - contains:
-          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
-          content: --remote-read-src-addr=http://prometheus-kube-prometheus-prometheus:9090
-      - contains:
-          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
-          content: --vm-addr=http://victoriametrics-write.platform.svc.cluster.local:8428
-      - contains:
-          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
-          content: --vm-account-id=0
+          path: spec.values.extraObjects[2].metadata.name
+          value: pushprox-k3s-server
+      - equal:
+          path: spec.values.extraObjects[3].metadata.name
+          value: pushprox-kube-etcd
 
-  - it: imports into VMSingle without an account ID
-    template: platform/victoria-metrics.yaml
-    set:
-      highAvailability: false
-    documentSelector:
-      path: metadata.name
-      value: victoria-metrics
-    asserts:
-      - notContains:
-          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
-          content: --vm-account-id=0
-
-  - it: keeps Prometheus scraping and forwards to VMCluster during the migration
-    template: platform/prometheus.yaml
-    set:
-      highAvailability: true
-    documentSelector:
-      path: metadata.name
-      value: prometheus
-    asserts:
-      - equal:
-          path: spec.values.grafana.replicas
-          value: 0
-      - equal:
-          path: spec.values.grafana.ingress.enabled
-          value: false
-      - equal:
-          path: spec.values.grafana.persistence.annotations["helm.sh/resource-policy"]
-          value: keep
-      - equal:
-          path: spec.values.prometheus.prometheusSpec.remoteWrite[0].url
-          value: http://victoriametrics-write.platform.svc.cluster.local:8428/insert/0/prometheus/api/v1/write
-
-  - it: forwards Prometheus data to VMSingle when high availability is disabled
-    template: platform/prometheus.yaml
-    set:
-      highAvailability: false
-    documentSelector:
-      path: metadata.name
-      value: prometheus
-    asserts:
-      - equal:
-          path: spec.values.prometheus.prometheusSpec.remoteWrite[0].url
-          value: http://victoriametrics-write.platform.svc.cluster.local:8428/api/v1/write
-
-  - it: keeps Alloy metrics on Prometheus during the migration
+  - it: sends Alloy metrics to the stable write service when high availability is disabled
     template: platform/alloy.yaml
+    set:
+      highAvailability: false
     documentSelector:
       path: metadata.name
       value: alloy
     asserts:
       - matchRegex:
           path: spec.values.alloy.configMap.content
-          pattern: 'http://prometheus-kube-prometheus-prometheus:9090/api/v1/write'
+          pattern: 'http://victoriametrics-write.platform.svc.cluster.local:8428/api/v1/write'
 
-  - it: keeps Tempo metrics on Prometheus during the migration
+  - it: sends Alloy metrics to the stable write service when high availability is enabled
+    template: platform/alloy.yaml
+    set:
+      highAvailability: true
+    documentSelector:
+      path: metadata.name
+      value: alloy
+    asserts:
+      - matchRegex:
+          path: spec.values.alloy.configMap.content
+          pattern: 'http://victoriametrics-write.platform.svc.cluster.local:8428/insert/0/prometheus/api/v1/write'
+
+  - it: sends Tempo metrics to the stable write service when high availability is disabled
     template: platform/tempo.yaml
+    set:
+      highAvailability: false
     documentSelector:
       path: metadata.name
       value: tempo
     asserts:
       - equal:
           path: spec.values.tempo.metricsGenerator.remoteWriteUrl
-          value: http://prometheus-kube-prometheus-prometheus:9090/api/v1/write
+          value: http://victoriametrics-write.platform.svc.cluster.local:8428/api/v1/write
+
+  - it: sends Tempo metrics to the stable write service when high availability is enabled
+    template: platform/tempo.yaml
+    set:
+      highAvailability: true
+    documentSelector:
+      path: metadata.name
+      value: tempo
+    asserts:
+      - equal:
+          path: spec.values.tempo.metricsGenerator.remoteWriteUrl
+          value: http://victoriametrics-write.platform.svc.cluster.local:8428/insert/0/prometheus/api/v1/write

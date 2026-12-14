@@ -171,20 +171,6 @@ tests:
           path: data\.metrics_enabled_value
           value: "true"
 
-  - it: metrics.enabled returns "true" when prometheus is enabled during the migration
-    set:
-      enableAllApplicationsByDefault: false
-      applications:
-        prometheus:
-          enabled: true
-    asserts:
-      - equal:
-          path: data\.metrics_enabled
-          value: "true"
-      - equal:
-          path: data\.metrics_enabled_value
-          value: "true"
-
   - it: metrics.enabled returns empty when victoria_metrics is disabled
     set:
       enableAllApplicationsByDefault: false
