@@ -547,7 +547,7 @@
     "pgBackup": {
       "type": "object",
       "title": "PostgreSQL remote backup location",
-      "description": "Remote backup location passed through to the PGO cluster.",
+      "description": "Remote backup location for the CloudNativePG cluster.",
       "properties": {
         "s3": {
           "type": "object",

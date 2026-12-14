@@ -78,8 +78,10 @@ spec:
               kubernetes.io/metadata.name: "{{ .Values.applicationsNamespace }}"
           podSelector:
             matchExpressions:
-              - key: postgres-operator.crunchydata.com/patroni
-                operator: Exists
+              - key: cnpg.io/cluster
+                operator: In
+                values:
+                  - postgresql-cnpg
       ports:
         - protocol: TCP
           port: 5432

@@ -79,11 +79,13 @@ spec:
               key: hostname
       extraVolumes:
         - name: postgresql-ca
-          secret:
-            secretName: postgresql-cluster-cert
-            items:
-              - key: ca.crt
-                path: ca.crt
+          projected:
+            sources:
+              - secret:
+                  name: postgresql-cnpg-ca
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
       extraVolumeMounts:
         {{- include "postgresql.tlsMount" (dict "name" "postgresql-ca" "mountPath" "/etc/ssl/postgresql") | nindent 8 }}
       resources:
