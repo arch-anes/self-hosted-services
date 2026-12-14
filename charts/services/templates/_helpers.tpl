@@ -117,6 +117,27 @@
   {{- end -}}
 {{- end -}}
 
+{{- define "metrics.write_service" -}}
+victoriametrics-write
+{{- end -}}
+
+{{- define "metrics.write_port" -}}
+8428
+{{- end -}}
+
+{{- define "metrics.write_endpoint" -}}
+{{ include "metrics.write_service" . }}.platform.svc.cluster.local:{{ include "metrics.write_port" . }}
+{{- end -}}
+
+{{- define "metrics.write_url" -}}
+  {{- $endpoint := include "metrics.write_endpoint" . -}}
+  {{- if .Values.highAvailability -}}
+    http://{{ $endpoint }}/insert/0/prometheus/api/v1/write
+  {{- else -}}
+    http://{{ $endpoint }}/api/v1/write
+  {{- end -}}
+{{- end -}}
+
 {{- define "gpu.device" -}}
   {{- $scope := index . 0 -}}
   {{- $appName := index . 1 -}}

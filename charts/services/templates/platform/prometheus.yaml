@@ -96,6 +96,7 @@ spec:
                 send_resolved: false
     {{- end }}
     grafana:
+      replicas: 0
       podLabels:
         networking.arch-anes.io/egress-service.ai: "true"
       plugins:
@@ -422,7 +423,7 @@ spec:
         plugins:
           preinstall_auto_update: "false"
       ingress:
-        enabled: true
+        enabled: false
         annotations:
           homer.service.name: Monitoring
           homer.item.name: Grafana
@@ -438,6 +439,8 @@ spec:
               - grafana.{{ .Values.fqdn }}
       persistence:
         enabled: true
+        annotations:
+          helm.sh/resource-policy: keep
         storageClassName: local-path-persistent-namespaced
         accessModes:
           - ReadWriteOnce
@@ -457,6 +460,8 @@ spec:
       prometheusSpec:
         enableAdminAPI: true
         enableRemoteWriteReceiver: true
+        remoteWrite:
+          - url: "{{ include "metrics.write_url" . }}"
         podMonitorSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false

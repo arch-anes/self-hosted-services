@@ -1,0 +1,258 @@
+suite: monitoring migration
+templates:
+  - platform/victoria-metrics.yaml
+  - platform/prometheus.yaml
+  - platform/alloy.yaml
+  - platform/tempo.yaml
+set:
+  applications:
+    prometheus:
+      enabled: true
+tests:
+  - it: uses VMSingle when high availability is disabled
+    template: platform/victoria-metrics.yaml
+    set:
+      highAvailability: false
+    documentSelector:
+      path: metadata.name
+      value: victoria-metrics
+    asserts:
+      - equal:
+          path: spec.values.fullnameOverride
+          value: victoria-metrics
+      - equal:
+          path: spec.values.vmsingle.enabled
+          value: true
+      - equal:
+          path: spec.values.vmcluster.enabled
+          value: false
+      - equal:
+          path: spec.values.vmsingle.spec.replicaCount
+          value: 1
+      - equal:
+          path: spec.values.vmsingle.spec.serviceSpec.metadata.name
+          value: victoriametrics-write
+      - equal:
+          path: spec.values.vmsingle.spec.serviceSpec.spec.ports[0].port
+          value: 8428
+      - equal:
+          path: spec.values.vmsingle.spec.serviceSpec.spec.ports[0].targetPort
+          value: 8428
+
+  - it: uses a replicated VMCluster when high availability is enabled
+    template: platform/victoria-metrics.yaml
+    set:
+      highAvailability: true
+    documentSelector:
+      path: metadata.name
+      value: victoria-metrics
+    asserts:
+      - equal:
+          path: spec.values.vmsingle.enabled
+          value: false
+      - equal:
+          path: spec.values.vmcluster.enabled
+          value: true
+      - equal:
+          path: spec.values.vmcluster.spec.replicationFactor
+          value: 2
+      - equal:
+          path: spec.values.vmcluster.spec.retentionPeriod
+          value: 400d
+      - equal:
+          path: spec.values.vmcluster.spec.vminsert.resources.limits.memory
+          value: 2Gi
+      - equal:
+          path: spec.values.vmcluster.spec.vmstorage.replicaCount
+          value: 3
+      - equal:
+          path: spec.values.vmcluster.spec.vmselect.replicaCount
+          value: 3
+      - equal:
+          path: spec.values.vmcluster.spec.vminsert.replicaCount
+          value: 3
+      - equal:
+          path: spec.values.vmcluster.spec.vminsert.serviceSpec.metadata.name
+          value: victoriametrics-write
+      - equal:
+          path: spec.values.vmcluster.spec.vminsert.serviceSpec.spec.ports[0].port
+          value: 8428
+      - equal:
+          path: spec.values.vmcluster.spec.vminsert.serviceSpec.spec.ports[0].targetPort
+          value: 8480
+      - equal:
+          path: spec.values.vmcluster.spec.vmselect.extraArgs
+          value:
+            dedup.minScrapeInterval: 1ms
+
+  - it: keeps the Prometheus dashboard on the VictoriaMetrics datasource
+    template: platform/victoria-metrics.yaml
+    documentSelector:
+      path: metadata.name
+      value: victoria-metrics
+    asserts:
+      - equal:
+          path: spec.values.grafana.dashboards.default.prometheus.datasource
+          value: VictoriaMetrics
+      - equal:
+          path: spec.values.defaultDatasources.extra[0].name
+          value: Loki
+      - equal:
+          path: spec.values.defaultDatasources.extra[0].uid
+          value: loki
+      - equal:
+          path: spec.values.defaultDatasources.extra[1].name
+          value: Tempo
+      - equal:
+          path: spec.values.defaultDatasources.extra[1].uid
+          value: tempo
+
+  - it: disables VictoriaMetrics scraping and alerting during the migration
+    template: platform/victoria-metrics.yaml
+    documentSelector:
+      path: metadata.name
+      value: victoria-metrics
+    asserts:
+      - equal:
+          path: spec.values.vmagent.enabled
+          value: false
+      - equal:
+          path: spec.values.vmalert.enabled
+          value: false
+      - equal:
+          path: spec.values.alertmanager.enabled
+          value: false
+      - equal:
+          path: spec.values.kube-state-metrics.enabled
+          value: false
+      - equal:
+          path: spec.values.prometheus-node-exporter.enabled
+          value: false
+      - equal:
+          path: spec.values.grafana.enabled
+          value: true
+      - equal:
+          path: spec.values.grafana.persistence.existingClaim
+          value: prometheus-grafana
+
+  - it: creates the Prometheus backfill Job independently of the Helm release lifecycle
+    template: platform/victoria-metrics.yaml
+    set:
+      highAvailability: true
+    documentSelector:
+      path: metadata.name
+      value: victoria-metrics
+    asserts:
+      - equal:
+          path: spec.values.extraObjects[0].kind
+          value: Job
+      - equal:
+          path: spec.values.extraObjects[0].metadata.name
+          value: victoriametrics-backfill-prometheus
+      - notExists:
+          path: spec.values.extraObjects[0].metadata.annotations
+      - notExists:
+          path: spec.values.extraObjects[0].spec.activeDeadlineSeconds
+      - equal:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].image
+          value: victoriametrics/vmctl:v1.156.0
+      - equal:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].command
+          value:
+            - /bin/sh
+            - -c
+      - matchRegex:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args[0]
+          pattern: exec /vmctl-prod remote-read
+      - matchRegex:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args[0]
+          pattern: "34560000"
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --remote-read-src-addr=http://prometheus-kube-prometheus-prometheus:9090
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --remote-read-step-interval=day
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --remote-read-use-stream
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --remote-read-http-timeout=15m
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --vm-concurrency=2
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --vm-batch-size=50000
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --vm-addr=http://victoriametrics-write.platform.svc.cluster.local:8428
+      - contains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --vm-account-id=0
+
+  - it: imports into VMSingle without an account ID
+    template: platform/victoria-metrics.yaml
+    set:
+      highAvailability: false
+    documentSelector:
+      path: metadata.name
+      value: victoria-metrics
+    asserts:
+      - notContains:
+          path: spec.values.extraObjects[0].spec.template.spec.containers[0].args
+          content: --vm-account-id=0
+
+  - it: keeps Prometheus scraping and forwards to VMCluster during the migration
+    template: platform/prometheus.yaml
+    set:
+      highAvailability: true
+    documentSelector:
+      path: metadata.name
+      value: prometheus
+    asserts:
+      - equal:
+          path: spec.values.grafana.replicas
+          value: 0
+      - equal:
+          path: spec.values.grafana.ingress.enabled
+          value: false
+      - equal:
+          path: spec.values.grafana.persistence.annotations["helm.sh/resource-policy"]
+          value: keep
+      - equal:
+          path: spec.values.prometheus.prometheusSpec.remoteWrite[0].url
+          value: http://victoriametrics-write.platform.svc.cluster.local:8428/insert/0/prometheus/api/v1/write
+
+  - it: forwards Prometheus data to VMSingle when high availability is disabled
+    template: platform/prometheus.yaml
+    set:
+      highAvailability: false
+    documentSelector:
+      path: metadata.name
+      value: prometheus
+    asserts:
+      - equal:
+          path: spec.values.prometheus.prometheusSpec.remoteWrite[0].url
+          value: http://victoriametrics-write.platform.svc.cluster.local:8428/api/v1/write
+
+  - it: keeps Alloy metrics on Prometheus during the migration
+    template: platform/alloy.yaml
+    documentSelector:
+      path: metadata.name
+      value: alloy
+    asserts:
+      - matchRegex:
+          path: spec.values.alloy.configMap.content
+          pattern: 'http://prometheus-kube-prometheus-prometheus:9090/api/v1/write'
+
+  - it: keeps Tempo metrics on Prometheus during the migration
+    template: platform/tempo.yaml
+    documentSelector:
+      path: metadata.name
+      value: tempo
+    asserts:
+      - equal:
+          path: spec.values.tempo.metricsGenerator.remoteWriteUrl
+          value: http://prometheus-kube-prometheus-prometheus:9090/api/v1/write

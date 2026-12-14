@@ -71,7 +71,7 @@ highAvailability: false  # Set to false to use 1 replica instead of 3
   basename with a trailing `.yml` or `.yaml` removed.
 - **Forgejo:** Retrieve the generated `forgejo_admin` password from the `forgejo-admin` Secret in the application namespace (`kubectl get secret forgejo-admin -o jsonpath='{.data.password}' | base64 -d`), then sign in at `https://git.<your-domain>`. If Authentik is enabled, sign in with Authentik instead.
 - **Velero:** Create an S3-compatible backup bucket and access key, then configure the [Velero secrets](charts/services/templates/platform/velero.yaml) with those credentials and an encryption key.
-- **Prometheus and Grafana:** Configure the [Prometheus secret](charts/services/templates/platform/prometheus.yaml) with Grafana admin credentials.
+- **Prometheus, VictoriaMetrics, and Grafana:** Configure the [shared monitoring secret](charts/services/templates/platform/prometheus.yaml) with Grafana admin credentials and the Gotify token.
 - **Loki and Tempo:** Configure their [Loki](charts/services/templates/platform/loki.yaml) and [Tempo](charts/services/templates/platform/tempo.yaml) secrets with MinIO credentials.
 - **iDRAC Exporter and IPMI Exporter:** Configure the [iDRAC](charts/services/templates/platform/idrac-exporter.yaml) and [IPMI](charts/services/templates/platform/ipmi-exporter.yaml) secrets with credentials and target hosts.
 - **llama.cpp:** Configure the [Hugging Face secret](charts/services/templates/applications/llama.cpp.yaml) with an access token for faster model downloads.
