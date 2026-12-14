@@ -186,10 +186,6 @@ applications:
     private: true
   postgresql:
     # enabled: true
-    additionalUsers:
-      - name: example-user
-        password:
-          type: AlphaNumeric
     remoteBackupLocation:
       s3:
         bucket: "some-bucket"
