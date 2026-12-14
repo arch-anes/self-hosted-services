@@ -137,7 +137,6 @@ spec:
         etcd:
           enabled: true
     prometheus-node-exporter:
-      enabled: false
       hostNetwork: false
       vmScrape:
         spec:
@@ -184,7 +183,6 @@ spec:
                   severity: critical
     {{- if (include "app.enabled" (list . "gotify")) }}
     alertmanager:
-      enabled: false
       spec:
         retention: 336h # 2 weeks
       config:
@@ -208,7 +206,6 @@ spec:
                 send_resolved: false
     {{- else }}
     alertmanager:
-      enabled: false
       spec:
         retention: 336h # 2 weeks
     {{- end }}
@@ -607,10 +604,7 @@ spec:
             requests:
               cpu: {{ include "app.resources.cpu" (list $ "200m") }}
               memory: {{ include "app.resources.memory" (list $ "256Mi") }}
-    vmalert:
-      enabled: false
     vmagent:
-      enabled: false
       spec:
         scrapeInterval: 30s
         resources:
@@ -624,7 +618,6 @@ spec:
           - ipmi-exporter
         {{- end }}
     kube-state-metrics:
-      enabled: false
       metricLabelsAllowlist:
         - "pods=[networking.arch-anes.io/egress.*]"
       rbac:
@@ -692,69 +685,255 @@ spec:
     kubeEtcd:
       enabled: false
     extraObjects:
-      - apiVersion: batch/v1
-        kind: Job
+      {{- if (include "app.enabled" (list . "gotify")) }}
+      - apiVersion: apps/v1
+        kind: Deployment
         metadata:
-          name: victoriametrics-backfill-prometheus
+          name: alertmanager-gotify-bridge
           namespace: platform
-          labels:
-            app.kubernetes.io/name: victoriametrics-backfill-prometheus
-            app.kubernetes.io/part-of: victoria-metrics
+          annotations:
+            reloader.stakater.com/auto: "true"
         spec:
-          backoffLimit: 2
+          replicas: 1
+          selector:
+            matchLabels:
+              app: alertmanager-gotify-bridge
           template:
             metadata:
               labels:
-                app.kubernetes.io/name: victoriametrics-backfill-prometheus
+                app: alertmanager-gotify-bridge
             spec:
-              restartPolicy: Never
-              securityContext:
-                runAsNonRoot: true
-                runAsUser: 65534
-                seccompProfile:
-                  type: RuntimeDefault
-              initContainers:
-                - name: wait-for-prometheus
-                  image: busybox:1.36
-                  command:
-                    - sh
-                    - -c
-                    - until wget -qO- http://prometheus-kube-prometheus-prometheus:9090/-/ready >/dev/null 2>&1; do echo "waiting for Prometheus"; sleep 5; done
-                - name: wait-for-victoriametrics
-                  image: busybox:1.36
-                  command:
-                    - sh
-                    - -c
-                    - until wget -qO- http://{{ include "metrics.write_endpoint" . }}/health >/dev/null 2>&1; do echo "waiting for VictoriaMetrics"; sleep 5; done
               containers:
-                - name: vmctl
-                  image: victoriametrics/vmctl:v1.156.0
-                  imagePullPolicy: IfNotPresent
-                  command:
-                    - /bin/sh
-                    - -c
-                  args:
-                    - |
-                      exec /vmctl-prod remote-read --remote-read-filter-time-start="$(date -u -d "@$(( $(date +%s) - 34560000 ))" +%Y-%m-%dT%H:%M:%SZ)" "$@"
-                    - --
-                    - --remote-read-src-addr=http://prometheus-kube-prometheus-prometheus:9090
-                    - --remote-read-step-interval=day
-                    - --remote-read-use-stream
-                    - --remote-read-concurrency=2
-                    - --remote-read-http-timeout=15m
-                    - --vm-addr=http://{{ include "metrics.write_endpoint" . }}
-                    {{- if .Values.highAvailability }}
-                    - --vm-account-id=0
-                    {{- end }}
-                    - --vm-concurrency=2
-                    - --vm-batch-size=50000
-                    - --verbose
-                    - -s
-                    - --disable-progress-bar
+                - name: gotify-bridge
+                  image: ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.4
                   resources:
                     requests:
                       cpu: {{ include "app.resources.cpu" (list $ "100m") }}
-                      memory: {{ include "app.resources.memory" (list $ "128Mi") }}
+                      memory: {{ include "app.resources.memory" (list $ "16Mi") }}
                     limits:
-                      memory: 1Gi
+                      memory: 64Mi
+                  ports:
+                    - containerPort: 8080
+                  env:
+                    - name: GOTIFY_ENDPOINT
+                      value: "http://gotify.{{ .Values.applicationsNamespace }}.svc.cluster.local/message"
+                    - name: GOTIFY_TOKEN
+                      valueFrom:
+                        secretKeyRef:
+                          name: prometheus
+                          key: grafana-gotify-token
+                    - name: EXTENDED_DETAILS
+                      value: "true"
+                    - name: DISPATCH_ERRORS
+                      value: "true"
+      - apiVersion: v1
+        kind: Service
+        metadata:
+          name: alertmanager-gotify-bridge
+          namespace: platform
+        spec:
+          selector:
+            app: alertmanager-gotify-bridge
+          ports:
+            - port: 8080
+              targetPort: 8080
+      {{- end }}
+      - apiVersion: helm.cattle.io/v1
+        kind: HelmChart
+        metadata:
+          name: pushprox-k3s-server
+          namespace: kube-system
+        spec:
+          chart: oci://ghcr.io/arch-anes/charts/rancher-pushprox
+          version: 0.1.12
+          targetNamespace: kube-system
+          serverSide: "true"
+          forceConflicts: true
+          values:
+            metricsPort: 10250
+            component: k3s-server
+            clients:
+              command: ["pushprox-client", "--log.level=warn"]
+              port: 10013
+              useLocalhost: true
+              resources:
+                limits:
+                  memory: 64Mi
+                requests:
+                  memory: {{ include "app.resources.memory" (list $ "16Mi") }}
+                  cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+              https:
+                enabled: true
+                useServiceAccountCredentials: true
+                insecureSkipVerify: true
+              rbac:
+                additionalRules:
+                  - nonResourceURLs: ["/metrics/cadvisor"]
+                    verbs: ["get"]
+                  - apiGroups: [""]
+                    resources: ["nodes/metrics"]
+                    verbs: ["get"]
+              tolerations:
+                - effect: "NoExecute"
+                  operator: "Exists"
+                - effect: "NoSchedule"
+                  operator: "Exists"
+            serviceMonitor:
+              endpoints:
+                # kubelet /metrics: k3s-server exposes apiserver, kubelet, scheduler, controller-manager
+                # and etcd metrics all on the same endpoint.
+                - port: metrics
+                  honorLabels: true
+                  relabelings:
+                    # Required for upstream recording rules that join on metrics_path.
+                    - sourceLabels: [__metrics_path__]
+                      targetLabel: metrics_path
+                    # Use the node name as instance so dashboards show human-readable hostnames.
+                    - sourceLabels:
+                        - __meta_kubernetes_pod_node_name
+                      targetLabel: instance
+                      action: replace
+                  metricRelabelings:
+                    # Drop all etcd_request_* metrics (apiserver client-side view of etcd latency).
+                    # No recording rules, no dashboard, and no alerting rules reference these; the
+                    # real etcd health metrics (etcd_server_*, etcd_disk_*, …) come from the
+                    # dedicated kube-etcd PushProx job instead.
+                    - action: drop
+                      sourceLabels: [__name__]
+                      regex: 'etcd_request.*'
+                    # Drop intermediate histogram buckets for apiserver request latencies that are
+                    # never queried. The kept buckets (0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.5, 2,
+                    # 3, 4, 5, 10, 15, 20, 25, 30, 40, 50, 60) still satisfy the SLO recording rules.
+                    - action: drop
+                      sourceLabels: [__name__, le]
+                      regex: (apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|40|45|50)(\.0)?
+                    # Drop intermediate histogram buckets for kubelet storage operation latencies.
+                    - action: drop
+                      sourceLabels: [__name__, le]
+                      regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0\.25|2\.5|15|25|120|600)(\.0)?
+                    # Drop apiserver capacity/diagnostic histograms that have no recording rule,
+                    # dashboard, or alert consumer. These are useful for investigating request-size
+                    # anomalies or watch-stream storms, but only in environments where those
+                    # problems actually occur (high-node-count clusters, etcd size limits, etc.).
+                    # Constraint: dropping them makes historical size/latency data unavailable for
+                    # ad-hoc queries. Re-enable by removing this rule if you need to investigate
+                    # e.g. who is sending large writes or which resource floods the watch stream.
+                    - action: drop
+                      sourceLabels: [__name__]
+                      regex: 'apiserver_(request_body_size_bytes|response_sizes|watch_cache_read_wait_seconds|watch_events_sizes|watch_list_duration_seconds)_bucket'
+                # kubelet /metrics/cadvisor: per-container resource usage metrics.
+                - port: metrics
+                  path: /metrics/cadvisor
+                  honorLabels: true
+                  relabelings:
+                    - sourceLabels: [__metrics_path__]
+                      targetLabel: metrics_path
+                    - sourceLabels:
+                        - __meta_kubernetes_pod_node_name
+                      targetLabel: instance
+                      action: replace
+                  metricRelabelings:
+                    # Drop low-value CPU metrics not used by any dashboard or alert.
+                    - sourceLabels: [__name__]
+                      action: drop
+                      regex: 'container_cpu_(load_average_10s|system_seconds_total|user_seconds_total)'
+                    # Drop filesystem metrics that are always zero or redundant with node-exporter.
+                    - sourceLabels: [__name__]
+                      action: drop
+                      regex: 'container_fs_(io_current|io_time_seconds_total|io_time_weighted_seconds_total|reads_merged_total|sector_reads_total|sector_writes_total|writes_merged_total)'
+                    # Drop memory metrics that are always zero in practice.
+                    - sourceLabels: [__name__]
+                      action: drop
+                      regex: 'container_memory_mapped_file'
+                    # Drop low-value process metrics not used by any dashboard or alert.
+                    - sourceLabels: [__name__]
+                      action: drop
+                      regex: 'container_(file_descriptors|tasks_state|threads_max)'
+                    # Drop the hierarchy scope for memory failures — only the container scope is useful.
+                    - sourceLabels: [__name__, scope]
+                      action: drop
+                      regex: 'container_memory_failures_total;hierarchy'
+                    # Drop network metrics for CNI virtual interfaces (not real node traffic).
+                    - sourceLabels: [__name__, interface]
+                      action: drop
+                      regex: 'container_network_.*;(cali|cilium|cni|lxc|nodelocaldns|tunl).*'
+                    # Drop container spec metrics — already covered by kube-state-metrics.
+                    - sourceLabels: [__name__]
+                      action: drop
+                      regex: 'container_spec.*'
+                    # Drop cgroup-level entries that have no associated pod (system slices, etc).
+                    # Uses '/.+;' instead of '.+;' to preserve the root cgroup (id="/") which
+                    # is used by dashboards for cluster-wide CPU/memory totals.
+                    - sourceLabels: [id, pod]
+                      action: drop
+                      regex: '/.+;'
+                # kubelet /metrics/probes: liveness/readiness/startup probe results per container.
+                - port: metrics
+                  path: /metrics/probes
+                  honorLabels: true
+                  relabelings:
+                    - sourceLabels: [__metrics_path__]
+                      targetLabel: metrics_path
+                    - sourceLabels:
+                        - __meta_kubernetes_pod_node_name
+                      targetLabel: instance
+                      action: replace
+            proxy:
+              command: ["pushprox-proxy", "--log.level=warn"]
+              resources:
+                limits:
+                  memory: 64Mi
+                requests:
+                  memory: {{ include "app.resources.memory" (list $ "16Mi") }}
+                  cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+      - apiVersion: helm.cattle.io/v1
+        kind: HelmChart
+        metadata:
+          name: pushprox-kube-etcd
+          namespace: kube-system
+        spec:
+          chart: oci://ghcr.io/arch-anes/charts/rancher-pushprox
+          version: 0.1.12
+          targetNamespace: kube-system
+          serverSide: "true"
+          forceConflicts: true
+          values:
+            metricsPort: 2381
+            component: kube-etcd
+            clients:
+              command: ["pushprox-client", "--log.level=warn"]
+              port: 10014
+              useLocalhost: true
+              nodeSelector:
+                node-role.kubernetes.io/etcd: "true"
+              resources:
+                limits:
+                  memory: 64Mi
+                requests:
+                  memory: {{ include "app.resources.memory" (list $ "16Mi") }}
+                  cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+              tolerations:
+                - effect: "NoExecute"
+                  operator: "Exists"
+                - effect: "NoSchedule"
+                  operator: "Exists"
+            serviceMonitor:
+              endpoints:
+                - port: metrics
+                  honorLabels: true
+                  relabelings:
+                    - targetLabel: source
+                      replacement: kubernetes
+                    - sourceLabels:
+                        - __meta_kubernetes_pod_node_name
+                      targetLabel: instance
+                      action: replace
+            proxy:
+              command: ["pushprox-proxy", "--log.level=warn"]
+              resources:
+                limits:
+                  memory: 64Mi
+                requests:
+                  memory: {{ include "app.resources.memory" (list $ "16Mi") }}
+                  cpu: {{ include "app.resources.cpu" (list $ "100m") }}
 {{- end }}
