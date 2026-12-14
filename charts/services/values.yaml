@@ -262,6 +262,9 @@ applications:
           s3ForcePathStyle: true
           region: <some_region>
           s3Url: https://<some_endpoint>
+  victoria_metrics:
+    # enabled: true
+    private: true
   wakapi: {}
   #   enabled: true
   #   private: false

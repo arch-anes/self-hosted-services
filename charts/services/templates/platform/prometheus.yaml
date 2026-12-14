@@ -96,6 +96,8 @@ spec:
                 send_resolved: false
     {{- end }}
     grafana:
+      # Grafana moves to the VictoriaMetrics release during the migration.
+      replicas: 0
       podLabels:
         networking.arch-anes.io/egress-service.ai: "true"
       plugins:
@@ -415,7 +417,8 @@ spec:
         plugins:
           preinstall_auto_update: "false"
       ingress:
-        enabled: true
+        # The VictoriaMetrics release serves the Grafana ingress.
+        enabled: false
         annotations:
           homer.service.name: Monitoring
           homer.item.name: Grafana
@@ -431,6 +434,9 @@ spec:
               - grafana.{{ .Values.fqdn }}
       persistence:
         enabled: true
+        # Keep the Grafana data when the Prometheus release is removed.
+        annotations:
+          helm.sh/resource-policy: keep
         storageClassName: local-path-persistent-namespaced
         accessModes:
           - ReadWriteOnce
@@ -450,6 +456,9 @@ spec:
       prometheusSpec:
         enableAdminAPI: true
         enableRemoteWriteReceiver: true
+        # Keep VictoriaMetrics in sync while Prometheus remains the active scraper.
+        remoteWrite:
+          - url: "{{ include "metrics.write_url" . }}"
         podMonitorSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false
         probeSelectorNilUsesHelmValues: false

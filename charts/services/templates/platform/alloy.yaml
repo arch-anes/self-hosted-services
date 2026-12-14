@@ -56,7 +56,7 @@ spec:
           {{- if (include "app.enabled" (list . "prometheus")) }}
           prometheus.remote_write "default" {
             endpoint {
-              url = "http://prometheus-operated:9090/api/v1/write"
+              url = "http://prometheus-kube-prometheus-prometheus:9090/api/v1/write"
             }
           }
 
