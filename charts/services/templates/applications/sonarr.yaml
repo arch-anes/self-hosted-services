@@ -95,14 +95,7 @@ spec:
             hosts:
               - sonarr.{{ .Values.fqdn }}
     persistence:
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
-        defaultMode: "0400"
+      {{- include "postgresql.tlsPersistence" (dict "user" "sonarr") | nindent 6 }}
       config:
         type: emptyDir
       multimedia:

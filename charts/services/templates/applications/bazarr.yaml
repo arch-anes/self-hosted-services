@@ -125,14 +125,7 @@ spec:
             hosts:
               - bazarr.{{ .Values.fqdn }}
     persistence:
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
-        defaultMode: "0400"
+      {{- include "postgresql.tlsPersistence" (dict "user" "bazarr") | nindent 6 }}
       seed:
         enabled: true
         type: "configmap"

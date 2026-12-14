@@ -103,14 +103,7 @@ spec:
             hosts:
               - chaptarr.{{ .Values.fqdn }}
     persistence:
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
-        defaultMode: "0400"
+      {{- include "postgresql.tlsPersistence" (dict "user" "chaptarr") | nindent 6 }}
       config:
         type: emptyDir
       multimedia:

@@ -40,13 +40,9 @@ spec:
       - name: PGADMIN_CONFIG_CONFIG_DATABASE_URI
         value: '"postgresql://pgadmin4:$(DATABASE_PASSWORD)@postgresql-primary:5432/pgadmin4"'
     extraVolumes:
-      - name: postgresql-certs
-        secret:
-          secretName: postgresql-cluster-cert
-          defaultMode: 0400
+      {{- include "postgresql.tlsVolume" (dict "user" "pgadmin4") | nindent 6 }}
     extraVolumeMounts:
-      - name: postgresql-certs
-        mountPath: /etc/postgres/tls
+      {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
     persistentVolume:
       enabled: false
     ingress:

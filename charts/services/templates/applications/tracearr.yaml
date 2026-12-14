@@ -79,14 +79,7 @@ spec:
       valkey:
         enabled: false
     persistence:
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
-        defaultMode: "0400"
+      {{- include "postgresql.tlsPersistence" (dict "user" "tracearr") | nindent 6 }}
     extraTpl:
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret

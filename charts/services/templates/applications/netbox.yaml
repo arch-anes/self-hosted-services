@@ -31,13 +31,9 @@ spec:
           memory: 2Gi
           ephemeral-storage: 2Gi
       extraVolumes:
-        - name: postgresql-certs
-          secret:
-            secretName: postgresql-cluster-cert
-            defaultMode: 0400
+        {{- include "postgresql.tlsVolume" (dict "user" "netbox") | nindent 8 }}
       extraVolumeMounts:
-        - name: postgresql-certs
-          mountPath: /etc/postgres/tls
+        {{- include "postgresql.tlsMount" (dict) | nindent 8 }}
     worker:
       resources:
         requests:
@@ -48,13 +44,9 @@ spec:
           memory: 2Gi
           ephemeral-storage: 2Gi
       extraVolumes:
-        - name: postgresql-certs
-          secret:
-            secretName: postgresql-cluster-cert
-            defaultMode: 0400
+        {{- include "postgresql.tlsVolume" (dict "user" "netbox") | nindent 8 }}
       extraVolumeMounts:
-        - name: postgresql-certs
-          mountPath: /etc/postgres/tls
+        {{- include "postgresql.tlsMount" (dict) | nindent 8 }}
     postgresql:
       enabled: false
     externalDatabase:
@@ -70,13 +62,9 @@ spec:
         sslcert: /etc/postgres/tls/tls.crt
         sslkey: /etc/postgres/tls/tls.key
     extraVolumes:
-      - name: postgresql-certs
-        secret:
-          secretName: postgresql-cluster-cert
-          defaultMode: 0400
+      {{- include "postgresql.tlsVolume" (dict "user" "netbox") | nindent 6 }}
     extraVolumeMounts:
-      - name: postgresql-certs
-        mountPath: /etc/postgres/tls
+      {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
     valkey:
       enabled: false
     tasksDatabase:

@@ -149,13 +149,9 @@ spec:
         - name: PGSSLKEY
           value: /etc/postgres/tls/tls.key
       extraVolumes:
-        - name: postgresql-certs
-          secret:
-            secretName: postgresql-cluster-cert
-            defaultMode: 0400
+        {{- include "postgresql.tlsVolume" (dict "user" "nextcloud") | nindent 8 }}
       extraVolumeMounts:
-        - name: postgresql-certs
-          mountPath: /etc/postgres/tls
+        {{- include "postgresql.tlsMount" (dict) | nindent 8 }}
       podSecurityContext:
         fsGroup: 82
         fsGroupChangePolicy: OnRootMismatch

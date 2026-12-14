@@ -43,14 +43,9 @@ spec:
       extraSecretNamesForEnvFrom:
         - woodpecker
       extraVolumeMounts:
-        - name: postgresql-certs
-          mountPath: /etc/postgres/tls
-          readOnly: true
+        {{- include "postgresql.tlsMount" (dict) | nindent 8 }}
       extraVolumes:
-        - name: postgresql-certs
-          secret:
-            secretName: postgresql-cluster-cert
-            defaultMode: 0400
+        {{- include "postgresql.tlsVolume" (dict "user" "woodpecker") | nindent 8 }}
       ingress:
         enabled: true
         annotations:

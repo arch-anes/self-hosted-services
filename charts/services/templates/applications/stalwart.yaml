@@ -31,8 +31,6 @@ spec:
   values:
     fullnameOverride: stalwart
     replicaCount: 1
-    podAnnotations:
-      secret.reloader.stakater.com/reload: "{{ .Values.fqdn }}-tls,postgresql-cluster-cert"
     certificate:
       secretName: "{{ .Values.fqdn }}-tls"
       certmanager:
@@ -396,16 +394,11 @@ spec:
     volumes:
       - name: logs
         emptyDir: {}
-      - name: postgresql-certs
-        secret:
-          secretName: postgresql-cluster-cert
-          defaultMode: 256 # 0400
+      {{- include "postgresql.tlsVolume" (dict "user" "stalwart") | nindent 6 }}
     volumeMounts:
       - name: logs
         mountPath: /var/log/stalwart
-      - name: postgresql-certs
-        mountPath: /etc/postgres/tls
-        readOnly: true
+      {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
     extraManifests:
       {{- if include "metrics.enabled" . }}
       - apiVersion: external-secrets.io/v1
