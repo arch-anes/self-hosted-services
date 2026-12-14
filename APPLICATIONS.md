@@ -9,7 +9,7 @@ This page is the operational reference. It lists the included applications and o
 | Area | Services |
 | --- | --- |
 | Core platform | Traefik, cert-manager, Descheduler, ddclient, External Secrets, Reflector, Reloader, Node Feature Discovery, Local Path Provisioner |
-| Identity and delivery | Authentik, CrowdSec, Argo CD |
+| Identity and delivery | Authentik, CrowdSec, Argo CD, Forgejo |
 | Media | Jellyfin, Jellyseerr, Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Tdarr, Tracearr, Chaptarr, Transmission, Unpackerr, JOAL, FlareSolverr, Gluetun |
 | Storage and home | Immich, Nextcloud, Filebrowser, MinIO, ArchiveBox, Home Assistant, n8n, Mosquitto |
 | Monitoring and notifications | Gotify, Miniflux, Speedtest Tracker, Epic Games Free Games, Wakapi |
@@ -69,6 +69,7 @@ highAvailability: false  # Set to false to use 1 replica instead of 3
   `keys_backup/<inventory-name>/headlamp-token` in the repository root on the
   Ansible controller. The inventory name is derived from the inventory file
   basename with a trailing `.yml` or `.yaml` removed.
+- **Forgejo:** Retrieve the generated `forgejo_admin` password from the `forgejo-admin` Secret in the application namespace (`kubectl get secret forgejo-admin -o jsonpath='{.data.password}' | base64 -d`), then sign in at `https://git.<your-domain>`. If Authentik is enabled, sign in with Authentik instead.
 - **Velero:** Create an S3-compatible backup bucket and access key, then configure the [Velero secrets](charts/services/templates/velero.yaml) with those credentials and an encryption key.
 - **Prometheus and Grafana:** Configure the [Prometheus secret](charts/services/templates/prometheus.yaml) with Grafana admin credentials.
 - **Loki and Tempo:** Configure their [Loki](charts/services/templates/loki.yaml) and [Tempo](charts/services/templates/tempo.yaml) secrets with MinIO credentials.

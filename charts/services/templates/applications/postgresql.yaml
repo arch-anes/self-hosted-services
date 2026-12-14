@@ -172,6 +172,13 @@ spec:
                 - chaptarr-log
                 - chaptarr-cache
             {{- end }}
+            {{- if (include "app.enabled" (list . "forgejo")) }}
+            - name: forgejo
+              password:
+                type: AlphaNumeric
+              databases:
+                - forgejo
+            {{- end }}
             {{- if (include "app.enabled" (list . "gotify")) }}
             - name: gotify
               password:
