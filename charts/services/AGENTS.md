@@ -139,11 +139,17 @@ Implement the shared-service choices in the root guide as follows:
     type: AlphaNumeric
   ```
 
-- Crunchy Data PostgreSQL clusters enforce `hostssl`. You MUST NOT weaken this
-  by adding `hostnossl`.
+- Applications MUST use the `postgresql.host` and `postgresql.secretName`
+  helpers instead of hardcoding the PostgreSQL service or per-application
+  Secret.
+- Applications MUST mount PostgreSQL TLS through the
+  `postgresql.tlsPersistence`, `postgresql.tlsVolume`, and
+  `postgresql.tlsMount` helpers. The helpers own the Secret references and
+  mount path.
+- PostgreSQL clusters enforce `hostssl`. You MUST NOT weaken this by adding
+  `hostnossl`.
 - You MUST configure clients with their native TLS environment variables, such
-  as `PGSSLMODE="verify-full"`, and mount `ca.crt` from the
-  `<cluster>-cluster-cert` Secret.
+  as `PGSSLMODE="verify-full"`.
 - You MUST use `external-secrets.io/v1`. You MUST NOT introduce the deprecated
   `v1beta1` API.
 
