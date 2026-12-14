@@ -78,7 +78,7 @@ spec:
                     expandObjectName: false
                 BAZARR_CONFIG_postgresql__password:
                   secretKeyRef:
-                    name: postgresql-pguser-bazarr
+                    name: {{ include "postgresql.secretName" (dict "user" "bazarr") }}
                     key: password
                     expandObjectName: false
                 PGSSLMODE: verify-full
@@ -264,7 +264,7 @@ spec:
             postgresql:
               database: bazarr
               enabled: true
-              host: postgresql-primary
+              host: {{ include "postgresql.host" $ }}
               port: 5432
               username: bazarr
             radarr:

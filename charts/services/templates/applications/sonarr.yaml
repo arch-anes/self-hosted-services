@@ -36,7 +36,7 @@ spec:
                 SONARR__APP__THEME: dark
                 SONARR__AUTH__METHOD: Forms
                 SONARR__AUTH__REQUIRED: Enabled
-                SONARR__POSTGRES__HOST: postgresql-primary
+                SONARR__POSTGRES__HOST: {{ include "postgresql.host" $ }}
                 SONARR__POSTGRES__PORT: "5432"
                 SONARR__POSTGRES__MAINDB: sonarr_main
                 SONARR__POSTGRES__LOGDB: sonarr_log
@@ -48,7 +48,7 @@ spec:
                     expandObjectName: false
                 SONARR__POSTGRES__PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-sonarr
+                    name: {{ include "postgresql.secretName" (dict "user" "sonarr") }}
                     key: password
                     expandObjectName: false
                 PGSSLMODE: verify-full

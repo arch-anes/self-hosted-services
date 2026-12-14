@@ -51,7 +51,7 @@ spec:
                     initialDelaySeconds: 600
                 {{- end }}
               env:
-                HOST: postgresql-primary
+                HOST: {{ include "postgresql.host" $ }}
                 USER: odoo
                 DATABASE: odoo
                 PGSSLROOTCERT: /etc/postgres/tls/ca.crt
@@ -59,7 +59,7 @@ spec:
                 PGSSLKEY: /etc/postgres/tls/tls.key
                 PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-odoo
+                    name: {{ include "postgresql.secretName" (dict "user" "odoo") }}
                     key: password
                     expandObjectName: false
     configmap:

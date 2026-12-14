@@ -1,3 +1,11 @@
+{{- define "postgresql.host" -}}
+postgresql-primary
+{{- end -}}
+
+{{- define "postgresql.secretName" -}}
+  {{- printf "postgresql-pguser-%s" .user -}}
+{{- end -}}
+
 {{- define "postgresql.tlsPersistence" -}}
 postgresql-certs:
   enabled: true

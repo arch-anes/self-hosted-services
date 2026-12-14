@@ -36,7 +36,7 @@ spec:
                 LIDARR__APP__THEME: dark
                 LIDARR__AUTH__METHOD: Forms
                 LIDARR__AUTH__REQUIRED: Enabled
-                LIDARR__POSTGRES__HOST: postgresql-primary
+                LIDARR__POSTGRES__HOST: {{ include "postgresql.host" $ }}
                 LIDARR__POSTGRES__PORT: "5432"
                 LIDARR__POSTGRES__MAINDB: lidarr_main
                 LIDARR__POSTGRES__LOGDB: lidarr_log
@@ -48,7 +48,7 @@ spec:
                     expandObjectName: false
                 LIDARR__POSTGRES__PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-lidarr
+                    name: {{ include "postgresql.secretName" (dict "user" "lidarr") }}
                     key: password
                     expandObjectName: false
                 PGSSLMODE: verify-full

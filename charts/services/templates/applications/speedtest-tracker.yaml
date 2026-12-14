@@ -42,13 +42,13 @@ spec:
                     key: app_key
                     expandObjectName: false
                 DB_CONNECTION: pgsql
-                DB_HOST: postgresql-primary
+                DB_HOST: {{ include "postgresql.host" $ }}
                 DB_PORT: "5432"
                 DB_DATABASE: speedtest-tracker
                 DB_USERNAME: speedtest-tracker
                 DB_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-speedtest-tracker
+                    name: {{ include "postgresql.secretName" (dict "user" "speedtest-tracker") }}
                     key: password
                     expandObjectName: false
                 PGSSLMODE: verify-full

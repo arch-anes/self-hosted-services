@@ -37,10 +37,10 @@ spec:
               env: &obico-env
                 DATABASE_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-obico
+                    name: {{ include "postgresql.secretName" (dict "user" "obico") }}
                     key: password
                     expandObjectName: false
-                DATABASE_URL: postgres://obico:$(DATABASE_PASSWORD)@postgresql-primary/obico
+                DATABASE_URL: postgres://obico:$(DATABASE_PASSWORD)@{{ include "postgresql.host" $ }}/obico
                 DJANGO_SECRET_KEY:
                   secretKeyRef:
                     name: obico

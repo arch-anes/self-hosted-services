@@ -36,7 +36,7 @@ spec:
                 RADARR__APP__THEME: dark
                 RADARR__AUTH__METHOD: Forms
                 RADARR__AUTH__REQUIRED: Enabled
-                RADARR__POSTGRES__HOST: postgresql-primary
+                RADARR__POSTGRES__HOST: {{ include "postgresql.host" $ }}
                 RADARR__POSTGRES__PORT: "5432"
                 RADARR__POSTGRES__MAINDB: radarr_main
                 RADARR__POSTGRES__LOGDB: radarr_log
@@ -48,7 +48,7 @@ spec:
                     expandObjectName: false
                 RADARR__POSTGRES__PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-radarr
+                    name: {{ include "postgresql.secretName" (dict "user" "radarr") }}
                     key: password
                     expandObjectName: false
                 PGSSLMODE: verify-full

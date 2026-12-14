@@ -49,17 +49,17 @@ spec:
     postgresql:
       enabled: false
     externalDatabase:
-      host: postgresql-primary
+      host: {{ include "postgresql.host" $ }}
       port: 5432
       database: sparkyfitness
       auth:
-        existingSecret: postgresql-pguser-sparkyfitness
+        existingSecret: {{ include "postgresql.secretName" (dict "user" "sparkyfitness") }}
         existingSecretKeys:
           username: user
           password: password
     server:
       appDatabase:
-        existingSecret: postgresql-pguser-sparkyfitness
+        existingSecret: {{ include "postgresql.secretName" (dict "user" "sparkyfitness") }}
         existingSecretKeys:
           username: user
           password: password

@@ -36,10 +36,10 @@ spec:
                     expandObjectName: false
                 DATABASE_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-tracearr
+                    name: {{ include "postgresql.secretName" (dict "user" "tracearr") }}
                     key: password
                     expandObjectName: false
-                DATABASE_URL: postgres://tracearr:$(DATABASE_PASSWORD)@postgresql-primary:5432/tracearr?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
+                DATABASE_URL: postgres://tracearr:$(DATABASE_PASSWORD)@{{ include "postgresql.host" $ }}:5432/tracearr?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
                 REDIS_HOST_PASSWORD:
                   secretKeyRef:
                     name: redis

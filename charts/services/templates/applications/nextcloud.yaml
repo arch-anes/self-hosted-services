@@ -160,11 +160,11 @@ spec:
     externalDatabase:
       enabled: true
       type: postgresql
-      host: postgresql-primary
+      host: {{ include "postgresql.host" $ }}
       database: nextcloud
       existingSecret:
         enabled: true
-        secretName: postgresql-pguser-nextcloud
+        secretName: {{ include "postgresql.secretName" (dict "user" "nextcloud") }}
         usernameKey: user
         passwordKey: password
     cronjob:

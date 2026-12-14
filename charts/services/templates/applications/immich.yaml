@@ -75,15 +75,15 @@ spec:
             main:
               env:
                 DB_VECTOR_EXTENSION: vectorchord
-                DB_HOSTNAME: postgresql-primary
+                DB_HOSTNAME: {{ include "postgresql.host" $ }}
                 DB_USERNAME: immich
                 DB_DATABASE_NAME: immich
                 DB_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-immich
+                    name: {{ include "postgresql.secretName" (dict "user" "immich") }}
                     key: password
                     expandObjectName: false
-                DB_URL: postgresql://immich:$(DB_PASSWORD)@postgresql-primary:5432/immich?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
+                DB_URL: postgresql://immich:$(DB_PASSWORD)@{{ include "postgresql.host" $ }}:5432/immich?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
                 REDIS_HOSTNAME: redis-master
                 REDIS_PASSWORD:
                   secretKeyRef:
@@ -104,15 +104,15 @@ spec:
             microservices:
               env:
                 DB_VECTOR_EXTENSION: vectorchord
-                DB_HOSTNAME: postgresql-primary
+                DB_HOSTNAME: {{ include "postgresql.host" $ }}
                 DB_USERNAME: immich
                 DB_DATABASE_NAME: immich
                 DB_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-immich
+                    name: {{ include "postgresql.secretName" (dict "user" "immich") }}
                     key: password
                     expandObjectName: false
-                DB_URL: postgresql://immich:$(DB_PASSWORD)@postgresql-primary:5432/immich?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
+                DB_URL: postgresql://immich:$(DB_PASSWORD)@{{ include "postgresql.host" $ }}:5432/immich?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
                 REDIS_HOSTNAME: redis-master
                 REDIS_PASSWORD:
                   secretKeyRef:
@@ -345,10 +345,10 @@ spec:
                         - name: PGPASSWORD
                           valueFrom:
                             secretKeyRef:
-                              name: postgresql-pguser-immich
+                              name: {{ include "postgresql.secretName" (dict "user" "immich") }}
                               key: password
                         - name: PGHOST
-                          value: postgresql-primary
+                          value: {{ include "postgresql.host" $ }}
                         - name: PGPORT
                           value: "5432"
                         - name: PGDATABASE

@@ -39,7 +39,7 @@ spec:
                 PROWLARR__APP__THEME: dark
                 PROWLARR__AUTH__METHOD: Forms
                 PROWLARR__AUTH__REQUIRED: Enabled
-                PROWLARR__POSTGRES__HOST: postgresql-primary
+                PROWLARR__POSTGRES__HOST: {{ include "postgresql.host" $ }}
                 PROWLARR__POSTGRES__PORT: "5432"
                 PROWLARR__POSTGRES__MAINDB: prowlarr_main
                 PROWLARR__POSTGRES__LOGDB: prowlarr_log
@@ -51,7 +51,7 @@ spec:
                     expandObjectName: false
                 PROWLARR__POSTGRES__PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-prowlarr
+                    name: {{ include "postgresql.secretName" (dict "user" "prowlarr") }}
                     key: password
                     expandObjectName: false
                 PGSSLMODE: verify-full

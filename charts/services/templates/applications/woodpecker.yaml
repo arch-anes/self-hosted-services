@@ -37,9 +37,9 @@ spec:
         DB_PASSWORD:
           valueFrom:
             secretKeyRef:
-              name: postgresql-pguser-woodpecker
+              name: {{ include "postgresql.secretName" (dict "user" "woodpecker") }}
               key: password
-        WOODPECKER_DATABASE_DATASOURCE: "postgres://woodpecker:$(DB_PASSWORD)@postgresql-primary/woodpecker?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key"
+        WOODPECKER_DATABASE_DATASOURCE: "postgres://woodpecker:$(DB_PASSWORD)@{{ include "postgresql.host" $ }}/woodpecker?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key"
       extraSecretNamesForEnvFrom:
         - woodpecker
       extraVolumeMounts:

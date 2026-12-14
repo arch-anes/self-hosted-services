@@ -129,7 +129,7 @@ spec:
               env:
                 HA_DB_URL:
                   secretKeyRef:
-                    name: postgresql-pguser-home-assistant
+                    name: {{ include "postgresql.secretName" (dict "user" "home-assistant") }}
                     key: uri
                     expandObjectName: false
           containers:
@@ -137,10 +137,10 @@ spec:
               env:
                 DATABASE_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-home-assistant
+                    name: {{ include "postgresql.secretName" (dict "user" "home-assistant") }}
                     key: password
                     expandObjectName: false
-                DATABASE_URL: postgresql://home-assistant:$(DATABASE_PASSWORD)@postgresql-primary/home-assistant
+                DATABASE_URL: postgresql://home-assistant:$(DATABASE_PASSWORD)@{{ include "postgresql.host" $ }}/home-assistant
                 PGSSLMODE: verify-full
                 PGSSLROOTCERT: /etc/postgres/tls/ca.crt
                 PGSSLCERT: /etc/postgres/tls/tls.crt

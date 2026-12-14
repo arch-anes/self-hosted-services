@@ -37,7 +37,7 @@ spec:
         enabled: false
     config:
       "@type": PostgreSql
-      host: postgresql-primary
+      host: {{ include "postgresql.host" $ }}
       database: stalwart
       authUsername: stalwart
       authSecret:
@@ -276,7 +276,7 @@ spec:
       - name: POSTGRESQL_PASSWORD
         valueFrom:
           secretKeyRef:
-            name: postgresql-pguser-stalwart
+            name: {{ include "postgresql.secretName" (dict "user" "stalwart") }}
             key: password
       - name: STALWART_RECOVERY_ADMIN
         valueFrom:

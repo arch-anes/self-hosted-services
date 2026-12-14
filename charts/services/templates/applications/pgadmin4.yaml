@@ -35,10 +35,10 @@ spec:
       - name: DATABASE_PASSWORD
         valueFrom:
           secretKeyRef:
-            name: postgresql-pguser-pgadmin4
+            name: {{ include "postgresql.secretName" (dict "user" "pgadmin4") }}
             key: password
       - name: PGADMIN_CONFIG_CONFIG_DATABASE_URI
-        value: '"postgresql://pgadmin4:$(DATABASE_PASSWORD)@postgresql-primary:5432/pgadmin4"'
+        value: '"postgresql://pgadmin4:$(DATABASE_PASSWORD)@{{ include "postgresql.host" $ }}:5432/pgadmin4"'
     extraVolumes:
       {{- include "postgresql.tlsVolume" (dict "user" "pgadmin4") | nindent 6 }}
     extraVolumeMounts:

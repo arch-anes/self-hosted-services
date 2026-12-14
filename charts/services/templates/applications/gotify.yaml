@@ -26,10 +26,10 @@ spec:
                 GOTIFY_DATABASE_DIALECT: postgres
                 DATABASE_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-gotify
+                    name: {{ include "postgresql.secretName" (dict "user" "gotify") }}
                     key: password
                     expandObjectName: false
-                GOTIFY_DATABASE_CONNECTION: host=postgresql-primary port=5432 user=gotify dbname=gotify password=$(DATABASE_PASSWORD)
+                GOTIFY_DATABASE_CONNECTION: host={{ include "postgresql.host" $ }} port=5432 user=gotify dbname=gotify password=$(DATABASE_PASSWORD)
                 GOTIFY_DEFAULTUSER_PASS: null
                 PGSSLMODE: verify-full
                 PGSSLROOTCERT: /etc/postgres/tls/ca.crt

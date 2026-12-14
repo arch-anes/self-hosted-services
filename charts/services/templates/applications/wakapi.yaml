@@ -55,13 +55,13 @@ spec:
                 WAKAPI_OIDC_PROVIDERS_0_ENDPOINT: "https://auth.{{ .Values.fqdn }}/application/o/wakapi/"
                 {{- end }}
                 WAKAPI_DB_TYPE: postgres
-                WAKAPI_DB_HOST: postgresql-primary
+                WAKAPI_DB_HOST: {{ include "postgresql.host" $ }}
                 WAKAPI_DB_PORT: "5432"
                 WAKAPI_DB_USER: wakapi
                 WAKAPI_DB_NAME: wakapi
                 WAKAPI_DB_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-wakapi
+                    name: {{ include "postgresql.secretName" (dict "user" "wakapi") }}
                     key: password
                     expandObjectName: false
                 WAKAPI_DB_SSL: true

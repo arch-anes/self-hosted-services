@@ -40,10 +40,10 @@ spec:
                     expandObjectName: false
                 DATABASE_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-vaultwarden
+                    name: {{ include "postgresql.secretName" (dict "user" "vaultwarden") }}
                     key: password
                     expandObjectName: false
-                DATABASE_URL: "postgresql://vaultwarden:$(DATABASE_PASSWORD)@postgresql-primary:5432/vaultwarden?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key"
+                DATABASE_URL: "postgresql://vaultwarden:$(DATABASE_PASSWORD)@{{ include "postgresql.host" $ }}:5432/vaultwarden?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key"
                 SIGNUPS_DOMAINS_WHITELIST: "{{ .Values.fqdn }}"
                 INVITATIONS_ALLOWED: "false"
                 SHOW_PASSWORD_HINT: "false"
