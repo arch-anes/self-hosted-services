@@ -61,7 +61,7 @@
 
     - name: Record PostgreSQL clusters
       ansible.builtin.set_fact:
-        verify_cluster_postgresql_clusters: "{{ (verify_cluster_postgresql.stdout | from_json).items }}"
+        verify_cluster_postgresql_clusters: "{{ (verify_cluster_postgresql.stdout | from_json)['items'] }}"
       when: verify_cluster_postgresql_crd.rc == 0
 
     - name: Wait for PostgreSQL pods to be created
@@ -158,7 +158,7 @@
       changed_when: false
       loop: >-
         {{
-          (verify_cluster_workloads.stdout | from_json).items
+          (verify_cluster_workloads.stdout | from_json)['items']
           | selectattr('kind', 'equalto', 'Deployment')
           | list
         }}
@@ -173,7 +173,7 @@
       changed_when: false
       loop: >-
         {{
-          (verify_cluster_workloads.stdout | from_json).items
+          (verify_cluster_workloads.stdout | from_json)['items']
           | selectattr('kind', 'equalto', 'StatefulSet')
           | list
         }}
@@ -188,7 +188,7 @@
       changed_when: false
       loop: >-
         {{
-          (verify_cluster_workloads.stdout | from_json).items
+          (verify_cluster_workloads.stdout | from_json)['items']
           | selectattr('kind', 'equalto', 'DaemonSet')
           | list
         }}
