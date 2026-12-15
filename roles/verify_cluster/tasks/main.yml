@@ -1,0 +1,168 @@
+# code: language=ansible
+---
+
+- name: Verify cluster
+  become: true
+  block:
+    - name: Wait for all nodes to be ready
+      ansible.builtin.command:
+        cmd: kubectl wait --for=condition=Ready nodes --all --timeout=10m
+      changed_when: false
+
+    - name: Wait for all active pods to be ready
+      ansible.builtin.command:
+        cmd: >-
+          kubectl wait --for=condition=Ready pods
+          --all --all-namespaces
+          --field-selector=status.phase!=Succeeded,status.phase!=Failed
+          --timeout=10m
+      changed_when: false
+
+    - name: Check whether PostgreSQL clusters are supported
+      ansible.builtin.command:
+        cmd: >-
+          kubectl get customresourcedefinitions
+          postgresclusters.postgres-operator.crunchydata.com
+      register: verify_cluster_postgresql_crd
+      changed_when: false
+      failed_when: false
+
+    - name: Initialize PostgreSQL cluster list
+      ansible.builtin.set_fact:
+        verify_cluster_postgresql_clusters: []
+
+    - name: List PostgreSQL clusters
+      ansible.builtin.command:
+        cmd: kubectl get postgresclusters --all-namespaces --output json
+      register: verify_cluster_postgresql
+      changed_when: false
+      when: verify_cluster_postgresql_crd.rc == 0
+
+    - name: Record PostgreSQL clusters
+      ansible.builtin.set_fact:
+        verify_cluster_postgresql_clusters: "{{ (verify_cluster_postgresql.stdout | from_json).items }}"
+      when: verify_cluster_postgresql_crd.rc == 0
+
+    - name: Wait for PostgreSQL pods to be created
+      ansible.builtin.command:
+        cmd: >-
+          kubectl get pods
+          --namespace {{ item.metadata.namespace }}
+          --selector postgres-operator.crunchydata.com/cluster={{ item.metadata.name }}
+          --output name
+      register: verify_cluster_postgresql_pods
+      until: verify_cluster_postgresql_pods.stdout_lines | length > 0
+      retries: 120
+      delay: 5
+      changed_when: false
+      loop: "{{ verify_cluster_postgresql_clusters }}"
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+      when: verify_cluster_postgresql_clusters | length > 0
+
+    - name: Wait for PostgreSQL pods to be ready
+      ansible.builtin.command:
+        cmd: >-
+          kubectl wait --for=condition=Ready pods
+          --namespace {{ item.metadata.namespace }}
+          --selector postgres-operator.crunchydata.com/cluster={{ item.metadata.name }}
+          --timeout=10m
+      changed_when: false
+      loop: "{{ verify_cluster_postgresql_clusters }}"
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+      when: verify_cluster_postgresql_clusters | length > 0
+
+    - name: Find PostgreSQL primary pods
+      ansible.builtin.command:
+        cmd: >-
+          kubectl get pods
+          --namespace {{ item.metadata.namespace }}
+          --selector postgres-operator.crunchydata.com/cluster={{ item.metadata.name }},postgres-operator.crunchydata.com/role=master
+          --output jsonpath={.items[0].metadata.name}
+      register: verify_cluster_postgresql_primaries
+      until: verify_cluster_postgresql_primaries.stdout | length > 0
+      retries: 60
+      delay: 5
+      changed_when: false
+      loop: "{{ verify_cluster_postgresql_clusters }}"
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+      when: verify_cluster_postgresql_clusters | length > 0
+
+    - name: Check PostgreSQL primary pods accept connections
+      ansible.builtin.command:
+        cmd: >-
+          kubectl exec
+          --namespace {{ item.item.metadata.namespace }}
+          --container database
+          {{ item.stdout }}
+          -- pg_isready
+          --host {{ item.item.metadata.name }}-primary
+          --port 5432
+          --username postgres
+      changed_when: false
+      loop: "{{ verify_cluster_postgresql_primaries.results }}"
+      loop_control:
+        label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+      when: verify_cluster_postgresql_clusters | length > 0
+
+    - name: Wait for all active pods to be ready after PostgreSQL starts
+      ansible.builtin.command:
+        cmd: >-
+          kubectl wait --for=condition=Ready pods
+          --all --all-namespaces
+          --field-selector=status.phase!=Succeeded,status.phase!=Failed
+          --timeout=10m
+      changed_when: false
+
+    - name: List cluster workloads
+      ansible.builtin.command:
+        cmd: kubectl get deployments,statefulsets,daemonsets --all-namespaces --output json
+      register: verify_cluster_workloads
+      changed_when: false
+
+    - name: Wait for Deployments to roll out
+      ansible.builtin.command:
+        cmd: >-
+          kubectl rollout status deployment/{{ item.metadata.name }}
+          --namespace {{ item.metadata.namespace }} --timeout=10m
+      changed_when: false
+      loop: >-
+        {{
+          (verify_cluster_workloads.stdout | from_json).items
+          | selectattr('kind', 'equalto', 'Deployment')
+          | list
+        }}
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+    - name: Wait for StatefulSets to roll out
+      ansible.builtin.command:
+        cmd: >-
+          kubectl rollout status statefulset/{{ item.metadata.name }}
+          --namespace {{ item.metadata.namespace }} --timeout=10m
+      changed_when: false
+      loop: >-
+        {{
+          (verify_cluster_workloads.stdout | from_json).items
+          | selectattr('kind', 'equalto', 'StatefulSet')
+          | list
+        }}
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+    - name: Wait for DaemonSets to roll out
+      ansible.builtin.command:
+        cmd: >-
+          kubectl rollout status daemonset/{{ item.metadata.name }}
+          --namespace {{ item.metadata.namespace }} --timeout=10m
+      changed_when: false
+      loop: >-
+        {{
+          (verify_cluster_workloads.stdout | from_json).items
+          | selectattr('kind', 'equalto', 'DaemonSet')
+          | list
+        }}
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"

@@ -1,0 +1,3 @@
+---
+- name: Verify cluster
+  import_playbook: ../../verify_cluster.yml

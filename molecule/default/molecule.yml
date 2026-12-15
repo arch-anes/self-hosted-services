@@ -92,6 +92,9 @@ provisioner:
             enableAllApplicationsByDefault: false
             highAvailability: false
             primaryTenant: true
+            applications:
+              postgresql:
+                enabled: true
       k3s_cluster:
         hosts:
           replica1:
