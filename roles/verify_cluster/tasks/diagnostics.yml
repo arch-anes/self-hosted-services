@@ -1,6 +1,33 @@
 # code: language=ansible
 ---
 
+- name: Collect kernel and AppArmor diagnostics
+  ansible.builtin.shell:
+    cmd: |
+      set -uo pipefail
+      echo '--- uname ---'
+      uname -a
+      echo '--- kernel packages ---'
+      dpkg-query -W 'linux-image-*' 'linux-virtual' 'apparmor' 2>&1 || true
+      echo '--- sysctls ---'
+      sysctl kernel.apparmor_restrict_unprivileged_unconfined kernel.apparmor_restrict_unprivileged_userns kernel.unprivileged_userns_clone 2>&1 || true
+      echo '--- k3s ---'
+      k3s --version 2>&1 || true
+      /var/lib/rancher/k3s/data/current/bin/containerd --version 2>&1 || true
+      /var/lib/rancher/k3s/data/current/bin/runc --version 2>&1 || true
+      echo '--- apparmor ---'
+      aa-status --enabled 2>&1 || true
+      cat /sys/module/apparmor/parameters/enabled 2>&1 || true
+      echo '--- apparmor denials ---'
+      dmesg 2>&1 | grep -i apparmor | tail -n 50 || true
+  register: verify_cluster_diagnostic_host
+  changed_when: false
+  failed_when: false
+
+- name: Print kernel and AppArmor diagnostics
+  ansible.builtin.debug:
+    var: verify_cluster_diagnostic_host.stdout_lines
+
 - name: Collect pod statuses
   ansible.builtin.command:
     cmd: kubectl get pods --all-namespaces --output wide
@@ -84,6 +111,35 @@
       stdout: "{{ item.stdout_lines | default([]) }}"
       stderr: "{{ item.stderr_lines | default([]) }}"
   loop: "{{ verify_cluster_diagnostic_postgresql_pods.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+  when: verify_cluster_postgresql_clusters | length > 0
+
+- name: Collect PostgreSQL primary AppArmor labels
+  ansible.builtin.command:
+    cmd: >-
+      kubectl exec
+      --namespace {{ item.item.metadata.namespace }}
+      --container database
+      {{ item.stdout }}
+      -- sh -c "printf 'pid1='; cat /proc/1/attr/current; printf 'self='; cat /proc/self/attr/current"
+  register: verify_cluster_diagnostic_postgresql_apparmor
+  changed_when: false
+  failed_when: false
+  loop: >-
+    {{
+      (verify_cluster_postgresql_primaries | default({})).results | default([])
+    }}
+  loop_control:
+    label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+  when: verify_cluster_postgresql_clusters | length > 0
+
+- name: Print PostgreSQL primary AppArmor labels
+  ansible.builtin.debug:
+    msg:
+      stdout: "{{ item.stdout_lines | default([]) }}"
+      stderr: "{{ item.stderr_lines | default([]) }}"
+  loop: "{{ verify_cluster_diagnostic_postgresql_apparmor.results | default([]) }}"
   loop_control:
     label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
   when: verify_cluster_postgresql_clusters | length > 0
