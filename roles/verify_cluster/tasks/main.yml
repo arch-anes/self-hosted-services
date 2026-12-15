@@ -175,6 +175,26 @@
         {{
           (verify_cluster_workloads.stdout | from_json)['items']
           | selectattr('kind', 'equalto', 'StatefulSet')
+          | rejectattr('spec.updateStrategy.type', 'equalto', 'OnDelete')
+          | list
+        }}
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+    - name: Verify OnDelete StatefulSets have all replicas ready
+      ansible.builtin.assert:
+        that:
+          - (item.status.readyReplicas | default(0)) | int == (item.spec.replicas | int)
+        quiet: true
+        fail_msg: >-
+          StatefulSet {{ item.metadata.namespace }}/{{ item.metadata.name }}
+          has {{ item.status.readyReplicas | default(0) }} ready replicas,
+          expected {{ item.spec.replicas }}.
+      loop: >-
+        {{
+          (verify_cluster_workloads.stdout | from_json)['items']
+          | selectattr('kind', 'equalto', 'StatefulSet')
+          | selectattr('spec.updateStrategy.type', 'equalto', 'OnDelete')
           | list
         }}
       loop_control:
