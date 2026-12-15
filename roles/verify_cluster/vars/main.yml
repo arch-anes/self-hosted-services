@@ -1,0 +1,4 @@
+# code: language=ansible
+---
+verify_cluster_kubectl_transient_error_regex: >-
+  ServiceUnavailable|currently unable to handle the request|connection refused|Unable to connect to the server|i/o timeout

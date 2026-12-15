@@ -4,9 +4,24 @@
 - name: Verify cluster
   become: true
   block:
+    - name: Wait for the Kubernetes API to be reachable
+      ansible.builtin.command:
+        cmd: kubectl get --raw=/readyz
+      register: verify_cluster_api
+      until: verify_cluster_api.rc == 0
+      retries: 60
+      delay: 5
+      changed_when: false
+
     - name: Wait for all nodes to be ready
       ansible.builtin.command:
         cmd: kubectl wait --for=condition=Ready nodes --all --timeout=10m
+      register: verify_cluster_nodes
+      until: >-
+        verify_cluster_nodes.rc == 0
+        or verify_cluster_nodes.stderr is not search(verify_cluster_kubectl_transient_error_regex)
+      retries: 60
+      delay: 5
       changed_when: false
 
     - name: Wait for all active pods to be ready
@@ -16,6 +31,12 @@
           --all --all-namespaces
           --field-selector=status.phase!=Succeeded,status.phase!=Failed
           --timeout=10m
+      register: verify_cluster_pods
+      until: >-
+        verify_cluster_pods.rc == 0
+        or verify_cluster_pods.stderr is not search(verify_cluster_kubectl_transient_error_regex)
+      retries: 60
+      delay: 5
       changed_when: false
 
     - name: Check whether PostgreSQL clusters are supported
@@ -114,6 +135,13 @@
           --all --all-namespaces
           --field-selector=status.phase!=Succeeded,status.phase!=Failed
           --timeout=10m
+      register: verify_cluster_pods_after_postgresql
+      until: >-
+        verify_cluster_pods_after_postgresql.rc == 0
+        or verify_cluster_pods_after_postgresql.stderr
+           is not search(verify_cluster_kubectl_transient_error_regex)
+      retries: 60
+      delay: 5
       changed_when: false
 
     - name: List cluster workloads
