@@ -100,7 +100,7 @@ provisioner:
           tenants_count: 1
           chartValuesOverrides:
             enableAllApplicationsByDefault: false
-            highAvailability: false
+            highAvailability: true
             primaryTenant: true
             applications:
               postgresql:

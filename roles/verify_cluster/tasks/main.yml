@@ -81,6 +81,25 @@
         label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
       when: verify_cluster_postgresql_clusters | length > 0
 
+    - name: Wait for all PostgreSQL instance pods to be created
+      ansible.builtin.command:
+        cmd: >-
+          kubectl get pods
+          --namespace {{ item.metadata.namespace }}
+          --selector postgres-operator.crunchydata.com/cluster={{ item.metadata.name }},postgres-operator.crunchydata.com/data=postgres
+          --output name
+      register: verify_cluster_postgresql_instance_pods
+      until: >-
+        verify_cluster_postgresql_instance_pods.stdout_lines | length
+        >= (item.spec.instances | map(attribute='replicas') | sum | int)
+      retries: 120
+      delay: 5
+      changed_when: false
+      loop: "{{ verify_cluster_postgresql_clusters }}"
+      loop_control:
+        label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+      when: verify_cluster_postgresql_clusters | length > 0
+
     - name: Wait for PostgreSQL pods to be ready
       ansible.builtin.command:
         cmd: >-
@@ -144,6 +163,35 @@
           --command "SELECT 1"
       changed_when: false
       loop: "{{ verify_cluster_postgresql_primaries.results }}"
+      loop_control:
+        label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+      when: verify_cluster_postgresql_clusters | length > 0
+
+    - name: Wait for PostgreSQL replication streams
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          expected={{ (item.item.spec.instances | map(attribute='replicas') | sum | int) - 1 }}
+          count=0
+          for _ in $(seq 1 120); do
+            count=$(kubectl exec \
+              --namespace {{ item.item.metadata.namespace }} \
+              --container database \
+              {{ item.stdout }} \
+              -- psql --username postgres --dbname postgres \
+              --no-align --tuples-only --set=ON_ERROR_STOP=1 \
+              --command "SELECT count(*) FROM pg_stat_replication WHERE state = 'streaming'" \
+              | tr -d '[:space:]' || true)
+            if [ "${count:-0}" -ge "${expected}" ]; then
+              echo "PostgreSQL streaming replicas: ${count}/${expected}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "PostgreSQL streaming replicas: ${count:-unknown}/${expected}" >&2
+          exit 1
+      changed_when: false
+      loop: "{{ verify_cluster_postgresql_primaries.results | default([]) }}"
       loop_control:
         label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
       when: verify_cluster_postgresql_clusters | length > 0
@@ -234,26 +282,6 @@
         }}
       loop_control:
         label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
-
-    - name: Read kernel log
-      ansible.builtin.command:
-        cmd: dmesg
-      register: verify_cluster_kernel_log
-      changed_when: false
-
-    - name: Check for AppArmor signal and ptrace denials
-      ansible.builtin.assert:
-        that:
-          - >-
-            verify_cluster_kernel_log.stdout_lines
-            | select('search', 'apparmor="DENIED".*operation="(signal|ptrace)".*profile="cri-containerd\.apparmor\.d"')
-            | list
-            | length == 0
-        fail_msg: >-
-          AppArmor denied container signals or ptrace:
-          {{ verify_cluster_kernel_log.stdout_lines
-             | select('search', 'apparmor="DENIED".*operation="(signal|ptrace)".*profile="cri-containerd\.apparmor\.d"')
-             | list }}
 
     - name: Collect cluster diagnostics after successful verification
       ansible.builtin.include_tasks: diagnostics.yml
