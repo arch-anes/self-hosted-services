@@ -114,9 +114,12 @@ provisioner:
               - runner=true
           replica2:
             k3s_control_node: true
+            labels:
+              - public=true
           replica3:
             labels:
               - nas=true
+              - public=true
   playbooks:
     converge: converge.yml
 scenario:

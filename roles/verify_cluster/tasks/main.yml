@@ -4,6 +4,10 @@
 - name: Verify cluster
   become: true
   block:
+    - name: Initialize PostgreSQL cluster list
+      ansible.builtin.set_fact:
+        verify_cluster_postgresql_clusters: []
+
     - name: Wait for the Kubernetes API to be reachable
       ansible.builtin.command:
         cmd: kubectl get --raw=/readyz
@@ -47,10 +51,6 @@
       register: verify_cluster_postgresql_crd
       changed_when: false
       failed_when: false
-
-    - name: Initialize PostgreSQL cluster list
-      ansible.builtin.set_fact:
-        verify_cluster_postgresql_clusters: []
 
     - name: List PostgreSQL clusters
       ansible.builtin.command:
