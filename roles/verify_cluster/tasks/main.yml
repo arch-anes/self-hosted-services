@@ -234,31 +234,12 @@
         }}
       loop_control:
         label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+    - name: Collect cluster diagnostics after successful verification
+      ansible.builtin.include_tasks: diagnostics.yml
   rescue:
-    - name: Show pods after verification failure
-      ansible.builtin.command:
-        cmd: kubectl get pods --all-namespaces --output wide
-      register: verify_cluster_failed_pods
-      changed_when: false
-      failed_when: false
-
-    - name: Print pods after verification failure
-      ansible.builtin.debug:
-        var: verify_cluster_failed_pods.stdout_lines
-
-    - name: Show warning events after verification failure
-      ansible.builtin.command:
-        cmd: >-
-          kubectl get events --all-namespaces
-          --field-selector=type=Warning
-          --sort-by=.lastTimestamp
-      register: verify_cluster_failed_events
-      changed_when: false
-      failed_when: false
-
-    - name: Print warning events after verification failure
-      ansible.builtin.debug:
-        var: verify_cluster_failed_events.stdout_lines
+    - name: Collect cluster diagnostics after verification failure
+      ansible.builtin.include_tasks: diagnostics.yml
 
     - name: Fail verification
       ansible.builtin.fail:
