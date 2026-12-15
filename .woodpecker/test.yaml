@@ -16,9 +16,6 @@ when:
       - teardown_cluster.yml
       - verify_cluster.yml
 
-depends_on:
-  - lint
-
 steps:
   - name: Restore Vagrant box cache
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
