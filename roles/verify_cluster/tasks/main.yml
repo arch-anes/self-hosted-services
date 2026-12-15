@@ -128,6 +128,26 @@
         label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
       when: verify_cluster_postgresql_clusters | length > 0
 
+    - name: Query PostgreSQL primary pods
+      ansible.builtin.command:
+        cmd: >-
+          kubectl exec
+          --namespace {{ item.item.metadata.namespace }}
+          --container database
+          {{ item.stdout }}
+          -- psql
+          --username postgres
+          --dbname postgres
+          --no-align
+          --tuples-only
+          --set=ON_ERROR_STOP=1
+          --command "SELECT 1"
+      changed_when: false
+      loop: "{{ verify_cluster_postgresql_primaries.results }}"
+      loop_control:
+        label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+      when: verify_cluster_postgresql_clusters | length > 0
+
     - name: Wait for all active pods to be ready after PostgreSQL starts
       ansible.builtin.command:
         cmd: >-
