@@ -235,6 +235,26 @@
       loop_control:
         label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
 
+    - name: Read kernel log
+      ansible.builtin.command:
+        cmd: dmesg
+      register: verify_cluster_kernel_log
+      changed_when: false
+
+    - name: Check for AppArmor signal and ptrace denials
+      ansible.builtin.assert:
+        that:
+          - >-
+            verify_cluster_kernel_log.stdout_lines
+            | select('search', 'apparmor="DENIED".*operation="(signal|ptrace)".*profile="cri-containerd\.apparmor\.d"')
+            | list
+            | length == 0
+        fail_msg: >-
+          AppArmor denied container signals or ptrace:
+          {{ verify_cluster_kernel_log.stdout_lines
+             | select('search', 'apparmor="DENIED".*operation="(signal|ptrace)".*profile="cri-containerd\.apparmor\.d"')
+             | list }}
+
     - name: Collect cluster diagnostics after successful verification
       ansible.builtin.include_tasks: diagnostics.yml
   rescue:

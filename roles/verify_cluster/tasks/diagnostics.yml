@@ -141,5 +141,5 @@
       stderr: "{{ item.stderr_lines | default([]) }}"
   loop: "{{ verify_cluster_diagnostic_postgresql_apparmor.results | default([]) }}"
   loop_control:
-    label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+    label: "{{ item.item.item.metadata.namespace }}/{{ item.item.item.metadata.name }}"
   when: verify_cluster_postgresql_clusters | length > 0
