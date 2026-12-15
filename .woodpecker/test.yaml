@@ -5,6 +5,7 @@ when:
       - main
       - fix/molecule-verify-cluster
     path:
+      - ".woodpecker/**"
       - "charts/**"
       - "group_vars/**"
       - "molecule/**"
