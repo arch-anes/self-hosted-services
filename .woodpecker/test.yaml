@@ -3,6 +3,7 @@ when:
   - event: push
     branch:
       - main
+      - fix/molecule-verify-cluster
     path:
       - "charts/**"
       - "group_vars/**"
@@ -12,6 +13,7 @@ when:
       - setup_cluster.yml
       - setup_router.yml
       - teardown_cluster.yml
+      - verify_cluster.yml
 
 depends_on:
   - lint
