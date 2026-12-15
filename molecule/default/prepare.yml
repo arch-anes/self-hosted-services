@@ -27,11 +27,6 @@
       register: molecule_kernel_before
       changed_when: false
 
-    - name: Hold kernel packages for baseline verification
-      ansible.builtin.command:
-        cmd: apt-mark hold linux-image-virtual linux-virtual
-      changed_when: false
-
     - name: Update all packages
       ansible.builtin.apt:
         update_cache: true
