@@ -1,7 +1,8 @@
 # Molecule Agent Guide
 
 This guide applies to the `molecule` subtree. Follow the repository-wide
-[`AGENTS.md`](../AGENTS.md) as well.
+[`AGENTS.md`](../AGENTS.md) and the shared Ansible rules in
+[`../roles/AGENTS.md`](../roles/AGENTS.md) as well.
 
 ## Verification
 

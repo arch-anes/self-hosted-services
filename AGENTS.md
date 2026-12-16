@@ -28,7 +28,8 @@ Read the nearest scoped guide before changing files in these areas:
 
 - [`charts/services/AGENTS.md`](charts/services/AGENTS.md): Helm, Kubernetes,
   application integration, secrets, ingress, and observability.
-- [`roles/AGENTS.md`](roles/AGENTS.md): Ansible role design and validation.
+- [`roles/AGENTS.md`](roles/AGENTS.md): Ansible role design, module usage, and
+  validation.
 - [`scripts/AGENTS.md`](scripts/AGENTS.md): Python and CI-oriented scripting.
 - [`molecule/AGENTS.md`](molecule/AGENTS.md): Molecule cluster verification and
   full-stack test runs.
@@ -160,18 +161,7 @@ objects and references, including Secrets, ConfigMaps, ServiceAccounts,
 monitoring objects, service DNS names, and Traefik middleware names.
 Kubernetes objects cannot be renamed between namespaces.
 
-### 4.4 Ansible Implementation
-
-- You MUST use `kubernetes.core` modules instead of `kubectl` or
-  `ansible.builtin.command`/`shell` tasks for Kubernetes operations in Ansible
-  roles and playbooks.
-- `kubernetes.core` modules execute on the managed host and require the Python
-  Kubernetes client there; installing the collection on the controller is not
-  sufficient. Ensure `python3-kubernetes` is managed in
-  `roles/system_setup/tasks/packages.yml`, not only installed during Molecule
-  preparation.
-
-### 4.5 Shared Services
+### 4.4 Shared Services
 
 You MUST use the following platform services whenever the application supports
 them, except where a scoped guide gives more specific implementation details:
