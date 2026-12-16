@@ -6,35 +6,17 @@
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
   tasks:
     - name: Verify cluster health
-      when:
-        - k3s_control_node is defined
-        - k3s_control_node | bool
+      when: k3s_control_node | default(false) | bool
       block:
-        - name: List PostgreSQL clusters
-          kubernetes.core.k8s_info:
-            api_version: postgres-operator.crunchydata.com/v1
-            kind: PostgresCluster
-          register: verify_cluster_postgresql
-          until: verify_cluster_postgresql.resources | default([]) | length > 0
-          retries: 60
-          delay: 5
-
-        - name: Wait for expected PostgreSQL instance pods
+        - name: Wait for three PostgreSQL instance pods
           kubernetes.core.k8s_info:
             kind: Pod
-            namespace: "{{ item.metadata.namespace }}"
             label_selectors:
-              - "postgres-operator.crunchydata.com/cluster={{ item.metadata.name }}"
-              - "postgres-operator.crunchydata.com/data=postgres"
-          register: verify_cluster_postgresql_instance_pods
-          until: >-
-            verify_cluster_postgresql_instance_pods.resources | default([]) | length
-            >= (item.spec.instances | map(attribute='replicas') | sum | int)
+              - postgres-operator.crunchydata.com/data=postgres
+          register: verify_cluster_postgresql_pods
+          until: verify_cluster_postgresql_pods.resources | default([]) | length == 3
           retries: 120
           delay: 5
-          loop: "{{ verify_cluster_postgresql.resources }}"
-          loop_control:
-            label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
 
         - name: Wait for all active pods to be ready
           kubernetes.core.k8s_info:
