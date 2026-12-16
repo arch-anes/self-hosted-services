@@ -30,11 +30,3 @@
 
     - name: Reboot hosts to apply updates
       ansible.builtin.reboot:
-
-    - name: Install Python Kubernetes client
-      ansible.builtin.apt:
-        name: python3-kubernetes
-        state: present
-      when:
-        - k3s_control_node is defined
-        - k3s_control_node | bool

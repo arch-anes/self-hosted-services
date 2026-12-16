@@ -167,8 +167,9 @@ Kubernetes objects cannot be renamed between namespaces.
   roles and playbooks.
 - `kubernetes.core` modules execute on the managed host and require the Python
   Kubernetes client there; installing the collection on the controller is not
-  sufficient. Ensure hosts running those modules have `python3-kubernetes`
-  installed.
+  sufficient. Ensure `python3-kubernetes` is managed in
+  `roles/system_setup/tasks/packages.yml`, not only installed during Molecule
+  preparation.
 
 ### 4.5 Shared Services
 
