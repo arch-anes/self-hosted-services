@@ -4,7 +4,6 @@ when:
   - event: push
     branch:
       - main
-      - fix/molecule-verify-cluster
 
 steps:
   - name: Restore Helm chart cache

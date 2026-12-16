@@ -17,7 +17,7 @@ platforms:
     box: cloud-image/ubuntu-26.04
     provider_options:
       machine_virtual_size: 30
-    memory: 6144
+    memory: 8192
     cpus: 4
     groups:
       - k3s_cluster
@@ -45,7 +45,7 @@ platforms:
     box: cloud-image/ubuntu-26.04
     provider_options:
       machine_virtual_size: 30
-    memory: 6144
+    memory: 8192
     cpus: 4
     groups:
       - k3s_cluster
@@ -59,7 +59,7 @@ platforms:
     box: cloud-image/ubuntu-26.04
     provider_options:
       machine_virtual_size: 30
-    memory: 6144
+    memory: 8192
     cpus: 4
     groups:
       - k3s_cluster

@@ -1,3 +1,157 @@
 ---
 - name: Verify cluster
-  import_playbook: ../../verify_cluster.yml
+  hosts: k3s_cluster
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  tasks:
+    - name: Verify cluster health
+      when:
+        - k3s_control_node is defined
+        - k3s_control_node | bool
+      block:
+        - name: Wait for the Kubernetes API to be reachable
+          ansible.builtin.command:
+            cmd: kubectl get --raw=/readyz
+          register: verify_cluster_api
+          until: verify_cluster_api.rc == 0
+          retries: 60
+          delay: 5
+          changed_when: false
+
+        - name: Wait for all nodes to be ready
+          ansible.builtin.command:
+            cmd: kubectl wait --for=condition=Ready nodes --all --timeout=10m
+          changed_when: false
+
+        - name: Initialize PostgreSQL cluster list
+          ansible.builtin.set_fact:
+            verify_cluster_postgresql_clusters: []
+
+        - name: List PostgreSQL clusters
+          ansible.builtin.command:
+            cmd: kubectl get postgresclusters --all-namespaces --output json
+          register: verify_cluster_postgresql
+          changed_when: false
+          failed_when: false
+
+        - name: Record PostgreSQL clusters
+          ansible.builtin.set_fact:
+            verify_cluster_postgresql_clusters: "{{ (verify_cluster_postgresql.stdout | from_json)['items'] }}"
+          when: verify_cluster_postgresql.rc == 0
+
+        - name: Wait for expected PostgreSQL instance pods
+          ansible.builtin.command:
+            cmd: >-
+              kubectl get pods
+              --namespace {{ item.metadata.namespace }}
+              --selector postgres-operator.crunchydata.com/cluster={{ item.metadata.name }},postgres-operator.crunchydata.com/data=postgres
+              --output name
+          register: verify_cluster_postgresql_instance_pods
+          until: >-
+            verify_cluster_postgresql_instance_pods.stdout_lines | length
+            >= (item.spec.instances | map(attribute='replicas') | sum | int)
+          retries: 120
+          delay: 5
+          changed_when: false
+          loop: "{{ verify_cluster_postgresql_clusters }}"
+          loop_control:
+            label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+        - name: Wait for all active pods to be ready
+          ansible.builtin.command:
+            cmd: >-
+              kubectl wait --for=condition=Ready pods
+              --all --all-namespaces
+              --field-selector=status.phase!=Succeeded,status.phase!=Failed
+              --timeout=10m
+          changed_when: false
+
+        - name: Verify PostgreSQL clusters
+          when: verify_cluster_postgresql_clusters | length > 0
+          block:
+            - name: Find PostgreSQL primary pods
+              ansible.builtin.command:
+                cmd: >-
+                  kubectl get pods
+                  --namespace {{ item.metadata.namespace }}
+                  --selector postgres-operator.crunchydata.com/cluster={{ item.metadata.name }},postgres-operator.crunchydata.com/role=master
+                  --output jsonpath={.items[0].metadata.name}
+              register: verify_cluster_postgresql_primaries
+              until: verify_cluster_postgresql_primaries.stdout | length > 0
+              retries: 60
+              delay: 5
+              changed_when: false
+              loop: "{{ verify_cluster_postgresql_clusters }}"
+              loop_control:
+                label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+            - name: Check PostgreSQL primary pods accept connections
+              ansible.builtin.command:
+                cmd: >-
+                  kubectl exec
+                  --namespace {{ item.item.metadata.namespace }}
+                  --container database
+                  {{ item.stdout }}
+                  -- pg_isready
+                  --host {{ item.item.metadata.name }}-primary
+                  --port 5432
+                  --username postgres
+              changed_when: false
+              loop: "{{ verify_cluster_postgresql_primaries.results }}"
+              loop_control:
+                label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+
+            - name: Wait for PostgreSQL replication streams
+              ansible.builtin.command:
+                cmd: >-
+                  kubectl exec
+                  --namespace {{ item.item.metadata.namespace }}
+                  --container database
+                  {{ item.stdout }}
+                  -- psql
+                  --username postgres
+                  --dbname postgres
+                  --no-align
+                  --tuples-only
+                  --set=ON_ERROR_STOP=1
+                  --command "SELECT count(*) FROM pg_stat_replication WHERE state = 'streaming'"
+              register: verify_cluster_postgresql_replication
+              until: >-
+                verify_cluster_postgresql_replication.stdout | trim | int
+                >= (item.item.spec.instances | map(attribute='replicas') | sum | int) - 1
+              retries: 120
+              delay: 5
+              changed_when: false
+              loop: "{{ verify_cluster_postgresql_primaries.results }}"
+              loop_control:
+                label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
+      rescue:
+        - name: Collect pod statuses
+          ansible.builtin.command:
+            cmd: kubectl get pods --all-namespaces --output wide
+          register: verify_cluster_pods
+          changed_when: false
+          failed_when: false
+
+        - name: Show pod statuses
+          ansible.builtin.debug:
+            var: verify_cluster_pods.stdout_lines
+
+        - name: Collect warning events
+          ansible.builtin.command:
+            cmd: >-
+              kubectl get events --all-namespaces
+              --field-selector=type=Warning
+              --sort-by=.lastTimestamp
+          register: verify_cluster_events
+          changed_when: false
+          failed_when: false
+
+        - name: Show warning events
+          ansible.builtin.debug:
+            var: verify_cluster_events.stdout_lines
+
+        - name: Fail verification
+          ansible.builtin.fail:
+            msg: "Cluster verification failed: {{ ansible_failed_task.name }}"

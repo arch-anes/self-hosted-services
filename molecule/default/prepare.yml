@@ -21,12 +21,6 @@
   hosts: all
   become: true
   tasks:
-    - name: Read running kernel before update
-      ansible.builtin.command:
-        cmd: uname -r
-      register: molecule_kernel_before
-      changed_when: false
-
     - name: Update all packages
       ansible.builtin.apt:
         update_cache: true
@@ -36,15 +30,3 @@
 
     - name: Reboot hosts to apply updates
       ansible.builtin.reboot:
-
-    - name: Read running kernel after reboot
-      ansible.builtin.command:
-        cmd: uname -r
-      register: molecule_kernel_after
-      changed_when: false
-
-    - name: Show running kernel versions
-      ansible.builtin.debug:
-        msg: >-
-          Kernel before update: {{ molecule_kernel_before.stdout }},
-          after reboot: {{ molecule_kernel_after.stdout }}

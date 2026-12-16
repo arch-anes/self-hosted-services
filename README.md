@@ -231,12 +231,6 @@ Complete the applicable [manual application setup](APPLICATIONS.md#services-that
 ansible-playbook setup_cluster.yml -i inventory_static.yml -i inventory_ec2.yml
 ```
 
-Verify nodes, workloads, pods, and PostgreSQL health after deployment with:
-
-```bash
-ansible-playbook verify_cluster.yml -i inventory_static.yml -i inventory_ec2.yml
-```
-
 After deployment, disable Tailscale key expiry on every machine to avoid an unexpected loss of access. See [Tailscale's instructions](https://tailscale.com/kb/1028/key-expiry#disabling-key-expiry).
 
 Open `https://dash.<your-domain>` to access the service dashboard.

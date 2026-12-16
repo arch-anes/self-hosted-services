@@ -3,9 +3,7 @@ when:
   - event: push
     branch:
       - main
-      - fix/molecule-verify-cluster
     path:
-      - ".woodpecker/**"
       - "charts/**"
       - "group_vars/**"
       - "molecule/**"
@@ -14,7 +12,9 @@ when:
       - setup_cluster.yml
       - setup_router.yml
       - teardown_cluster.yml
-      - verify_cluster.yml
+
+depends_on:
+  - lint
 
 steps:
   - name: Restore Vagrant box cache
