@@ -30,6 +30,8 @@ Read the nearest scoped guide before changing files in these areas:
   application integration, secrets, ingress, and observability.
 - [`roles/AGENTS.md`](roles/AGENTS.md): Ansible role design and validation.
 - [`scripts/AGENTS.md`](scripts/AGENTS.md): Python and CI-oriented scripting.
+- [`molecule/AGENTS.md`](molecule/AGENTS.md): Molecule scenario configuration,
+  cluster verification, and full-stack test runs.
 
 Scoped guides supplement this file. Repository-wide safety and workflow rules
 continue to apply; this root guide takes precedence if instructions conflict.
