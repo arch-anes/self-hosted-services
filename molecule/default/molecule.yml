@@ -15,8 +15,10 @@ lint: |
 platforms:
   - name: replica1
     box: cloud-image/ubuntu-26.04
-    memory: 4096
-    cpus: 2
+    provider_options:
+      machine_virtual_size: 30
+    memory: 8192
+    cpus: 4
     groups:
       - k3s_cluster
     interfaces:
@@ -27,6 +29,8 @@ platforms:
         auto_config: true
   - name: replica2
     box: cloud-image/ubuntu-26.04
+    provider_options:
+      machine_virtual_size: 30
     memory: 8192
     cpus: 4
     groups:
@@ -39,8 +43,10 @@ platforms:
         auto_config: true
   - name: replica3
     box: cloud-image/ubuntu-26.04
-    memory: 4096
-    cpus: 2
+    provider_options:
+      machine_virtual_size: 30
+    memory: 8192
+    cpus: 4
     groups:
       - k3s_cluster
     interfaces:
@@ -51,8 +57,10 @@ platforms:
         auto_config: true
   - name: replica4
     box: cloud-image/ubuntu-26.04
-    memory: 4096
-    cpus: 2
+    provider_options:
+      machine_virtual_size: 30
+    memory: 8192
+    cpus: 4
     groups:
       - k3s_cluster
     interfaces:
@@ -63,6 +71,8 @@ platforms:
         auto_config: true
   - name: headscale1
     box: cloud-image/ubuntu-26.04
+    provider_options:
+      machine_virtual_size: 30
     memory: 1024
     cpus: 1
     groups:
@@ -90,8 +100,11 @@ provisioner:
           tenants_count: 1
           chartValuesOverrides:
             enableAllApplicationsByDefault: false
-            highAvailability: false
+            highAvailability: true
             primaryTenant: true
+            applications:
+              postgresql:
+                enabled: true
       k3s_cluster:
         hosts:
           replica1:
@@ -101,9 +114,12 @@ provisioner:
               - runner=true
           replica2:
             k3s_control_node: true
+            labels:
+              - public=true
           replica3:
             labels:
               - nas=true
+              - public=true
   playbooks:
     converge: converge.yml
 scenario:

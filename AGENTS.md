@@ -28,8 +28,11 @@ Read the nearest scoped guide before changing files in these areas:
 
 - [`charts/services/AGENTS.md`](charts/services/AGENTS.md): Helm, Kubernetes,
   application integration, secrets, ingress, and observability.
-- [`roles/AGENTS.md`](roles/AGENTS.md): Ansible role design and validation.
+- [`roles/AGENTS.md`](roles/AGENTS.md): Ansible role design, module usage, and
+  validation.
 - [`scripts/AGENTS.md`](scripts/AGENTS.md): Python and CI-oriented scripting.
+- [`molecule/AGENTS.md`](molecule/AGENTS.md): Molecule cluster verification and
+  full-stack test runs.
 
 Scoped guides supplement this file. Repository-wide safety and workflow rules
 continue to apply; this root guide takes precedence if instructions conflict.

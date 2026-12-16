@@ -1,0 +1,74 @@
+---
+- name: Verify cluster
+  hosts: k3s_cluster
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+  tasks:
+    - name: Verify cluster health
+      when: k3s_control_node | default(false) | bool
+      block:
+        - name: Wait for three PostgreSQL instance pods
+          kubernetes.core.k8s_info:
+            kind: Pod
+            label_selectors:
+              - postgres-operator.crunchydata.com/data=postgres
+          register: verify_cluster_postgresql_pods
+          until: verify_cluster_postgresql_pods.resources | default([]) | length == 3
+          retries: 120
+          delay: 5
+
+        - name: Wait for all active pods to be ready
+          kubernetes.core.k8s_info:
+            kind: Pod
+            field_selectors:
+              - status.phase!=Succeeded
+              - status.phase!=Failed
+          register: verify_cluster_pods
+          until: >-
+            verify_cluster_pods.resources | default([]) | length > 0 and
+            (verify_cluster_pods.resources
+             | map(attribute='status.conditions', default=[])
+             | flatten
+             | selectattr('type', 'equalto', 'Ready')
+             | selectattr('status', 'equalto', 'True')
+             | list | length) == (verify_cluster_pods.resources | length)
+          retries: 120
+          delay: 5
+      rescue:
+        - name: Collect pod statuses
+          kubernetes.core.k8s_info:
+            kind: Pod
+          register: verify_cluster_diagnostic_pods
+          failed_when: false
+
+        - name: Show pod statuses
+          ansible.builtin.debug:
+            msg: >-
+              {{ item.metadata.namespace }}/{{ item.metadata.name }}:
+              {{ item.status.phase }}
+              {{ item.status.conditions | default([])
+                 | selectattr('type', 'equalto', 'Ready')
+                 | map(attribute='status') | first | default('Unknown') }}
+          loop: "{{ verify_cluster_diagnostic_pods.resources | default([]) }}"
+          loop_control:
+            label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+        - name: Collect warning events
+          kubernetes.core.k8s_info:
+            kind: Event
+            field_selectors:
+              - type=Warning
+          register: verify_cluster_diagnostic_events
+          failed_when: false
+
+        - name: Show warning events
+          ansible.builtin.debug:
+            msg: "{{ item.metadata.namespace }}/{{ item.metadata.name }}: {{ item.message }}"
+          loop: "{{ verify_cluster_diagnostic_events.resources | default([]) }}"
+          loop_control:
+            label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
+
+        - name: Fail verification
+          ansible.builtin.fail:
+            msg: "Cluster verification failed: {{ ansible_failed_task.name }}"

@@ -8,6 +8,18 @@ This guide applies to the `roles` subtree. Follow the repository-wide
 - You SHOULD prefer roles over direct tasks in playbooks.
 - You MUST gate optional behavior with `when` clauses for `skip_*` variables.
 
+## Module Usage
+
+- You SHOULD prefer purpose-built Ansible modules over
+  `ansible.builtin.command` or `ansible.builtin.shell` when a module exists.
+  For example, use `kubernetes.core` modules instead of `kubectl`.
+
+## System Packages
+
+- OS packages required by roles MUST be added to
+  [`system_setup/tasks/packages.yml`](system_setup/tasks/packages.yml) instead
+  of installing them separately in roles or Molecule preparation.
+
 ## Global Variables
 
 - When you add a global Ansible variable, you MUST add it to the inventory
