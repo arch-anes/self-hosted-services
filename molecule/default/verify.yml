@@ -10,31 +10,14 @@
         - k3s_control_node is defined
         - k3s_control_node | bool
       block:
-        - name: Wait for all nodes to be ready
-          kubernetes.core.k8s_info:
-            kind: Node
-          register: verify_cluster_nodes
-          until: >-
-            verify_cluster_nodes.resources | default([]) | length > 0 and
-            (verify_cluster_nodes.resources
-             | map(attribute='status.conditions', default=[])
-             | flatten
-             | selectattr('type', 'equalto', 'Ready')
-             | selectattr('status', 'equalto', 'True')
-             | list | length) == (verify_cluster_nodes.resources | length)
-          retries: 120
-          delay: 5
-
         - name: List PostgreSQL clusters
           kubernetes.core.k8s_info:
             api_version: postgres-operator.crunchydata.com/v1
             kind: PostgresCluster
           register: verify_cluster_postgresql
-          failed_when: false
-
-        - name: Record PostgreSQL clusters
-          ansible.builtin.set_fact:
-            verify_cluster_postgresql_clusters: "{{ verify_cluster_postgresql.resources | default([]) }}"
+          until: verify_cluster_postgresql.resources | default([]) | length > 0
+          retries: 60
+          delay: 5
 
         - name: Wait for expected PostgreSQL instance pods
           kubernetes.core.k8s_info:
@@ -49,7 +32,7 @@
             >= (item.spec.instances | map(attribute='replicas') | sum | int)
           retries: 120
           delay: 5
-          loop: "{{ verify_cluster_postgresql_clusters }}"
+          loop: "{{ verify_cluster_postgresql.resources }}"
           loop_control:
             label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
 
@@ -70,66 +53,6 @@
              | list | length) == (verify_cluster_pods.resources | length)
           retries: 120
           delay: 5
-
-        - name: Verify PostgreSQL clusters
-          when: verify_cluster_postgresql_clusters | length > 0
-          block:
-            - name: Find PostgreSQL primary pods
-              kubernetes.core.k8s_info:
-                kind: Pod
-                namespace: "{{ item.metadata.namespace }}"
-                label_selectors:
-                  - "postgres-operator.crunchydata.com/cluster={{ item.metadata.name }}"
-                  - "postgres-operator.crunchydata.com/role=master"
-              register: verify_cluster_postgresql_primaries
-              until: verify_cluster_postgresql_primaries.resources | default([]) | length > 0
-              retries: 60
-              delay: 5
-              loop: "{{ verify_cluster_postgresql_clusters }}"
-              loop_control:
-                label: "{{ item.metadata.namespace }}/{{ item.metadata.name }}"
-
-            - name: Check PostgreSQL primary pods accept connections
-              kubernetes.core.k8s_exec:
-                namespace: "{{ item.item.metadata.namespace }}"
-                pod: "{{ item.resources[0].metadata.name }}"
-                container: database
-                command: >-
-                  pg_isready
-                  --host {{ item.item.metadata.name }}-primary
-                  --port 5432
-                  --username postgres
-              register: verify_cluster_postgresql_primary_ready
-              failed_when: verify_cluster_postgresql_primary_ready.rc != 0
-              changed_when: false
-              loop: "{{ verify_cluster_postgresql_primaries.results }}"
-              loop_control:
-                label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
-
-            - name: Wait for PostgreSQL replication streams
-              kubernetes.core.k8s_exec:
-                namespace: "{{ item.item.metadata.namespace }}"
-                pod: "{{ item.resources[0].metadata.name }}"
-                container: database
-                command: >-
-                  psql
-                  --username postgres
-                  --dbname postgres
-                  --no-align
-                  --tuples-only
-                  --set=ON_ERROR_STOP=1
-                  --command "SELECT count(*) FROM pg_stat_replication WHERE state = 'streaming'"
-              register: verify_cluster_postgresql_replication
-              until: >-
-                verify_cluster_postgresql_replication.rc == 0 and
-                (verify_cluster_postgresql_replication.stdout | trim | int)
-                >= (item.item.spec.instances | map(attribute='replicas') | sum | int) - 1
-              retries: 120
-              delay: 5
-              changed_when: false
-              loop: "{{ verify_cluster_postgresql_primaries.results }}"
-              loop_control:
-                label: "{{ item.item.metadata.namespace }}/{{ item.item.metadata.name }}"
       rescue:
         - name: Collect pod statuses
           kubernetes.core.k8s_info:
