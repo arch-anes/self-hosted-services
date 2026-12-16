@@ -3,16 +3,6 @@
 This guide applies to the `molecule` subtree. Follow the repository-wide
 [`AGENTS.md`](../AGENTS.md) as well.
 
-## Scenario Configuration
-
-- The HA scenario MUST enable `highAvailability` and the `postgresql`
-  application. It needs at least three schedulable k3s nodes with enough
-  capacity for three PostgreSQL instances and three Traefik replicas.
-- Keep k3s test VMs at 8 GiB RAM, 4 CPUs, and 30 GiB disks, and keep at least
-  three nodes labeled `public=true`. Lowering these resources or removing the
-  labels leaves workloads pending and fails verification for capacity reasons
-  instead of testing the cluster behavior.
-
 ## Verification
 
 - Put post-deployment verification only in
@@ -21,23 +11,20 @@ This guide applies to the `molecule` subtree. Follow the repository-wide
 - Verify workload consequences rather than a specific kernel, AppArmor, or
   container-runtime symptom. Do not add `dmesg` signature checks or `k8s_exec`
   SQL probes when Kubernetes readiness already reflects the failure.
-- Wait for the three expected PostgreSQL instance pods and verify all active
-  pods are Ready. PGO pod readiness reflects Patroni health, while the expected
-  pod count also catches chart regressions that render fewer than three
-  replicas.
+- Check expected replica counts directly instead of deriving them from the
+  cluster resource spec: PGO pod readiness reflects Patroni health, but taking
+  the expected count from the same object under test misses chart regressions
+  that render too few replicas.
 - Do not duplicate node readiness waits in verification; cluster setup already
   waits for nodes to become Ready.
-- Prefer `kubernetes.core` modules over `kubectl` or `ansible.builtin.command`.
-  Verification runs on the k3s control node, so keep `python3-kubernetes`
-  installed there in [`default/prepare.yml`](default/prepare.yml).
-- Keep failure diagnostics that show pod readiness and warning events so CI
-  failures identify which workload stayed unready.
+- A failed readiness wait is hard to diagnose from Ansible's retry output alone;
+  keep failure diagnostics that print pod readiness and warning events.
 
 ## Running Tests
 
-- The scenario needs libvirt/KVM and normally runs in CI using
-  [`.woodpecker/test.yaml`](../.woodpecker/test.yaml); do not duplicate the
-  workflow tool list here.
+- Full Molecule runs need libvirt/KVM; use
+  [`.woodpecker/test.yaml`](../.woodpecker/test.yaml) when local KVM is
+  unavailable.
 - To validate a feature branch without adding commits to it, push a temporary
   branch with the workflow temporarily enabled, then delete the branch and any
   test-only workarounds afterward.
