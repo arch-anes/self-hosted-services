@@ -33,59 +33,42 @@ spec:
         data:
           stuck-cleaner.py: |
             #!/usr/bin/env python3
-            import subprocess
+            import base64
+            import json
             import time
-            from datetime import datetime
             from pathlib import Path
+            from urllib.error import HTTPError
+            from urllib.request import Request, urlopen
 
+            RPC_URL = "http://localhost:9091/transmission/rpc"
             THRESHOLD_STUCK_SECONDS = 3600
             SECRETS = Path("/secrets/transmission")
-            AUTH = ["-n", ":".join((SECRETS / name).read_text().rstrip("\r\n") for name in ("username", "password"))]
+            USERNAME = (SECRETS / "username").read_text().rstrip("\r\n")
+            PASSWORD = (SECRETS / "password").read_text().rstrip("\r\n")
+            AUTH = "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()
+            SESSION_ID = None
 
 
-            def transmission_remote(*args):
-                subprocess.run(["transmission-remote", *AUTH, *args], check=True)
-
-
-            def parse_torrents(output):
-                torrents = []
-                current = None
-                for line in output.splitlines():
-                    if line == "NAME":
-                        if current:
-                            torrents.append(current)
-                        current = {
-                            "id": None,
-                            "name": "",
-                            "percent_text": "",
-                            "percent": 0.0,
-                            "activity": None,
-                            "labels": [],
-                        }
-                        continue
-                    if current is None or ":" not in line:
-                        continue
-
-                    key, value = line.strip().split(":", 1)
-                    value = value.strip()
-                    if key == "Id":
-                        current["id"] = int(value)
-                    elif key == "Name":
-                        current["name"] = value
-                    elif key == "Percent Done":
-                        current["percent_text"] = value.rstrip("%")
-                        current["percent"] = float(current["percent_text"] or 0)
-                    elif key == "Latest activity":
-                        try:
-                            current["activity"] = datetime.strptime(value, "%a %b %d %H:%M:%S %Y").timestamp()
-                        except ValueError:
-                            pass
-                    elif key == "Labels":
-                        current["labels"] = [label.strip() for label in value.split(",") if label.strip()]
-
-                if current:
-                    torrents.append(current)
-                return torrents
+            def rpc(method, params):
+                global SESSION_ID
+                payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+                for _ in range(2):
+                    headers = {"Authorization": AUTH, "Content-Type": "application/json"}
+                    if SESSION_ID:
+                        headers["X-Transmission-Session-Id"] = SESSION_ID
+                    request = Request(RPC_URL, data=payload, headers=headers)
+                    try:
+                        with urlopen(request, timeout=60) as response:
+                            body = json.load(response)
+                        if "error" in body:
+                            raise RuntimeError(body["error"])
+                        return body["result"]
+                    except HTTPError as error:
+                        if error.code != 409:
+                            raise
+                        SESSION_ID = error.headers.get("X-Transmission-Session-Id")
+                        error.close()
+                raise RuntimeError("Transmission rejected the RPC session ID")
 
 
             def is_stalled(labels):
@@ -102,41 +85,41 @@ spec:
                 return [label.removesuffix("-stalled") for label in labels if label != "stalled"]
 
 
-            output = subprocess.run(
-                ["transmission-remote", *AUTH, "-t", "all", "-i"],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout
+            fields = ["id", "name", "percent_done", "activity_date", "labels"]
+            torrents = rpc("torrent_get", {"fields": fields})["torrents"]
             now = time.time()
 
-            for torrent in parse_torrents(output):
+            for torrent in torrents:
                 name = torrent["name"]
-                labels = torrent["labels"]
+                labels = torrent.get("labels", [])
                 stalled = is_stalled(labels)
-                age = None if torrent["activity"] is None else now - torrent["activity"]
-                should_unstall = torrent["percent"] >= 100 or (age is not None and age < THRESHOLD_STUCK_SECONDS)
+                activity = torrent.get("activity_date") or None
+                age = None if activity is None else now - activity
+                percent = torrent.get("percent_done", 0) * 100
+                should_unstall = percent >= 100 or (age is not None and age < THRESHOLD_STUCK_SECONDS)
 
                 if should_unstall and stalled:
-                    labels = ",".join(unstall(labels))
-                    print(f"Restoring stalled torrent '{name}' to labels '{labels or '<none>'}'")
-                    transmission_remote("-t", str(torrent["id"]), "--labels", labels)
+                    labels = unstall(labels)
+                    label_text = ",".join(labels) or "<none>"
+                    print(f"Restoring stalled torrent '{name}' to labels '{label_text}'")
+                    rpc("torrent_set", {"ids": [torrent["id"]], "labels": labels})
                     continue
 
                 if should_unstall or age is None:
                     continue
 
-                if torrent["percent"] == 0:
+                if percent == 0:
                     print(f"Removing never-started torrent '{name}' (no activity for {age // 60:.0f} minutes)")
-                    transmission_remote("-t", str(torrent["id"]), "--remove-and-delete")
+                    rpc("torrent_remove", {"ids": [torrent["id"]], "delete_local_data": True})
                     continue
 
                 if stalled:
                     continue
 
-                labels = ",".join(stall(labels))
-                print(f"Labeling stuck torrent '{name}' at {torrent['percent_text']}% as '{labels}' (no activity for {age // 60:.0f} minutes)")
-                transmission_remote("-t", str(torrent["id"]), "--labels", labels)
+                labels = stall(labels)
+                label_text = ",".join(labels)
+                print(f"Labeling stuck torrent '{name}' at {percent:.1f}% as '{label_text}' (no activity for {age // 60:.0f} minutes)")
+                rpc("torrent_set", {"ids": [torrent["id"]], "labels": labels})
     workload:
       main:
         podSpec:
