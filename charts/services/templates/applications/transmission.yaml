@@ -44,7 +44,7 @@ spec:
             AUTH = ["-n", ":".join((SECRETS / name).read_text().rstrip("\r\n") for name in ("username", "password"))]
 
 
-            def tr(*args):
+            def transmission_remote(*args):
                 subprocess.run(["transmission-remote", *AUTH, *args], check=True)
 
 
@@ -101,7 +101,7 @@ spec:
                     if is_stalled(torrent["labels"]):
                         labels = ",".join(restore(torrent["labels"]))
                         print(f"Restoring stalled torrent '{name}' to labels '{labels or '<none>'}'")
-                        tr("-t", str(torrent["id"]), "--labels", labels)
+                        transmission_remote("-t", str(torrent["id"]), "--labels", labels)
                     continue
 
                 if age is None:
@@ -109,11 +109,11 @@ spec:
 
                 if torrent["percent"] == 0:
                     print(f"Removing never-started torrent '{name}' (no activity for {age // 60:.0f} minutes)")
-                    tr("-t", str(torrent["id"]), "--remove-and-delete")
+                    transmission_remote("-t", str(torrent["id"]), "--remove-and-delete")
                 elif not is_stalled(torrent["labels"]):
                     labels = ",".join(stall(torrent["labels"]))
                     print(f"Labeling stuck torrent '{name}' at {torrent['percent_text']}% as '{labels}' (no activity for {age // 60:.0f} minutes)")
-                    tr("-t", str(torrent["id"]), "--labels", labels)
+                    transmission_remote("-t", str(torrent["id"]), "--labels", labels)
     workload:
       main:
         podSpec:
