@@ -136,6 +136,7 @@ spec:
                 backup.velero.io/backup-volumes: config
               labels:
                 app: joal
+                networking.arch-anes.io/egress.tunnel: "true"
             spec:
               containers:
                 {{- include "tunnel.deployment.container" . | nindent 16 }}

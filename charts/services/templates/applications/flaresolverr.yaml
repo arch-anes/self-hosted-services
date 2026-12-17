@@ -19,6 +19,8 @@ spec:
     workload:
       main:
         podSpec:
+          labels:
+            networking.arch-anes.io/egress.tunnel: "true"
           containers:
             {{- include "tunnel.truecharts.container" . | nindent 12 }}
             main:
