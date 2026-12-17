@@ -41,7 +41,7 @@ spec:
             from urllib.request import Request, urlopen
 
             RPC_URL = "http://localhost:9091/transmission/rpc"
-            THRESHOLD_STUCK_SECONDS = 3600
+            STUCK_AFTER_SECONDS = 3600
             SECRETS = Path("/secrets/transmission")
             USERNAME = (SECRETS / "username").read_text().rstrip("\r\n")
             PASSWORD = (SECRETS / "password").read_text().rstrip("\r\n")
@@ -71,14 +71,16 @@ spec:
                 raise RuntimeError("Transmission rejected the RPC session ID")
 
 
+            def set_labels(torrent_id, labels):
+                rpc("torrent_set", {"ids": [torrent_id], "labels": labels})
+
+
             def is_stalled(labels):
                 return any(label == "stalled" or label.endswith("-stalled") for label in labels)
 
 
             def stall(labels):
-                if not labels:
-                    return ["stalled"]
-                return [label if label == "stalled" or label.endswith("-stalled") else f"{label}-stalled" for label in labels]
+                return [f"{label}-stalled" for label in labels] or ["stalled"]
 
 
             def unstall(labels):
@@ -91,27 +93,31 @@ spec:
 
             for torrent in torrents:
                 name = torrent["name"]
-                labels = torrent.get("labels", [])
+                labels = torrent["labels"]
                 stalled = is_stalled(labels)
-                activity = torrent.get("activity_date") or None
-                inactive_time = None if activity is None else now - activity
-                percent = torrent.get("percent_done", 0) * 100
+                activity = torrent["activity_date"]
+                inactive_time = now - activity if activity else None
+                percent = torrent["percent_done"] * 100
                 should_unstall = percent >= 100 or (
-                    inactive_time is not None and inactive_time < THRESHOLD_STUCK_SECONDS
+                    inactive_time is not None and inactive_time < STUCK_AFTER_SECONDS
                 )
 
-                if should_unstall and stalled:
+                if should_unstall and not stalled:
+                    continue
+
+                if should_unstall:
                     labels = unstall(labels)
                     label_text = ",".join(labels) or "<none>"
                     print(f"Restoring stalled torrent '{name}' to labels '{label_text}'")
-                    rpc("torrent_set", {"ids": [torrent["id"]], "labels": labels})
+                    set_labels(torrent["id"], labels)
                     continue
 
-                if should_unstall or inactive_time is None:
+                if inactive_time is None:
                     continue
 
+                inactive_minutes = inactive_time // 60
                 if percent == 0:
-                    print(f"Removing never-started torrent '{name}' (no activity for {inactive_time // 60:.0f} minutes)")
+                    print(f"Removing never-started torrent '{name}' (no activity for {inactive_minutes:.0f} minutes)")
                     rpc("torrent_remove", {"ids": [torrent["id"]], "delete_local_data": True})
                     continue
 
@@ -120,8 +126,8 @@ spec:
 
                 labels = stall(labels)
                 label_text = ",".join(labels)
-                print(f"Labeling stuck torrent '{name}' at {percent:.1f}% as '{label_text}' (no activity for {inactive_time // 60:.0f} minutes)")
-                rpc("torrent_set", {"ids": [torrent["id"]], "labels": labels})
+                print(f"Labeling stuck torrent '{name}' at {percent:.1f}% as '{label_text}' (no activity for {inactive_minutes:.0f} minutes)")
+                set_labels(torrent["id"], labels)
     workload:
       main:
         podSpec:
