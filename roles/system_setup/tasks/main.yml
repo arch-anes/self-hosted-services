@@ -10,6 +10,9 @@
 - name: Setup kernel
   ansible.builtin.include_tasks: kernel.yml
 
+- name: Setup AppArmor
+  ansible.builtin.include_tasks: apparmor.yml
+
 - name: Setup udev
   ansible.builtin.include_tasks: udev.yml
 
