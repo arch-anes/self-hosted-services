@@ -42,83 +42,29 @@ spec:
             THRESHOLD_STUCK_SECONDS=3600
             NOW=$(date +%s)
 
-            trim() {
-              local value="$1"
-              value="${value#"${value%%[![:space:]]*}"}"
-              value="${value%"${value##*[![:space:]]}"}"
-              printf '%s' "$value"
-            }
-
-            join_by() {
-              local delimiter="$1"
-              shift
-              local first=1 item
-              for item in "$@"; do
-                if [ "$first" -eq 1 ]; then
-                  printf '%s' "$item"
-                  first=0
+            transform_labels() {
+              local mode="$1" labels="$2" label out=""
+              if [ -z "$labels" ]; then
+                if [ "$mode" = "stall" ]; then printf 'stalled'; fi
+                return 0
+              fi
+              local IFS=','
+              for label in $labels; do
+                if [ "$mode" = "stall" ]; then
+                  if [ "$label" != "stalled" ] && [[ "$label" != *-stalled ]]; then
+                    label="${label}-stalled"
+                  fi
                 else
-                  printf '%s%s' "$delimiter" "$item"
+                  if [ "$label" = "stalled" ]; then continue; fi
+                  label="${label%-stalled}"
                 fi
+                out+="${out:+,}$label"
               done
+              printf '%s' "$out"
             }
 
             is_stalled_label() {
-              local labels_csv="$1" label
-              local -a labels=()
-              [ -n "$labels_csv" ] || return 1
-              IFS=',' read -r -a labels <<< "$labels_csv" || true
-              for label in "${labels[@]}"; do
-                label=$(trim "$label")
-                [ -n "$label" ] || continue
-                if [ "$label" = "stalled" ] || [[ "$label" == *-stalled ]]; then
-                  return 0
-                fi
-              done
-              return 1
-            }
-
-            stall_labels() {
-              local labels_csv="$1" label
-              local -a labels=() stalled_labels=()
-              if [ -z "$labels_csv" ]; then
-                printf 'stalled'
-                return 0
-              fi
-              IFS=',' read -r -a labels <<< "$labels_csv" || true
-              for label in "${labels[@]}"; do
-                label=$(trim "$label")
-                [ -n "$label" ] || continue
-                if [ "$label" = "stalled" ] || [[ "$label" == *-stalled ]]; then
-                  stalled_labels+=("$label")
-                else
-                  stalled_labels+=("$label-stalled")
-                fi
-              done
-              if [ "${#stalled_labels[@]}" -eq 0 ]; then
-                printf 'stalled'
-              else
-                join_by ',' "${stalled_labels[@]}"
-              fi
-            }
-
-            restore_labels() {
-              local labels_csv="$1" label
-              local -a labels=() restored_labels=()
-              [ -n "$labels_csv" ] || return 0
-              IFS=',' read -r -a labels <<< "$labels_csv" || true
-              for label in "${labels[@]}"; do
-                label=$(trim "$label")
-                [ -n "$label" ] || continue
-                case "$label" in
-                  stalled) ;;
-                  *-stalled) restored_labels+=("${label%-stalled}") ;;
-                  *) restored_labels+=("$label") ;;
-                esac
-              done
-              if [ "${#restored_labels[@]}" -gt 0 ]; then
-                join_by ',' "${restored_labels[@]}"
-              fi
+              [[ ",$1," == *,stalled,* || ",$1," == *-stalled,* ]]
             }
 
             tr -t all -i | awk '
@@ -131,7 +77,13 @@ spec:
               /^  Name:/ { name=$0; sub(/^  Name:[[:space:]]*/, "", name) }
               /^  Percent Done:/ { percent=$0; sub(/^  Percent Done:[[:space:]]*/, "", percent); sub(/%$/, "", percent) }
               /^  Latest activity:/ { activity=$0; sub(/^  Latest activity:[[:space:]]*/, "", activity) }
-              /^  Labels:/ { labels=$0; sub(/^  Labels:[[:space:]]*/, "", labels); gsub(/,[[:space:]]+/, ",", labels) }
+              /^  Labels:/ {
+                labels=$0
+                sub(/^  Labels:[[:space:]]*/, "", labels)
+                gsub(/[[:space:]]*,[[:space:]]*/, ",", labels)
+                gsub(/^[[:space:]]+/, "", labels)
+                gsub(/[[:space:]]+$/, "", labels)
+              }
               END { if (seen) print id "\t" name "\t" percent "\t" activity "\t" labels }
             ' | while IFS=$'\t' read -r id name percent activity labels; do
                 complete=0
@@ -150,7 +102,7 @@ spec:
 
                 if [ "$complete" -eq 1 ] || [ "$fresh" -eq 1 ]; then
                   if is_stalled_label "$labels"; then
-                    restored=$(restore_labels "$labels")
+                    restored=$(transform_labels restore "$labels")
                     echo "Restoring stalled torrent '$name' to labels '${restored:-<none>}'"
                     tr -t "$id" --labels "$restored"
                   fi
@@ -166,7 +118,7 @@ spec:
                   echo "Removing never-started torrent '$name' (no activity for $((age/60)) minutes)"
                   tr -t "$id" --remove-and-delete
                 elif ! is_stalled_label "$labels"; then
-                  stalled=$(stall_labels "$labels")
+                  stalled=$(transform_labels stall "$labels")
                   echo "Labeling stuck torrent '$name' at $percent% as '${stalled}' (no activity for $((age/60)) minutes)"
                   tr -t "$id" --labels "$stalled"
                 fi
