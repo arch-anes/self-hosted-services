@@ -94,10 +94,10 @@ spec:
                 labels = torrent.get("labels", [])
                 stalled = is_stalled(labels)
                 activity = torrent.get("activity_date") or None
-                time_since_inactivity = None if activity is None else now - activity
+                inactive_time = None if activity is None else now - activity
                 percent = torrent.get("percent_done", 0) * 100
                 should_unstall = percent >= 100 or (
-                    time_since_inactivity is not None and time_since_inactivity < THRESHOLD_STUCK_SECONDS
+                    inactive_time is not None and inactive_time < THRESHOLD_STUCK_SECONDS
                 )
 
                 if should_unstall and stalled:
@@ -107,11 +107,11 @@ spec:
                     rpc("torrent_set", {"ids": [torrent["id"]], "labels": labels})
                     continue
 
-                if should_unstall or time_since_inactivity is None:
+                if should_unstall or inactive_time is None:
                     continue
 
                 if percent == 0:
-                    print(f"Removing never-started torrent '{name}' (no activity for {time_since_inactivity // 60:.0f} minutes)")
+                    print(f"Removing never-started torrent '{name}' (no activity for {inactive_time // 60:.0f} minutes)")
                     rpc("torrent_remove", {"ids": [torrent["id"]], "delete_local_data": True})
                     continue
 
@@ -120,7 +120,7 @@ spec:
 
                 labels = stall(labels)
                 label_text = ",".join(labels)
-                print(f"Labeling stuck torrent '{name}' at {percent:.1f}% as '{label_text}' (no activity for {time_since_inactivity // 60:.0f} minutes)")
+                print(f"Labeling stuck torrent '{name}' at {percent:.1f}% as '{label_text}' (no activity for {inactive_time // 60:.0f} minutes)")
                 rpc("torrent_set", {"ids": [torrent["id"]], "labels": labels})
     workload:
       main:
