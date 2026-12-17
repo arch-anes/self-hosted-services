@@ -31,38 +31,104 @@ spec:
       scripts:
         enabled: true
         data:
-          stuck-cleaner.sh: |
-            #!/bin/bash
-            set -euo pipefail
+          stuck-cleaner.py: |
+            #!/usr/bin/env python3
+            import base64
+            import json
+            import time
+            from pathlib import Path
+            from urllib.error import HTTPError
+            from urllib.request import ProxyHandler, Request, build_opener
 
-            USERNAME=$(cat /secrets/transmission/username)
-            PASSWORD=$(cat /secrets/transmission/password)
-            tr() { transmission-remote -n "$USERNAME:$PASSWORD" "$@"; }
+            RPC_URL = "http://127.0.0.1:9091/transmission/rpc"
+            RPC_OPENER = build_opener(ProxyHandler({}))
+            STUCK_AFTER_SECONDS = 3600
+            SECRETS = Path("/secrets/transmission")
+            USERNAME = (SECRETS / "username").read_text().rstrip("\r\n")
+            PASSWORD = (SECRETS / "password").read_text().rstrip("\r\n")
+            AUTH = "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()
+            SESSION_ID = None
 
-            THRESHOLD_STUCK_SECONDS=3600
-            NOW=$(date +%s)
 
-            tr -t all -i | awk '
-              $0 == "NAME" { if (NR > 1) print id "\t" name "\t" percent "\t" activity; id=name=percent=activity="" }
-              /^  Id:/ { id=$0; sub(/^  Id:[[:space:]]*/, "", id) }
-              /^  Name:/ { name=$0; sub(/^  Name:[[:space:]]*/, "", name) }
-              /^  Percent Done:/ { percent=$0; sub(/^  Percent Done:[[:space:]]*/, "", percent); sub(/%$/, "", percent) }
-              /^  Latest activity:/ { activity=$0; sub(/^  Latest activity:[[:space:]]*/, "", activity) }
-              END { if (NR > 0) print id "\t" name "\t" percent "\t" activity }
-            ' | while IFS=$'\t' read -r id name percent activity; do
-                [ "$percent" = "100" ] && continue
-                [ -n "$activity" ] || continue
-                activity_sec=$(date -d "$activity" +%s 2>/dev/null) || continue
-                age=$(( NOW - activity_sec ))
-                [ "$age" -ge "$THRESHOLD_STUCK_SECONDS" ] || continue
-                if awk -v p="$percent" 'BEGIN { exit !(p == 0) }'; then
-                  echo "Removing never-started torrent '$name' (no activity for $((age/60)) minutes)"
-                  tr -t "$id" --remove-and-delete
-                else
-                  echo "Labeling stuck torrent '$name' at $percent% as stalled (no activity for $((age/60)) minutes)"
-                  tr -t "$id" --labels stalled
-                fi
-              done
+            def rpc(method, params):
+                global SESSION_ID
+                payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+                for _ in range(2):
+                    headers = {"Authorization": AUTH, "Content-Type": "application/json"}
+                    if SESSION_ID:
+                        headers["X-Transmission-Session-Id"] = SESSION_ID
+                    request = Request(RPC_URL, data=payload, headers=headers)
+                    try:
+                        with RPC_OPENER.open(request, timeout=60) as response:
+                            body = json.load(response)
+                        if "error" in body:
+                            raise RuntimeError(body["error"])
+                        return body["result"]
+                    except HTTPError as error:
+                        if error.code != 409:
+                            raise
+                        SESSION_ID = error.headers.get("X-Transmission-Session-Id")
+                        error.close()
+                raise RuntimeError("Transmission rejected the RPC session ID")
+
+
+            def set_labels(torrent_id, labels):
+                rpc("torrent_set", {"ids": [torrent_id], "labels": labels})
+
+
+            def is_stalled(labels):
+                return any(label == "stalled" or label.endswith("-stalled") for label in labels)
+
+
+            def stall(labels):
+                return [f"{label}-stalled" for label in labels] or ["stalled"]
+
+
+            def unstall(labels):
+                return [label.removesuffix("-stalled") for label in labels if label != "stalled"]
+
+
+            fields = ["id", "name", "percent_done", "activity_date", "labels"]
+            torrents = rpc("torrent_get", {"fields": fields})["torrents"]
+            now = time.time()
+
+            for torrent in torrents:
+                name = torrent["name"]
+                labels = torrent["labels"]
+                stalled = is_stalled(labels)
+                activity = torrent["activity_date"]
+                inactive_time = now - activity if activity else None
+                percent = torrent["percent_done"] * 100
+                should_unstall = percent >= 100 or (
+                    inactive_time is not None and inactive_time < STUCK_AFTER_SECONDS
+                )
+
+                if should_unstall and not stalled:
+                    continue
+
+                if should_unstall:
+                    labels = unstall(labels)
+                    label_text = ",".join(labels) or "<none>"
+                    print(f"Restoring stalled torrent '{name}' to labels '{label_text}'")
+                    set_labels(torrent["id"], labels)
+                    continue
+
+                if inactive_time is None:
+                    continue
+
+                inactive_minutes = inactive_time // 60
+                if percent == 0:
+                    print(f"Removing never-started torrent '{name}' (no activity for {inactive_minutes:.0f} minutes)")
+                    rpc("torrent_remove", {"ids": [torrent["id"]], "delete_local_data": True})
+                    continue
+
+                if stalled:
+                    continue
+
+                labels = stall(labels)
+                label_text = ",".join(labels)
+                print(f"Labeling stuck torrent '{name}' at {percent:.1f}% as '{label_text}' (no activity for {inactive_minutes:.0f} minutes)")
+                set_labels(torrent["id"], labels)
     workload:
       main:
         podSpec:
@@ -132,7 +198,7 @@ spec:
         enabled: true
         type: configmap
         objectName: scripts
-        mountPath: /etc/periodic/15min/stuck-cleaner.sh
-        subPath: stuck-cleaner.sh
+        mountPath: /etc/periodic/15min/stuck-cleaner.py
+        subPath: stuck-cleaner.py
         defaultMode: "0755"
 {{- end }}
