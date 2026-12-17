@@ -15,6 +15,7 @@ lint: |
 platforms:
   - name: replica1
     box: cloud-image/ubuntu-26.04
+    box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/ubuntu-26.04.json
     provider_options:
       machine_virtual_size: 30
     memory: 8192
@@ -29,6 +30,7 @@ platforms:
         auto_config: true
   - name: replica2
     box: cloud-image/ubuntu-26.04
+    box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/ubuntu-26.04.json
     provider_options:
       machine_virtual_size: 30
     memory: 8192
@@ -43,6 +45,7 @@ platforms:
         auto_config: true
   - name: replica3
     box: cloud-image/ubuntu-26.04
+    box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/ubuntu-26.04.json
     provider_options:
       machine_virtual_size: 30
     memory: 8192
@@ -57,6 +60,7 @@ platforms:
         auto_config: true
   - name: replica4
     box: cloud-image/ubuntu-26.04
+    box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/ubuntu-26.04.json
     provider_options:
       machine_virtual_size: 30
     memory: 8192
@@ -71,6 +75,7 @@ platforms:
         auto_config: true
   - name: headscale1
     box: cloud-image/ubuntu-26.04
+    box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/ubuntu-26.04.json
     provider_options:
       machine_virtual_size: 30
     memory: 1024

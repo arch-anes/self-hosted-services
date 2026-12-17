@@ -40,6 +40,12 @@ steps:
       - sudo libvirtd -d
       - sudo chmod 666 /var/run/libvirt/libvirt-sock
       - ansible-galaxy install -r requirements.yml
+      - |
+        set -e
+        for box in $(vagrant box list | awk '$2 ~ /^\(libvirt,/ {print $1}' | sort -u); do
+          vagrant box update --box "$box" --provider libvirt
+          vagrant box prune --name "$box" --provider libvirt --force
+        done
       - molecule test
 
   - name: Save Vagrant box cache

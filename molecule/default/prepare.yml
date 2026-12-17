@@ -16,17 +16,3 @@
       loop: "{{ hostvars | json_query('*.direct_ip') }}"
       run_once: true  # noqa: run-once[task]
       changed_when: false
-
-- name: Update and reboot hosts
-  hosts: all
-  become: true
-  tasks:
-    - name: Update all packages
-      ansible.builtin.apt:
-        update_cache: true
-        upgrade: dist
-        autoremove: true
-        autoclean: true
-
-    - name: Reboot hosts to apply updates
-      ansible.builtin.reboot:

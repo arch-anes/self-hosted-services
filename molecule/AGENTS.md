@@ -28,7 +28,3 @@ This guide applies to the `molecule` subtree. Follow the repository-wide
 - To validate a feature branch without adding commits to it, push a temporary
   branch with the workflow temporarily enabled, then delete the branch and any
   test-only workarounds afterward.
-- `prepare.yml` upgrades all Ubuntu packages and reboots the VMs, so the kernel
-  and container runtime can change between runs. To compare against a
-  known-good baseline, hold `linux-image-virtual` and `linux-virtual` on the
-  temporary test branch only; do not pin them in normal scenario files.
