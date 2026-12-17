@@ -33,7 +33,6 @@ spec:
         data:
           stuck-cleaner.py: |
             #!/usr/bin/env python3
-            import re
             import subprocess
             import time
             from datetime import datetime
@@ -48,27 +47,45 @@ spec:
                 subprocess.run(["transmission-remote", *AUTH, *args], check=True)
 
 
-            def field(block, key):
-                match = re.search(rf"^  {re.escape(key)}:[ \t]*(.*)$", block, re.MULTILINE)
-                return match.group(1).strip() if match else ""
-
-
             def parse_torrents(output):
-                for block in output.split("NAME\n")[1:]:
-                    percent_text = field(block, "Percent Done").rstrip("%")
-                    activity_text = field(block, "Latest activity")
-                    try:
-                        activity = datetime.strptime(activity_text, "%a %b %d %H:%M:%S %Y").timestamp() if activity_text else None
-                    except ValueError:
-                        activity = None
-                    yield {
-                        "id": int(field(block, "Id")),
-                        "name": field(block, "Name"),
-                        "percent_text": percent_text,
-                        "percent": float(percent_text or 0),
-                        "activity": activity,
-                        "labels": [label.strip() for label in field(block, "Labels").split(",") if label.strip()],
-                    }
+                torrents = []
+                current = None
+                for line in output.splitlines():
+                    if line == "NAME":
+                        if current:
+                            torrents.append(current)
+                        current = {
+                            "id": None,
+                            "name": "",
+                            "percent_text": "",
+                            "percent": 0.0,
+                            "activity": None,
+                            "labels": [],
+                        }
+                        continue
+                    if current is None or ":" not in line:
+                        continue
+
+                    key, value = line.strip().split(":", 1)
+                    value = value.strip()
+                    if key == "Id":
+                        current["id"] = int(value)
+                    elif key == "Name":
+                        current["name"] = value
+                    elif key == "Percent Done":
+                        current["percent_text"] = value.rstrip("%")
+                        current["percent"] = float(current["percent_text"] or 0)
+                    elif key == "Latest activity":
+                        try:
+                            current["activity"] = datetime.strptime(value, "%a %b %d %H:%M:%S %Y").timestamp()
+                        except ValueError:
+                            pass
+                    elif key == "Labels":
+                        current["labels"] = [label.strip() for label in value.split(",") if label.strip()]
+
+                if current:
+                    torrents.append(current)
+                return torrents
 
 
             def is_stalled(labels):
