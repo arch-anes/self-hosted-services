@@ -42,25 +42,133 @@ spec:
             THRESHOLD_STUCK_SECONDS=3600
             NOW=$(date +%s)
 
+            trim() {
+              local value="$1"
+              value="${value#"${value%%[![:space:]]*}"}"
+              value="${value%"${value##*[![:space:]]}"}"
+              printf '%s' "$value"
+            }
+
+            join_by() {
+              local delimiter="$1"
+              shift
+              local first=1 item
+              for item in "$@"; do
+                if [ "$first" -eq 1 ]; then
+                  printf '%s' "$item"
+                  first=0
+                else
+                  printf '%s%s' "$delimiter" "$item"
+                fi
+              done
+            }
+
+            is_stalled_label() {
+              local labels_csv="$1" label
+              local -a labels=()
+              [ -n "$labels_csv" ] || return 1
+              IFS=',' read -r -a labels <<< "$labels_csv" || true
+              for label in "${labels[@]}"; do
+                label=$(trim "$label")
+                [ -n "$label" ] || continue
+                if [ "$label" = "stalled" ] || [[ "$label" == *-stalled ]]; then
+                  return 0
+                fi
+              done
+              return 1
+            }
+
+            stall_labels() {
+              local labels_csv="$1" label
+              local -a labels=() stalled_labels=()
+              if [ -z "$labels_csv" ]; then
+                printf 'stalled'
+                return 0
+              fi
+              IFS=',' read -r -a labels <<< "$labels_csv" || true
+              for label in "${labels[@]}"; do
+                label=$(trim "$label")
+                [ -n "$label" ] || continue
+                if [ "$label" = "stalled" ] || [[ "$label" == *-stalled ]]; then
+                  stalled_labels+=("$label")
+                else
+                  stalled_labels+=("$label-stalled")
+                fi
+              done
+              if [ "${#stalled_labels[@]}" -eq 0 ]; then
+                printf 'stalled'
+              else
+                join_by ',' "${stalled_labels[@]}"
+              fi
+            }
+
+            restore_labels() {
+              local labels_csv="$1" label
+              local -a labels=() restored_labels=()
+              [ -n "$labels_csv" ] || return 0
+              IFS=',' read -r -a labels <<< "$labels_csv" || true
+              for label in "${labels[@]}"; do
+                label=$(trim "$label")
+                [ -n "$label" ] || continue
+                case "$label" in
+                  stalled) ;;
+                  *-stalled) restored_labels+=("${label%-stalled}") ;;
+                  *) restored_labels+=("$label") ;;
+                esac
+              done
+              if [ "${#restored_labels[@]}" -gt 0 ]; then
+                join_by ',' "${restored_labels[@]}"
+              fi
+            }
+
             tr -t all -i | awk '
-              $0 == "NAME" { if (NR > 1) print id "\t" name "\t" percent "\t" activity; id=name=percent=activity="" }
+              $0 == "NAME" {
+                if (seen) print id "\t" name "\t" percent "\t" activity "\t" labels
+                seen = 1
+                id = name = percent = activity = labels = ""
+              }
               /^  Id:/ { id=$0; sub(/^  Id:[[:space:]]*/, "", id) }
               /^  Name:/ { name=$0; sub(/^  Name:[[:space:]]*/, "", name) }
               /^  Percent Done:/ { percent=$0; sub(/^  Percent Done:[[:space:]]*/, "", percent); sub(/%$/, "", percent) }
               /^  Latest activity:/ { activity=$0; sub(/^  Latest activity:[[:space:]]*/, "", activity) }
-              END { if (NR > 0) print id "\t" name "\t" percent "\t" activity }
-            ' | while IFS=$'\t' read -r id name percent activity; do
-                [ "$percent" = "100" ] && continue
-                [ -n "$activity" ] || continue
-                activity_sec=$(date -d "$activity" +%s 2>/dev/null) || continue
+              /^  Labels:/ { labels=$0; sub(/^  Labels:[[:space:]]*/, "", labels); gsub(/,[[:space:]]+/, ",", labels) }
+              END { if (seen) print id "\t" name "\t" percent "\t" activity "\t" labels }
+            ' | while IFS=$'\t' read -r id name percent activity labels; do
+                complete=0
+                if awk -v p="$percent" 'BEGIN { exit !(p + 0 >= 100) }'; then
+                  complete=1
+                fi
+
+                fresh=0
+                activity_sec=""
+                if [ -n "$activity" ]; then
+                  activity_sec=$(date -d "$activity" +%s 2>/dev/null || true)
+                  if [ -n "$activity_sec" ] && [ $(( NOW - activity_sec )) -lt "$THRESHOLD_STUCK_SECONDS" ]; then
+                    fresh=1
+                  fi
+                fi
+
+                if [ "$complete" -eq 1 ] || [ "$fresh" -eq 1 ]; then
+                  if is_stalled_label "$labels"; then
+                    restored=$(restore_labels "$labels")
+                    echo "Restoring stalled torrent '$name' to labels '${restored:-<none>}'"
+                    tr -t "$id" --labels "$restored"
+                  fi
+                  continue
+                fi
+
+                [ -n "$activity_sec" ] || continue
+
                 age=$(( NOW - activity_sec ))
                 [ "$age" -ge "$THRESHOLD_STUCK_SECONDS" ] || continue
-                if awk -v p="$percent" 'BEGIN { exit !(p == 0) }'; then
+
+                if awk -v p="$percent" 'BEGIN { exit !(p + 0 == 0) }'; then
                   echo "Removing never-started torrent '$name' (no activity for $((age/60)) minutes)"
                   tr -t "$id" --remove-and-delete
-                else
-                  echo "Labeling stuck torrent '$name' at $percent% as stalled (no activity for $((age/60)) minutes)"
-                  tr -t "$id" --labels stalled
+                elif ! is_stalled_label "$labels"; then
+                  stalled=$(stall_labels "$labels")
+                  echo "Labeling stuck torrent '$name' at $percent% as '${stalled}' (no activity for $((age/60)) minutes)"
+                  tr -t "$id" --labels "$stalled"
                 fi
               done
     workload:
