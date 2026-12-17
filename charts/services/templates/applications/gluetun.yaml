@@ -69,9 +69,10 @@ spec:
               labels:
                 app: gluetun
             spec:
-              containers:
+              initContainers:
                 - name: vpn
                   image: ghcr.io/qdm12/gluetun:v3.41.3
+                  restartPolicy: Always
                   securityContext:
                     privileged: true
                     capabilities:
@@ -103,6 +104,14 @@ spec:
                         secretKeyRef:
                           name: gluetun
                           key: server_countries
+                  startupProbe:
+                    exec:
+                      command:
+                        - /gluetun-entrypoint
+                        - healthcheck
+                    periodSeconds: 5
+                    timeoutSeconds: 5
+                    failureThreshold: 60
                   readinessProbe:
                     exec:
                       command:
@@ -111,6 +120,7 @@ spec:
                     periodSeconds: 5
                     timeoutSeconds: 5
                     failureThreshold: 3
+              containers:
                 - name: socks5
                   image: ghcr.io/heiher/hev-socks5-server:2.15.0
                   ports:

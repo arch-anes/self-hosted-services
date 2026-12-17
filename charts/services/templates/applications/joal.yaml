@@ -138,8 +138,9 @@ spec:
                 app: joal
                 networking.arch-anes.io/egress.tunnel: "true"
             spec:
-              containers:
+              initContainers:
                 {{- include "tunnel.deployment.container" . | nindent 16 }}
+              containers:
                 - name: joal
                   image: anthonyraymond/joal:2.1.37
                   command: ["bash"]

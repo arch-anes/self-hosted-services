@@ -146,8 +146,9 @@ spec:
                         values:
                           - jellyfin
                   topologyKey: "kubernetes.io/hostname"
-          containers:
+          initContainers:
             {{- include "tunnel.truecharts.container" . | nindent 12 }}
+          containers:
             main:
               env:
                 FILE__USER: /secrets/transmission/username

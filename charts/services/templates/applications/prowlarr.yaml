@@ -34,8 +34,9 @@ spec:
         podSpec:
           labels:
             networking.arch-anes.io/egress.tunnel: "true"
-          containers:
+          initContainers:
             {{- include "tunnel.truecharts.container" . | nindent 12 }}
+          containers:
             main:
               env:
                 PROWLARR__APP__THEME: dark

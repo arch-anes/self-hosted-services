@@ -8,7 +8,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://oci.trueforge.org/truecharts/flaresolverr
-  version: 19.1.0
+  version: 19.3.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -21,8 +21,9 @@ spec:
         podSpec:
           labels:
             networking.arch-anes.io/egress.tunnel: "true"
-          containers:
+          initContainers:
             {{- include "tunnel.truecharts.container" . | nindent 12 }}
+          containers:
             main:
               probes:
                 readiness:

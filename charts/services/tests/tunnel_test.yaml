@@ -1,0 +1,67 @@
+suite: tunnel sidecar
+templates:
+  - applications/joal.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applications:
+    joal:
+      enabled: true
+    gluetun:
+      enabled: true
+tests:
+  - it: renders the tunnel as a native sidecar init container
+    documentIndex: 0
+    asserts:
+      - lengthEqual:
+          path: spec.values.objects[4].spec.template.spec.initContainers
+          count: 1
+      - equal:
+          path: spec.values.objects[4].spec.template.spec.initContainers[0].name
+          value: tunnel
+      - equal:
+          path: spec.values.objects[4].spec.template.spec.initContainers[0].restartPolicy
+          value: Always
+      - equal:
+          path: spec.values.objects[4].spec.template.spec.initContainers[0].startupProbe.exec.command[2]
+          value: test -f /success
+      - equal:
+          path: spec.values.objects[4].spec.template.spec.containers[0].name
+          value: joal
+---
+suite: TrueCharts tunnel native sidecar
+templates:
+  - applications/transmission.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applications:
+    transmission:
+      enabled: true
+    gluetun:
+      enabled: true
+tests:
+  - it: renders the tunnel as a native sidecar init container
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.values.workload.main.podSpec.initContainers.tunnel.restartPolicy
+          value: Always
+      - equal:
+          path: spec.values.workload.main.podSpec.initContainers.tunnel.type
+          value: init
+      - equal:
+          path: spec.values.workload.main.podSpec.initContainers.tunnel.probes.startup.enabled
+          value: true
+      - equal:
+          path: spec.values.workload.main.podSpec.initContainers.tunnel.probes.startup.type
+          value: exec
+      - equal:
+          path: spec.values.workload.main.podSpec.initContainers.tunnel.probes.startup.command
+          value:
+            - /bin/sh
+            - -c
+            - test -f /success
+      - equal:
+          path: spec.values.workload.main.podSpec.initContainers.tunnel.probes.startup.spec.periodSeconds
+          value: 2
+      - notExists:
+          path: spec.values.workload.main.podSpec.containers.tunnel

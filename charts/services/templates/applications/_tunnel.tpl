@@ -46,10 +46,20 @@ capabilities:
 - name: tunnel
   image: {{ include "tunnel.image.ref" . }}
   imagePullPolicy: {{ include "tunnel.image.pullPolicy" . }}
+  restartPolicy: Always
   securityContext:
   {{- include "tunnel.securityContext" . | nindent 4 }}
   resources:
   {{- include "tunnel.resources" . | nindent 4 }}
+  startupProbe:
+    exec:
+      command:
+        - /bin/sh
+        - -c
+        - test -f /success
+    periodSeconds: 2
+    timeoutSeconds: 1
+    failureThreshold: 30
   env:
   {{- include "tunnel.env.list" . | nindent 4 }}
 {{- end -}}
@@ -65,13 +75,25 @@ tunnelImage:
 {{- define "tunnel.truecharts.container" -}}
 tunnel:
   enabled: true
+  type: init
+  restartPolicy: Always
   probes:
     liveness:
       enabled: false
     readiness:
       enabled: false
     startup:
-      enabled: false
+      enabled: true
+      type: exec
+      command:
+        - /bin/sh
+        - -c
+        - test -f /success
+      spec:
+        initialDelaySeconds: 0
+        periodSeconds: 2
+        timeoutSeconds: 1
+        failureThreshold: 30
   imageSelector: tunnelImage
   securityContext:
   {{- include "tunnel.securityContext" . | nindent 4 }}

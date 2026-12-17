@@ -1,0 +1,26 @@
+suite: gluetun native sidecar
+templates:
+  - applications/gluetun.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applications:
+    gluetun:
+      enabled: true
+tests:
+  - it: runs the VPN as a native sidecar before socks5 starts
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.values.objects[2].spec.template.spec.initContainers[0].name
+          value: vpn
+      - equal:
+          path: spec.values.objects[2].spec.template.spec.initContainers[0].restartPolicy
+          value: Always
+      - equal:
+          path: spec.values.objects[2].spec.template.spec.initContainers[0].startupProbe.exec.command
+          value:
+            - /gluetun-entrypoint
+            - healthcheck
+      - equal:
+          path: spec.values.objects[2].spec.template.spec.containers[0].name
+          value: socks5
