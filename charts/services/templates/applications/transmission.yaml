@@ -38,9 +38,10 @@ spec:
             import time
             from pathlib import Path
             from urllib.error import HTTPError
-            from urllib.request import Request, urlopen
+            from urllib.request import ProxyHandler, Request, build_opener
 
-            RPC_URL = "http://localhost:9091/transmission/rpc"
+            RPC_URL = "http://127.0.0.1:9091/transmission/rpc"
+            RPC_OPENER = build_opener(ProxyHandler({}))
             STUCK_AFTER_SECONDS = 3600
             SECRETS = Path("/secrets/transmission")
             USERNAME = (SECRETS / "username").read_text().rstrip("\r\n")
@@ -58,7 +59,7 @@ spec:
                         headers["X-Transmission-Session-Id"] = SESSION_ID
                     request = Request(RPC_URL, data=payload, headers=headers)
                     try:
-                        with urlopen(request, timeout=60) as response:
+                        with RPC_OPENER.open(request, timeout=60) as response:
                             body = json.load(response)
                         if "error" in body:
                             raise RuntimeError(body["error"])
