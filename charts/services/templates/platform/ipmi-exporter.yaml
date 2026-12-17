@@ -117,7 +117,7 @@ metadata:
 spec:
   chart: prometheus-ipmi-exporter
   repo: https://prometheus-community.github.io/helm-charts
-  version: 0.8.2
+  version: 0.9.0
   targetNamespace: platform
   serverSide: "true"
   forceConflicts: true
