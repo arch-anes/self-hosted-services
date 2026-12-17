@@ -98,7 +98,7 @@ spec:
                 return [label if label == "stalled" or label.endswith("-stalled") else f"{label}-stalled" for label in labels]
 
 
-            def restore(labels):
+            def unstall(labels):
                 return [label.removesuffix("-stalled") for label in labels if label != "stalled"]
 
 
@@ -112,25 +112,31 @@ spec:
 
             for torrent in parse_torrents(output):
                 name = torrent["name"]
+                labels = torrent["labels"]
+                stalled = is_stalled(labels)
                 age = None if torrent["activity"] is None else now - torrent["activity"]
+                should_unstall = torrent["percent"] >= 100 or (age is not None and age < THRESHOLD_STUCK_SECONDS)
 
-                if torrent["percent"] >= 100 or (age is not None and age < THRESHOLD_STUCK_SECONDS):
-                    if is_stalled(torrent["labels"]):
-                        labels = ",".join(restore(torrent["labels"]))
-                        print(f"Restoring stalled torrent '{name}' to labels '{labels or '<none>'}'")
-                        transmission_remote("-t", str(torrent["id"]), "--labels", labels)
+                if should_unstall and stalled:
+                    labels = ",".join(unstall(labels))
+                    print(f"Restoring stalled torrent '{name}' to labels '{labels or '<none>'}'")
+                    transmission_remote("-t", str(torrent["id"]), "--labels", labels)
                     continue
 
-                if age is None:
+                if should_unstall or age is None:
                     continue
 
                 if torrent["percent"] == 0:
                     print(f"Removing never-started torrent '{name}' (no activity for {age // 60:.0f} minutes)")
                     transmission_remote("-t", str(torrent["id"]), "--remove-and-delete")
-                elif not is_stalled(torrent["labels"]):
-                    labels = ",".join(stall(torrent["labels"]))
-                    print(f"Labeling stuck torrent '{name}' at {torrent['percent_text']}% as '{labels}' (no activity for {age // 60:.0f} minutes)")
-                    transmission_remote("-t", str(torrent["id"]), "--labels", labels)
+                    continue
+
+                if stalled:
+                    continue
+
+                labels = ",".join(stall(labels))
+                print(f"Labeling stuck torrent '{name}' at {torrent['percent_text']}% as '{labels}' (no activity for {age // 60:.0f} minutes)")
+                transmission_remote("-t", str(torrent["id"]), "--labels", labels)
     workload:
       main:
         podSpec:
