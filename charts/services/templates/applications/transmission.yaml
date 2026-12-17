@@ -31,73 +31,89 @@ spec:
       scripts:
         enabled: true
         data:
-          stuck-cleaner.sh: |
-            #!/bin/bash
-            set -euo pipefail
+          stuck-cleaner.py: |
+            #!/usr/bin/env python3
+            import re
+            import subprocess
+            import time
+            from datetime import datetime
+            from pathlib import Path
 
-            USERNAME=$(cat /secrets/transmission/username)
-            PASSWORD=$(cat /secrets/transmission/password)
-            tr() { transmission-remote -n "$USERNAME:$PASSWORD" "$@"; }
+            THRESHOLD_STUCK_SECONDS = 3600
+            SECRETS = Path("/secrets/transmission")
+            AUTH = ["-n", ":".join((SECRETS / name).read_text().rstrip("\r\n") for name in ("username", "password"))]
 
-            THRESHOLD_STUCK_SECONDS=3600
-            NOW=$(date +%s)
 
-            is_stalled_label() {
-              [[ ",$1," == *,stalled,* || ",$1," == *-stalled,* ]]
-            }
+            def tr(*args):
+                subprocess.run(["transmission-remote", *AUTH, *args], check=True)
 
-            stall_labels() {
-              if [ -z "$1" ]; then printf 'stalled'; else printf '%s' "${1//,/-stalled,}-stalled"; fi
-            }
 
-            restore_labels() {
-              local labels="${1//,stalled/}"
-              labels="${labels#stalled,}"
-              if [ "$labels" = "stalled" ]; then labels=""; fi
-              printf '%s' "${labels//-stalled/}"
-            }
+            def field(block, key):
+                match = re.search(rf"^  {re.escape(key)}:[ \t]*(.*)$", block, re.MULTILINE)
+                return match.group(1).strip() if match else ""
 
-            tr -t all -i | awk '
-              function emit() {
-                print id "\t" name "\t" percent "\t" activity "\t" (percent + 0 >= 100) "\t" (percent + 0 == 0) "\t" labels
-              }
-              $0 == "NAME" {
-                if (seen) emit()
-                seen = 1; id = name = percent = activity = labels = ""
-              }
-              /^  Id:/ { id=$0; sub(/^  Id:[[:space:]]*/, "", id) }
-              /^  Name:/ { name=$0; sub(/^  Name:[[:space:]]*/, "", name) }
-              /^  Percent Done:/ { percent=$0; sub(/^  Percent Done:[[:space:]]*/, "", percent); sub(/%$/, "", percent) }
-              /^  Latest activity:/ { activity=$0; sub(/^  Latest activity:[[:space:]]*/, "", activity) }
-              /^  Labels:/ { labels=$0; sub(/^  Labels:[[:space:]]*/, "", labels); gsub(/[[:space:]]+/, "", labels) }
-              END { if (seen) emit() }
-            ' | while IFS=$'\t' read -r id name percent activity complete zero labels; do
-                age=""
-                if [ -n "$activity" ]; then
-                  activity_sec=$(date -d "$activity" +%s 2>/dev/null || true)
-                  if [ -n "$activity_sec" ]; then age=$(( NOW - activity_sec )); fi
-                fi
 
-                if { [ -n "$age" ] && [ "$age" -lt "$THRESHOLD_STUCK_SECONDS" ]; } || [ "$complete" -eq 1 ]; then
-                  if is_stalled_label "$labels"; then
-                    restored=$(restore_labels "$labels")
-                    echo "Restoring stalled torrent '$name' to labels '${restored:-<none>}'"
-                    tr -t "$id" --labels "$restored"
-                  fi
-                  continue
-                fi
+            def parse_torrents(output):
+                for block in output.split("NAME\n")[1:]:
+                    percent_text = field(block, "Percent Done").rstrip("%")
+                    activity_text = field(block, "Latest activity")
+                    try:
+                        activity = datetime.strptime(activity_text, "%a %b %d %H:%M:%S %Y").timestamp() if activity_text else None
+                    except ValueError:
+                        activity = None
+                    yield {
+                        "id": int(field(block, "Id")),
+                        "name": field(block, "Name"),
+                        "percent_text": percent_text,
+                        "percent": float(percent_text or 0),
+                        "activity": activity,
+                        "labels": [label.strip() for label in field(block, "Labels").split(",") if label.strip()],
+                    }
 
-                [ -n "$age" ] || continue
 
-                if [ "$zero" -eq 1 ]; then
-                  echo "Removing never-started torrent '$name' (no activity for $((age/60)) minutes)"
-                  tr -t "$id" --remove-and-delete
-                elif ! is_stalled_label "$labels"; then
-                  stalled=$(stall_labels "$labels")
-                  echo "Labeling stuck torrent '$name' at $percent% as '${stalled}' (no activity for $((age/60)) minutes)"
-                  tr -t "$id" --labels "$stalled"
-                fi
-              done
+            def is_stalled(labels):
+                return any(label == "stalled" or label.endswith("-stalled") for label in labels)
+
+
+            def stall(labels):
+                if not labels:
+                    return ["stalled"]
+                return [label if label == "stalled" or label.endswith("-stalled") else f"{label}-stalled" for label in labels]
+
+
+            def restore(labels):
+                return [label.removesuffix("-stalled") for label in labels if label != "stalled"]
+
+
+            output = subprocess.run(
+                ["transmission-remote", *AUTH, "-t", "all", "-i"],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+            now = time.time()
+
+            for torrent in parse_torrents(output):
+                name = torrent["name"]
+                age = None if torrent["activity"] is None else now - torrent["activity"]
+
+                if torrent["percent"] >= 100 or (age is not None and age < THRESHOLD_STUCK_SECONDS):
+                    if is_stalled(torrent["labels"]):
+                        labels = ",".join(restore(torrent["labels"]))
+                        print(f"Restoring stalled torrent '{name}' to labels '{labels or '<none>'}'")
+                        tr("-t", str(torrent["id"]), "--labels", labels)
+                    continue
+
+                if age is None:
+                    continue
+
+                if torrent["percent"] == 0:
+                    print(f"Removing never-started torrent '{name}' (no activity for {age // 60:.0f} minutes)")
+                    tr("-t", str(torrent["id"]), "--remove-and-delete")
+                elif not is_stalled(torrent["labels"]):
+                    labels = ",".join(stall(torrent["labels"]))
+                    print(f"Labeling stuck torrent '{name}' at {torrent['percent_text']}% as '{labels}' (no activity for {age // 60:.0f} minutes)")
+                    tr("-t", str(torrent["id"]), "--labels", labels)
     workload:
       main:
         podSpec:
@@ -167,7 +183,7 @@ spec:
         enabled: true
         type: configmap
         objectName: scripts
-        mountPath: /etc/periodic/15min/stuck-cleaner.sh
-        subPath: stuck-cleaner.sh
+        mountPath: /etc/periodic/15min/stuck-cleaner.py
+        subPath: stuck-cleaner.py
         defaultMode: "0755"
 {{- end }}
