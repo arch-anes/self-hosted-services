@@ -22,3 +22,7 @@ This guide applies to the `scripts` subtree. Follow the repository-wide
 Use the Python checks in
 [`../.woodpecker/lint.yaml`](../.woodpecker/lint.yaml) as the canonical
 validation flow.
+
+- If a CRDs-catalog schema is outdated and causes validation to fail, raise a
+  PR against https://github.com/abelfodil/CRDs-catalog to update it upstream.
+  Do not vendor schema copies in this repository.

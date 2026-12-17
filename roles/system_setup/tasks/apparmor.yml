@@ -1,0 +1,52 @@
+# code: language=ansible
+---
+
+- name: Disable host AppArmor profiles that collide with container binaries
+  become: true
+  when: ansible_facts['distribution'] == 'Ubuntu'
+  vars:
+    system_setup_apparmor_disabled_profiles:
+      - transmission
+      - firefox
+      - chrome
+      - mosquitto
+  block:
+    - name: Ensure AppArmor disable directory exists
+      ansible.builtin.file:
+        path: /etc/apparmor.d/disable
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Find host AppArmor profiles to disable
+      ansible.builtin.stat:
+        path: "/etc/apparmor.d/{{ item }}"
+      loop: "{{ system_setup_apparmor_disabled_profiles }}"
+      register: system_setup_apparmor_profile_stats
+
+    - name: Disable unused host AppArmor profiles
+      ansible.builtin.file:
+        src: "/etc/apparmor.d/{{ item.item }}"
+        dest: "/etc/apparmor.d/disable/{{ item.item }}"
+        state: link
+        force: true
+      loop: "{{ system_setup_apparmor_profile_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stat.exists
+
+    # Profiles stay loaded in the kernel until removed, and removal fails if a
+    # profile is not currently loaded, so tolerate already-unloaded profiles.
+    - name: Unload disabled host AppArmor profiles
+      ansible.builtin.command:
+        argv:
+          - /usr/sbin/apparmor_parser
+          - -R
+          - "/etc/apparmor.d/{{ item.item }}"
+      loop: "{{ system_setup_apparmor_profile_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stat.exists
+      changed_when: false
+      failed_when: false

@@ -15,6 +15,7 @@
           - htop
           - kexec-tools
           - nnn
+          - python3-kubernetes
           - rasdaemon
           - rsync
           - sanoid

@@ -8,7 +8,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://oci.trueforge.org/truecharts/bazarr
-  version: 27.1.0
+  version: 27.2.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -78,7 +78,7 @@ spec:
                     expandObjectName: false
                 BAZARR_CONFIG_postgresql__password:
                   secretKeyRef:
-                    name: postgresql-pguser-bazarr
+                    name: {{ include "postgresql.secretName" (dict "user" "bazarr") }}
                     key: password
                     expandObjectName: false
                 PGSSLMODE: verify-full
@@ -125,14 +125,7 @@ spec:
             hosts:
               - bazarr.{{ .Values.fqdn }}
     persistence:
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
-        defaultMode: "0400"
+      {{- include "postgresql.tlsPersistence" (dict "user" "bazarr") | nindent 6 }}
       seed:
         enabled: true
         type: "configmap"
@@ -271,7 +264,7 @@ spec:
             postgresql:
               database: bazarr
               enabled: true
-              host: postgresql-primary
+              host: {{ include "postgresql.host" $ }}
               port: 5432
               username: bazarr
             radarr:

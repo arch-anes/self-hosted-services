@@ -61,13 +61,13 @@ spec:
                 HBOX_STORAGE_CONN_STRING: "s3://homebox?endpoint=http://minio&disable_https=true&use_path_style=true&region=us-east-1"
                 {{- end }}
                 HBOX_DATABASE_DRIVER: postgres
-                HBOX_DATABASE_HOST: postgresql-primary
+                HBOX_DATABASE_HOST: {{ include "postgresql.host" $ }}
                 HBOX_DATABASE_PORT: "5432"
                 HBOX_DATABASE_DATABASE: homebox
                 HBOX_DATABASE_USERNAME: homebox
                 HBOX_DATABASE_PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-homebox
+                    name: {{ include "postgresql.secretName" (dict "user" "homebox") }}
                     key: password
                     expandObjectName: false
                 HBOX_DATABASE_SSL_MODE: verify-full
@@ -124,13 +124,7 @@ spec:
         enabled: {{ include "app.enabled" (list . "minio") | default false }}
         type: pvc
         storageClass: local-path-persistent-namespaced
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
+      {{- include "postgresql.tlsPersistence" (dict "user" "homebox") | nindent 6 }}
     dependencies:
       postgresql:
         enabled: false

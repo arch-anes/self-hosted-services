@@ -23,24 +23,21 @@ metadata:
   name: stalwart
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: stalwart
-  repo: https://arch-anes.github.io/charts
-  version: 2.4.5
+  chart: oci://ghcr.io/arch-anes/charts/stalwart
+  version: 3.1.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
   values:
     fullnameOverride: stalwart
     replicaCount: 1
-    podAnnotations:
-      secret.reloader.stakater.com/reload: "{{ .Values.fqdn }}-tls,postgresql-cluster-cert"
     certificate:
       secretName: "{{ .Values.fqdn }}-tls"
       certmanager:
         enabled: false
     config:
       "@type": PostgreSql
-      host: postgresql-primary
+      host: {{ include "postgresql.host" $ }}
       database: stalwart
       authUsername: stalwart
       authSecret:
@@ -279,7 +276,7 @@ spec:
       - name: POSTGRESQL_PASSWORD
         valueFrom:
           secretKeyRef:
-            name: postgresql-pguser-stalwart
+            name: {{ include "postgresql.secretName" (dict "user" "stalwart") }}
             key: password
       - name: STALWART_RECOVERY_ADMIN
         valueFrom:
@@ -332,13 +329,6 @@ spec:
         passwordSecret:
           name: stalwart
           key: default-admin-password
-    nats:
-      enabled: false
-      config: {}
-      promExporter:
-        enabled: {{ include "metrics.enabled" . | default false }}
-        podMonitor:
-          enabled: {{ include "metrics.enabled" . | default false }}
     ingress:
       enabled: true
       annotations:
@@ -404,16 +394,11 @@ spec:
     volumes:
       - name: logs
         emptyDir: {}
-      - name: postgresql-certs
-        secret:
-          secretName: postgresql-cluster-cert
-          defaultMode: 256 # 0400
+      {{- include "postgresql.tlsVolume" (dict "user" "stalwart") | nindent 6 }}
     volumeMounts:
       - name: logs
         mountPath: /var/log/stalwart
-      - name: postgresql-certs
-        mountPath: /etc/postgres/tls
-        readOnly: true
+      {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
     extraManifests:
       {{- if include "metrics.enabled" . }}
       - apiVersion: external-secrets.io/v1

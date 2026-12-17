@@ -83,3 +83,23 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: networking-egress-tunnel
+  namespace: "{{ .Values.applicationsNamespace }}"
+spec:
+  podSelector:
+    matchLabels:
+      networking.arch-anes.io/egress.tunnel: "true"
+  policyTypes:
+    - Egress
+  egress:
+    {{- include "netpol.dns-egress" . | nindent 4 }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "{{ .Values.applicationsNamespace }}"
+          podSelector: {}

@@ -84,6 +84,7 @@ applications:
     #     inputFormat: mjpeg
     #     videoSize: 1920x1080
     #     framerate: 30
+    #     rtspAuth: true
   gotify: {}
   #   enabled: true
   #   private: false
@@ -185,10 +186,6 @@ applications:
     private: true
   postgresql:
     # enabled: true
-    additionalUsers:
-      - name: exampleUser1
-        password:
-          type: AlphaNumeric
     remoteBackupLocation:
       s3:
         bucket: "some-bucket"

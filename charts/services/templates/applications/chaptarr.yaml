@@ -8,7 +8,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://oci.trueforge.org/truecharts/chaptarr
-  version: 1.2.0
+  version: 1.3.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -40,7 +40,7 @@ spec:
                 CHAPTARR__APP__THEME: dark
                 CHAPTARR__AUTH__METHOD: Forms
                 CHAPTARR__AUTH__REQUIRED: Enabled
-                CHAPTARR__POSTGRES__HOST: postgresql-primary
+                CHAPTARR__POSTGRES__HOST: {{ include "postgresql.host" $ }}
                 CHAPTARR__POSTGRES__PORT: "5432"
                 CHAPTARR__POSTGRES__MAINDB: chaptarr-main
                 CHAPTARR__POSTGRES__LOGDB: chaptarr-log
@@ -48,7 +48,7 @@ spec:
                 CHAPTARR__POSTGRES__USER: chaptarr
                 CHAPTARR__POSTGRES__PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-chaptarr
+                    name: {{ include "postgresql.secretName" (dict "user" "chaptarr") }}
                     key: password
                     expandObjectName: false
                 CHAPTARR__AUTH__APIKEY:
@@ -103,14 +103,7 @@ spec:
             hosts:
               - chaptarr.{{ .Values.fqdn }}
     persistence:
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
-        defaultMode: "0400"
+      {{- include "postgresql.tlsPersistence" (dict "user" "chaptarr") | nindent 6 }}
       config:
         type: emptyDir
       multimedia:

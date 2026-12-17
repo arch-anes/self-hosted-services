@@ -38,7 +38,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/charts/services/templates/(?:.+/)?postgresql\\.yaml$/"
+        "/charts/services/templates/(?:.+/)?pgo\\.yaml$/"
       ],
       "matchStrings": [
         "postgres_\\d+:\\s*\\n\\s*image:\\s*(?<depName>[^:]+):(?<currentValue>[^\\s]+)"
@@ -184,6 +184,17 @@
       ],
       "changelogUrl": "https://github.com/trueforge-org/truecharts/commits/master/charts/stable/{{depName}}",
       "commitMessageExtra": "from {{currentVersion}} -> {{newVersion}} ([changelog](https://github.com/trueforge-org/truecharts/commits/master/charts/stable/{{depName}}))"
+    },
+    {
+      "description": "Gotify TrueCharts chart versioning",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "gotify",
+        "**/gotify"
+      ],
+      "allowedVersions": "<14"
     },
     {
       "matchPackageNames": [

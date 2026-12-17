@@ -543,43 +543,6 @@
       },
       "additionalProperties": true
     },
-    "pgUser": {
-      "type": "object",
-      "title": "PostgreSQL user",
-      "description": "Additional PostgreSQL user passed through to the PGO cluster.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "title": "Name",
-          "description": "User name."
-        },
-        "password": {
-          "type": "object",
-          "title": "Password",
-          "description": "Password generation settings.",
-          "properties": {
-            "type": {
-              "type": "string",
-              "title": "Type",
-              "description": "Password generation type, for example AlphaNumeric."
-            }
-          },
-          "additionalProperties": true
-        },
-        "databases": {
-          "type": "array",
-          "title": "Databases",
-          "description": "Databases owned by this user.",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "additionalProperties": true,
-      "required": [
-        "name"
-      ]
-    },
     "pgBackup": {
       "type": "object",
       "title": "PostgreSQL remote backup location",
@@ -882,6 +845,12 @@
                 "description": "V4L2 capture frame rate.",
                 "minimum": 1,
                 "maximum": 120
+              },
+              "rtspAuth": {
+                "type": "boolean",
+                "title": "RTSP authentication",
+                "description": "Require the API credentials on the device RTSP stream. Disable to let internal apps read the stream without authentication.",
+                "default": true
               }
             },
             "required": [
@@ -924,14 +893,6 @@
         },
         "private": {
           "$ref": "#/definitions/private"
-        },
-        "additionalUsers": {
-          "type": "array",
-          "title": "Additional users",
-          "description": "Additional PostgreSQL users passed through to the PGO cluster.",
-          "items": {
-            "$ref": "#/definitions/pgUser"
-          }
         },
         "remoteBackupLocation": {
           "$ref": "#/definitions/pgBackup"

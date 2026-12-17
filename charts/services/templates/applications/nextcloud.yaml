@@ -149,13 +149,9 @@ spec:
         - name: PGSSLKEY
           value: /etc/postgres/tls/tls.key
       extraVolumes:
-        - name: postgresql-certs
-          secret:
-            secretName: postgresql-cluster-cert
-            defaultMode: 0400
+        {{- include "postgresql.tlsVolume" (dict "user" "nextcloud") | nindent 8 }}
       extraVolumeMounts:
-        - name: postgresql-certs
-          mountPath: /etc/postgres/tls
+        {{- include "postgresql.tlsMount" (dict) | nindent 8 }}
       podSecurityContext:
         fsGroup: 82
         fsGroupChangePolicy: OnRootMismatch
@@ -164,11 +160,11 @@ spec:
     externalDatabase:
       enabled: true
       type: postgresql
-      host: postgresql-primary
+      host: {{ include "postgresql.host" $ }}
       database: nextcloud
       existingSecret:
         enabled: true
-        secretName: postgresql-pguser-nextcloud
+        secretName: {{ include "postgresql.secretName" (dict "user" "nextcloud") }}
         usernameKey: user
         passwordKey: password
     cronjob:

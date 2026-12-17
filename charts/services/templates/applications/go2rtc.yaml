@@ -18,9 +18,8 @@ metadata:
   name: go2rtc
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: go2rtc
-  repo: https://arch-anes.github.io/charts
-  version: 0.1.1
+  chart: oci://ghcr.io/arch-anes/charts/go2rtc
+  version: 0.3.3
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -43,7 +42,7 @@ spec:
             {{- if .Values.applications.go2rtc.devices }}
             streams:
               {{- range .Values.applications.go2rtc.devices }}
-              {{ .name }}: "rtsp://${GO2RTC_API_USER}:${GO2RTC_API_PASSWORD}@go2rtc-{{ .name }}:8554/{{ .name }}"
+              {{ .name }}: "rtsp://{{ if dig "rtspAuth" true . }}${GO2RTC_API_USER}:${GO2RTC_API_PASSWORD}@{{ end }}go2rtc-{{ .name }}:8554/{{ .name }}"
               {{- end }}
             {{- end }}
             webrtc:
@@ -100,9 +99,8 @@ spec:
           name: go2rtc-{{ .name }}
           namespace: "{{ $.Values.applicationsNamespace }}"
         spec:
-          chart: go2rtc
-          repo: https://arch-anes.github.io/charts
-          version: 0.1.1
+          chart: oci://ghcr.io/arch-anes/charts/go2rtc
+          version: 0.3.3
           targetNamespace: "{{ $.Values.applicationsNamespace }}"
           serverSide: "true"
           forceConflicts: true
@@ -123,8 +121,10 @@ spec:
                       level: info
                     rtsp:
                       listen: ":8554"
+                      {{- if dig "rtspAuth" true . }}
                       username: ${GO2RTC_API_USER}
                       password: ${GO2RTC_API_PASSWORD}
+                      {{- end }}
                     streams:
                       {{ .name }}: "ffmpeg:device?video={{ .device }}&input_format={{ default "mjpeg" .inputFormat }}{{ if .videoSize }}&video_size={{ .videoSize }}{{ end }}{{ if .framerate }}&framerate={{ .framerate }}{{ end }}#video=copy#output=mjpeg"
                     webrtc:

@@ -51,7 +51,7 @@ spec:
                     initialDelaySeconds: 600
                 {{- end }}
               env:
-                HOST: postgresql-primary
+                HOST: {{ include "postgresql.host" $ }}
                 USER: odoo
                 DATABASE: odoo
                 PGSSLROOTCERT: /etc/postgres/tls/ca.crt
@@ -59,7 +59,7 @@ spec:
                 PGSSLKEY: /etc/postgres/tls/tls.key
                 PASSWORD:
                   secretKeyRef:
-                    name: postgresql-pguser-odoo
+                    name: {{ include "postgresql.secretName" (dict "user" "odoo") }}
                     key: password
                     expandObjectName: false
     configmap:
@@ -174,14 +174,7 @@ spec:
         targetSelector:
           main: websocket
     persistence:
-      postgresql-certs:
-        enabled: true
-        type: secret
-        objectName: postgresql-cluster-cert
-        expandObjectName: false
-        mountPath: /etc/postgres/tls
-        readOnly: true
-        defaultMode: "0400"
+      {{- include "postgresql.tlsPersistence" (dict "user" "odoo") | nindent 6 }}
       odoo:
         type: pvc
         storageClass: local-path-persistent-namespaced

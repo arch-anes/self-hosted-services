@@ -49,17 +49,17 @@ spec:
     postgresql:
       enabled: false
     externalDatabase:
-      host: postgresql-primary
+      host: {{ include "postgresql.host" $ }}
       port: 5432
       database: sparkyfitness
       auth:
-        existingSecret: postgresql-pguser-sparkyfitness
+        existingSecret: {{ include "postgresql.secretName" (dict "user" "sparkyfitness") }}
         existingSecretKeys:
           username: user
           password: password
     server:
       appDatabase:
-        existingSecret: postgresql-pguser-sparkyfitness
+        existingSecret: {{ include "postgresql.secretName" (dict "user" "sparkyfitness") }}
         existingSecretKeys:
           username: user
           password: password
@@ -85,9 +85,7 @@ spec:
               - key: ca.crt
                 path: ca.crt
       extraVolumeMounts:
-        - name: postgresql-ca
-          mountPath: /etc/ssl/postgresql
-          readOnly: true
+        {{- include "postgresql.tlsMount" (dict "name" "postgresql-ca" "mountPath" "/etc/ssl/postgresql") | nindent 8 }}
       resources:
         requests:
           memory: {{ include "app.resources.memory" (list $ "256Mi") }}

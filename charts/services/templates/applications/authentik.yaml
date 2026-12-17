@@ -16,14 +16,14 @@ spec:
   values:
     global:
       deploymentAnnotations:
-        secret.reloader.stakater.com/reload: "postgresql-pguser-authentik,smtp"
+        secret.reloader.stakater.com/reload: "{{ include "postgresql.secretName" (dict "user" "authentik") }},smtp"
       env:
         - name: AUTHENTIK_COOKIE_DOMAIN
           value: "{{ .Values.fqdn }}"
         - name: AUTHENTIK_ERROR_REPORTING__ENABLED
           value: "false"
         - name: AUTHENTIK_POSTGRESQL__HOST
-          value: "postgresql-primary"
+          value: "{{ include "postgresql.host" $ }}"
         - name: AUTHENTIK_POSTGRESQL__NAME
           value: "authentik"
         - name: AUTHENTIK_POSTGRESQL__USER
@@ -31,7 +31,7 @@ spec:
         - name: AUTHENTIK_POSTGRESQL__PASSWORD
           valueFrom:
             secretKeyRef:
-              name: postgresql-pguser-authentik
+              name: {{ include "postgresql.secretName" (dict "user" "authentik") }}
               key: password
         - name: AUTHENTIK_POSTGRESQL__SSLMODE
           value: verify-full
@@ -63,13 +63,9 @@ spec:
         - name: AUTHENTIK_EMAIL__FROM
           value: "no-reply@{{ .Values.fqdn }}"
       volumeMounts:
-        - name: postgresql-certs
-          mountPath: /etc/postgres/tls
+        {{- include "postgresql.tlsMount" (dict) | nindent 8 }}
       volumes:
-        - name: postgresql-certs
-          secret:
-            secretName: postgresql-cluster-cert
-            defaultMode: 0400
+        {{- include "postgresql.tlsVolume" (dict "user" "authentik") | nindent 8 }}
       securityContext:
         runAsUser: 0
         runAsGroup: 0

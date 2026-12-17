@@ -17,8 +17,7 @@ metadata:
   name: joal
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: generic
-  repo: https://arch-anes.github.io/charts
+  chart: oci://ghcr.io/arch-anes/charts/generic
   version: 0.2.1
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
@@ -31,7 +30,7 @@ spec:
           name: joal-clients
           namespace: "{{ .Values.applicationsNamespace }}"
         data:
-          transmission-4.1.4.client: |
+          transmission-4.1.5.client: |
             {
               "keyGenerator": {
                   "algorithm": {
@@ -60,7 +59,7 @@ spec:
               "numwant": 80,
               "numwantOnStop": 0,
               "requestHeaders": [
-                  { "name": "User-Agent", "value": "Transmission/4.1.4" },
+                  { "name": "User-Agent", "value": "Transmission/4.1.5" },
                   { "name": "Accept", "value": "*/*" },
                   { "name": "Accept-Encoding", "value": "deflate, gzip" }
               ]
@@ -137,6 +136,7 @@ spec:
                 backup.velero.io/backup-volumes: config
               labels:
                 app: joal
+                networking.arch-anes.io/egress.tunnel: "true"
             spec:
               containers:
                 {{- include "tunnel.deployment.container" . | nindent 16 }}

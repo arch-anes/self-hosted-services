@@ -479,6 +479,8 @@ spec:
           - ipmi-exporter
         {{- end }}
     kube-state-metrics:
+      metricLabelsAllowlist:
+        - "pods=[networking.arch-anes.io/egress.*]"
       rbac:
         extraRules:
           - apiGroups:
@@ -622,8 +624,7 @@ spec:
           name: pushprox-k3s-server
           namespace: kube-system
         spec:
-          chart: rancher-pushprox
-          repo: https://arch-anes.github.io/charts
+          chart: oci://ghcr.io/arch-anes/charts/rancher-pushprox
           version: 0.1.12
           targetNamespace: kube-system
           serverSide: "true"
@@ -771,8 +772,7 @@ spec:
           name: pushprox-kube-etcd
           namespace: kube-system
         spec:
-          chart: rancher-pushprox
-          repo: https://arch-anes.github.io/charts
+          chart: oci://ghcr.io/arch-anes/charts/rancher-pushprox
           version: 0.1.12
           targetNamespace: kube-system
           serverSide: "true"

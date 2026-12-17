@@ -6,8 +6,7 @@ metadata:
   name: homer-operator
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
-  chart: homer-operator
-  repo: https://arch-anes.github.io/homer-operator/
+  chart: oci://ghcr.io/arch-anes/homer-operator/homer-operator
   version: 0.3.8
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"

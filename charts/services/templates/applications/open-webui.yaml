@@ -43,7 +43,7 @@ spec:
       - name: DATABASE_TYPE
         value: postgresql
       - name: DATABASE_HOST
-        value: postgresql-primary
+        value: {{ include "postgresql.host" $ }}
       - name: DATABASE_PORT
         value: "5432"
       - name: DATABASE_NAME
@@ -53,7 +53,7 @@ spec:
       - name: DATABASE_PASSWORD
         valueFrom:
           secretKeyRef:
-            name: postgresql-pguser-open-webui
+            name: {{ include "postgresql.secretName" (dict "user" "open-webui") }}
             key: password
       - name: REDIS_HOST_PASSWORD
         valueFrom:
