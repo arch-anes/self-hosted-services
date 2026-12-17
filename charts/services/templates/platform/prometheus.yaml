@@ -479,6 +479,8 @@ spec:
           - ipmi-exporter
         {{- end }}
     kube-state-metrics:
+      metricLabelsAllowlist:
+        - "pods=[networking.arch-anes.io/egress.*]"
       rbac:
         extraRules:
           - apiGroups:

@@ -114,4 +114,103 @@ spec:
                       cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
                     limits:
                       memory: 256Mi
+      {{- if and .Values.primaryTenant (include "metrics.enabled" .) }}
+      - apiVersion: monitoring.coreos.com/v1
+        kind: PrometheusRule
+        metadata:
+          name: gluetun-egress
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          groups:
+            - name: tunnel-egress
+              rules:
+                - alert: TunnelEgressBypass
+                  annotations:
+                    description: 'Pod {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.pod {{ "}}" }} is sending {{ "{{" }} $value | humanize1024 {{ "}}" }}/s over eth0 without matching tun0 traffic.'
+                    summary: Tunneled pod is bypassing gluetun egress.
+                  expr: |-
+                    (
+                      (
+                        max by (namespace, pod) (rate(container_network_transmit_bytes_total{interface="eth0"}[1m]))
+                        > 32768
+                        and on (namespace, pod)
+                        (
+                          max by (namespace, pod) (rate(container_network_transmit_bytes_total{interface="eth0"}[1m]))
+                          / on (namespace, pod)
+                          max by (namespace, pod) (rate(container_network_transmit_bytes_total{interface="tun0"}[1m]))
+                          > 2
+                        )
+                      )
+                      or
+                      (
+                        max by (namespace, pod) (rate(container_network_transmit_bytes_total{interface="eth0"}[1m]))
+                        > 32768
+                        unless on (namespace, pod)
+                        max by (namespace, pod) (rate(container_network_transmit_bytes_total{interface="tun0"}[1m]))
+                      )
+                    )
+                    and on (namespace, pod)
+                    max by (namespace, pod) (kube_pod_labels{label_networking_arch_anes_io_egress_tunnel="true"})
+                  labels:
+                    severity: critical
+                - alert: TunnelIngressBypass
+                  annotations:
+                    description: 'Pod {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.pod {{ "}}" }} is receiving {{ "{{" }} $value | humanize1024 {{ "}}" }}/s over eth0 without matching tun0 traffic.'
+                    summary: Tunneled pod is receiving traffic directly from the pod network.
+                  expr: |-
+                    (
+                      (
+                        max by (namespace, pod) (rate(container_network_receive_bytes_total{interface="eth0"}[1m]))
+                        > 65536
+                        and on (namespace, pod)
+                        (
+                          max by (namespace, pod) (rate(container_network_receive_bytes_total{interface="eth0"}[1m]))
+                          / on (namespace, pod)
+                          max by (namespace, pod) (rate(container_network_receive_bytes_total{interface="tun0"}[1m]))
+                          > 3
+                        )
+                      )
+                      or
+                      (
+                        max by (namespace, pod) (rate(container_network_receive_bytes_total{interface="eth0"}[1m]))
+                        > 65536
+                        unless on (namespace, pod)
+                        max by (namespace, pod) (rate(container_network_receive_bytes_total{interface="tun0"}[1m]))
+                      )
+                    )
+                    and on (namespace, pod)
+                    max by (namespace, pod) (kube_pod_labels{label_networking_arch_anes_io_egress_tunnel="true"})
+                  labels:
+                    severity: critical
+                - alert: TunnelPodMissingKillSwitchLabel
+                  annotations:
+                    description: 'Pod {{ "{{" }} $labels.namespace {{ "}}" }}/{{ "{{" }} $labels.pod {{ "}}" }} runs a tunnel container without the networking.arch-anes.io/egress.tunnel label.'
+                    summary: Tunneled pod is missing its egress isolation label.
+                  expr: |-
+                    (
+                      max by (namespace, pod) (kube_pod_container_info{container=~".*tunnel$"})
+                      and on (namespace, pod)
+                      max by (namespace, pod) (kube_pod_status_phase{phase="Running"} == 1)
+                    )
+                    unless on (namespace, pod)
+                    max by (namespace, pod) (kube_pod_labels{label_networking_arch_anes_io_egress_tunnel="true"})
+                  for: 1m
+                  labels:
+                    severity: critical
+                - alert: TunnelEgressPolicyMissing
+                  annotations:
+                    description: 'Namespace {{ "{{" }} $labels.namespace {{ "}}" }} runs tunneled workloads without the networking-egress-tunnel NetworkPolicy.'
+                    summary: Tunnel egress NetworkPolicy is missing.
+                  expr: |-
+                    max by (namespace) (
+                      kube_pod_container_info{container=~".*tunnel$"}
+                      and on (namespace, pod)
+                      kube_pod_status_phase{phase="Running"} == 1
+                    )
+                    unless on (namespace)
+                    max by (namespace) (kube_networkpolicy_created{networkpolicy="networking-egress-tunnel"})
+                  for: 1m
+                  labels:
+                    severity: critical
+      {{- end }}
 {{- end }}
