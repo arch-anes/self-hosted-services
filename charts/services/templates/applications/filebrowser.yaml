@@ -1,4 +1,14 @@
 {{- if (include "app.enabled" (list . "filebrowser")) }}
+# ---
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: filebrowser
+#   namespace: "{{ .Values.applicationsNamespace }}"
+# type: Opaque
+# stringData:
+#   admin-password: "somepass"
+
 ---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
@@ -7,7 +17,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://oci.trueforge.org/truecharts/filebrowser
-  version: 15.2.0
+  version: 16.0.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -16,16 +26,24 @@ spec:
       defaultAffinity: false
     workload:
       main:
+        annotations:
+          reloader.stakater.com/auto: "true"
         podSpec:
           nodeSelector:
             nas: "true"
           annotations:
-            backup.velero.io/backup-volumes: config
+            backup.velero.io/backup-volumes: database
           containers:
             main:
               env:
-                FB_DATABASE: /config/filebrowser.db
-                FB_CONFIG: /config/filebrowser.json
+                FILEBROWSER_ADMIN_PASSWORD:
+                  secretKeyRef:
+                    name: filebrowser
+                    key: admin-password
+                    expandObjectName: false
+    secret:
+      credentials:
+        enabled: false
     resources:
       requests:
         memory: {{ include "app.resources.memory" (list $ "128Mi") }}
@@ -56,8 +74,7 @@ spec:
               - filebrowser.{{ .Values.fqdn }}
     persistence:
       config:
-        type: pvc
-        storageClass: local-path-persistent-namespaced
+        enabled: false
       data:
         enabled: true
         type: pvc
@@ -65,5 +82,7 @@ spec:
         subPath: Miscellaneous
         mountPath: /data
       database:
-        enabled: false
+        enabled: true
+        type: pvc
+        storageClass: local-path-persistent-namespaced
 {{- end }}
