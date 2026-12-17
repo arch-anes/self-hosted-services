@@ -1,0 +1,268 @@
+{{- if (include "app.enabled" (list . "forgejo")) }}
+{{- include "app.require" (list . "Forgejo" "postgresql" "PostgreSQL") -}}
+{{- include "app.require" (list . "Forgejo" "redis" "Redis") -}}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: forgejo
+  namespace: "{{ .Values.applicationsNamespace }}"
+spec:
+  chart: oci://code.forgejo.org/forgejo-helm/forgejo
+  version: 17.3.4
+  targetNamespace: "{{ .Values.applicationsNamespace }}"
+  serverSide: "true"
+  forceConflicts: true
+  values:
+    deployment:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      env:
+        - name: PGSSLMODE
+          value: verify-full
+        - name: PGSSLROOTCERT
+          value: /etc/postgres/tls/ca.crt
+        - name: PGSSLCERT
+          value: /etc/postgres/tls/tls.crt
+        - name: PGSSLKEY
+          value: /etc/postgres/tls/tls.key
+    nodeSelector:
+      # Schedule only on NAS nodes
+      nas: "true"
+    resources:
+      requests:
+        memory: {{ include "app.resources.memory" (list $ "512Mi") }}
+        cpu: {{ include "app.resources.cpu" (list $ "500m") }}
+      limits:
+        memory: 2Gi
+    initContainers:
+      resources:
+        requests:
+          memory: {{ include "app.resources.memory" (list $ "128Mi") }}
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+    persistence:
+      enabled: true
+      claimName: forgejo
+      storageClass: local-path-persistent-namespaced
+      size: 100Gi
+    extraVolumes:
+      {{- include "postgresql.tlsVolume" (dict "user" "forgejo") | nindent 6 }}
+    extraInitVolumeMounts:
+      {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
+    extraContainerVolumeMounts:
+      {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
+    ingress:
+      enabled: true
+      annotations:
+        {{- if include "app.private" (list . "forgejo") }}
+        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
+        {{- end }}
+        homer.service.name: Administration
+        homer.item.name: Forgejo
+        homer.item.logo: "https://code.forgejo.org/forgejo/forgejo/raw/branch/forgejo/assets/logo.svg"
+      hosts:
+        - host: git.{{ .Values.fqdn }}
+          paths:
+            - path: /
+              pathType: Prefix
+              port: http
+      tls:
+        - secretName: "{{ .Values.fqdn }}-tls"
+          hosts:
+            - git.{{ .Values.fqdn }}
+    gitea:
+      admin:
+        existingSecret: forgejo-admin
+        email: "forgejo@{{ .Values.fqdn }}"
+      metrics:
+        enabled: {{ include "metrics.enabled" . | default false }}
+        serviceMonitor:
+          enabled: false
+      podAnnotations:
+        backup.velero.io/backup-volumes: data
+      {{- if (include "app.enabled" (list . "authentik")) }}
+      oauth:
+        - name: authentik
+          provider: openidConnect
+          existingSecret: forgejo-oauth
+          autoDiscoverUrl: "https://auth.{{ .Values.fqdn }}/application/o/forgejo/.well-known/openid-configuration"
+      {{- end }}
+      additionalConfigFromEnvs:
+        - name: FORGEJO__DATABASE__PASSWD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "postgresql.secretName" (dict "user" "forgejo") }}
+              key: password
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: redis
+              key: redis-password
+        - name: FORGEJO__CACHE__HOST
+          value: "redis://:$(REDIS_PASSWORD)@redis-master:6379/1"
+        - name: FORGEJO__SESSION__PROVIDER_CONFIG
+          value: "redis://:$(REDIS_PASSWORD)@redis-master:6379/2"
+        - name: FORGEJO__QUEUE__CONN_STR
+          value: "redis://:$(REDIS_PASSWORD)@redis-master:6379/3"
+        - name: FORGEJO__MAILER__ENABLED
+          value: "true"
+        - name: FORGEJO__MAILER__PROTOCOL
+          value: "smtp+starttls"
+        - name: FORGEJO__MAILER__SMTP_ADDR
+          valueFrom:
+            secretKeyRef:
+              name: smtp
+              key: hostname
+        - name: FORGEJO__MAILER__SMTP_PORT
+          value: "587"
+        - name: FORGEJO__MAILER__USER
+          valueFrom:
+            secretKeyRef:
+              name: smtp
+              key: username
+        - name: FORGEJO__MAILER__PASSWD
+          valueFrom:
+            secretKeyRef:
+              name: smtp
+              key: password
+        - name: FORGEJO__MAILER__FROM
+          value: "Forgejo <no-reply@{{ .Values.fqdn }}>"
+      config:
+        database:
+          DB_TYPE: postgres
+          HOST: "{{ include "postgresql.host" $ }}:5432"
+          NAME: forgejo
+          USER: forgejo
+          SSL_MODE: verify-full
+        cache:
+          ADAPTER: redis
+        session:
+          PROVIDER: redis
+        queue:
+          TYPE: redis
+        security:
+          REVERSE_PROXY_LIMIT: 1
+          REVERSE_PROXY_TRUSTED_PROXIES: "{{ include "ip.local_proxy_ranges.string" . }}"
+        metrics:
+          ENABLED_ISSUE_BY_REPOSITORY: true
+          ENABLED_ISSUE_BY_LABEL: true
+    extraDeploy:
+      - apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: forgejo-admin
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          refreshPolicy: CreatedOnce
+          target:
+            creationPolicy: Owner
+            deletionPolicy: Retain
+            name: forgejo-admin
+            template:
+              mergePolicy: Merge
+              data:
+                username: forgejo_admin
+          dataFrom:
+            - sourceRef:
+                generatorRef:
+                  apiVersion: generators.external-secrets.io/v1alpha1
+                  kind: ClusterGenerator
+                  name: alphanumerical-password-generator
+              rewrite:
+                - transform:
+                    template: password
+      {{- if (include "metrics.enabled" .) }}
+      - apiVersion: monitoring.coreos.com/v1
+        kind: ServiceMonitor
+        metadata:
+          name: forgejo
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          jobLabel: app.kubernetes.io/name
+          selector:
+            matchLabels:
+              app.kubernetes.io/name: forgejo
+              app.kubernetes.io/instance: forgejo
+          endpoints:
+            - port: http
+              path: /metrics
+              interval: 60s
+              scrapeTimeout: 30s
+              relabelings:
+                - action: replace
+                  sourceLabels: [__meta_kubernetes_pod_name]
+                  targetLabel: instance
+      {{- end }}
+      {{- if (include "app.enabled" (list . "authentik")) }}
+      - apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: forgejo-oauth
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          refreshPolicy: CreatedOnce
+          target:
+            creationPolicy: Owner
+            deletionPolicy: Retain
+            name: forgejo-oauth
+          dataFrom:
+            - sourceRef:
+                generatorRef:
+                  apiVersion: generators.external-secrets.io/v1alpha1
+                  kind: ClusterGenerator
+                  name: alphanumerical-password-generator
+              rewrite:
+                - transform:
+                    template: key
+            - sourceRef:
+                generatorRef:
+                  apiVersion: generators.external-secrets.io/v1alpha1
+                  kind: ClusterGenerator
+                  name: huge-alphanumerical-password-generator
+              rewrite:
+                - transform:
+                    template: secret
+      - apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: forgejo-authentik-blueprint
+          namespace: "{{ .Values.applicationsNamespace }}"
+        data:
+          blueprint.yaml: |
+            # yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+            version: 1
+            metadata:
+              name: Forgejo OAuth2 Provider
+            entries:
+              - id: forgejo-provider
+                model: authentik_providers_oauth2.oauth2provider
+                identifiers:
+                  name: Provider for Forgejo
+                attrs:
+                  grant_types:
+                    - authorization_code
+                    - refresh_token
+                  authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+                  invalidation_flow: !Find [authentik_flows.flow, [slug, default-invalidation-flow]]
+                  client_type: confidential
+                  sub_mode: user_username
+                  redirect_uris:
+                    - matching_mode: strict
+                      url: "https://git.{{ .Values.fqdn }}/user/oauth2/authentik/callback"
+                  signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+                  client_id: !File /blueprints/mounted/secret-forgejo-oauth/key
+                  client_secret: !File /blueprints/mounted/secret-forgejo-oauth/secret
+                  property_mappings:
+                    - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+                    - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+                    - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+              - id: forgejo-app
+                model: authentik_core.application
+                identifiers:
+                  slug: forgejo
+                attrs:
+                  name: Forgejo
+                  provider: !KeyOf forgejo-provider
+                  policy_engine_mode: any
+      {{- end }}
+{{- end }}

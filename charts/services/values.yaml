@@ -68,6 +68,9 @@ applications:
   #   private: false
   flaresolverr: {}
   #   enabled: true
+  forgejo: {}
+  #   enabled: true
+  #   private: false
   frigate:
     # enabled: true
     # gpu_vendor: intel

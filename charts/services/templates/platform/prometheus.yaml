@@ -250,6 +250,13 @@ spec:
             revision: 2
             datasource: Prometheus
           {{- end }}
+          {{- if (include "app.enabled" (list . "forgejo")) }}
+          forgejo:
+            # renovate: depName="Gitea Dashbaord"
+            gnetId: 17802
+            revision: 3
+            datasource: Prometheus
+          {{- end }}
           {{- if (include "app.enabled" (list . "crowdsec")) }}
           crowdsec:
             # renovate: depName="Crowdsec"
