@@ -103,6 +103,14 @@ spec:
                         secretKeyRef:
                           name: gluetun
                           key: server_countries
+                  readinessProbe:
+                    exec:
+                      command:
+                        - /gluetun-entrypoint
+                        - healthcheck
+                    periodSeconds: 5
+                    timeoutSeconds: 5
+                    failureThreshold: 3
                 - name: socks5
                   image: ghcr.io/heiher/hev-socks5-server:2.15.0
                   ports:
