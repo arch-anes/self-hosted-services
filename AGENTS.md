@@ -69,8 +69,16 @@ continue to apply; this root guide takes precedence if instructions conflict.
   time.
 - You MUST keep each change focused on one feature or fix. Do not include
   opportunistic cleanup or unrelated edits.
-- If a refactor is necessary, perform it as a separate step and commit before
-  implementing the feature that depends on it.
+- You MUST NOT add a refactor, file split or merge, role or playbook
+  reorganization, schema or inventory-interface change, test-topology change,
+  or CI change unless the user requested it or the requested behavior cannot
+  work without it. When in doubt, leave it out and report it as a separate
+  follow-up instead of implementing it on the current branch.
+- Tests and CI edits MUST cover only the requested behavior. Do not add
+  unrelated scenarios, workflow steps, branch filters, skip switches, or
+  temporary testing changes as part of another task.
+- If a refactor is necessary, perform it as a separate branch and pull request,
+  then rebase the dependent feature branch on it.
 - Preserve existing user changes and do not stage or commit them as part of
   your work.
 
