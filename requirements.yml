@@ -3,10 +3,17 @@
 ---
 collections:
   - name: amazon.aws
+    version: 12.2.0
   - name: community.general
+    version: 14.1.0
   - name: ansible.posix
+    version: 2.2.2
   - name: kubernetes.core
+    version: 7.0.0
   - name: community.openwrt
+    version: 1.13.0
   - name: artis3n.tailscale
+    version: 1.2.1
 roles:
   - name: xanmanning.k3s
+    version: v3.6.4
