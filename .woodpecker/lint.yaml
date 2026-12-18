@@ -4,6 +4,7 @@ when:
   - event: push
     branch:
       - main
+      - refactor/k3s-inventory-groups
 
 steps:
   - name: Restore Helm chart cache

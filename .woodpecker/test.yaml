@@ -3,6 +3,7 @@ when:
   - event: push
     branch:
       - main
+      - refactor/k3s-inventory-groups
     path:
       - "charts/**"
       - "group_vars/**"
