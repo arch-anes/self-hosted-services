@@ -18,9 +18,7 @@
   when: not (skip_firewall_setup or manifest_only_setup)
 
 - name: Deploy manifests
-  when:
-    - k3s_control_node is defined
-    - k3s_control_node
+  when: "'server' in group_names"
   block:
     - name: Deploy helm chart
       ansible.builtin.include_tasks: apply_helm_chart.yml
@@ -30,5 +28,4 @@
   # Workaround for https://github.com/ansible/ansible/issues/11496
   when:
     - backup_keys_to_controller | default(false) | bool
-    - k3s_control_node is defined
-    - k3s_control_node
+    - "'server' in group_names"

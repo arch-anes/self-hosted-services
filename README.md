@@ -113,7 +113,6 @@ Create an inventory file such as `inventory.yml` and adapt this example to your 
 ```yml
 all:
   vars:
-    k3s_control_node: false
     skip_system_setup: false
     skip_zfs_setup: false
     skip_firewall_setup: false
@@ -135,45 +134,47 @@ all:
         crowdsec:
           enabled: false
 # There must be a minimum of 3 controllers and the number must be odd for etcd to work
+# Keep the existing primary controller first in the server group.
 k3s_cluster:
-  hosts:
-    raspi:
-      k3s_control_node: true
-      labels:
-        - local=true
-    big_manager:
-      k3s_control_node: true
-      labels:
-        - local=true
-        - nas=true
-      zfs:
-        pools:
-          - name: storage
-            vdevs:
-              - type: mirror
-                disks:
-                  - /dev/disk/by-id/wwn-0x5000...
-                  - /dev/disk/by-id/wwn-0x5000...
-            # Optional; defaults to /root/pool_name-keyfile-zfs
-            encryption_key_location: /root/storage-keyfile-zfs
-            # Optional; defaults to /storage
-            mountpoint: /storage
-            datasets:
-              - name: backups
-                recordsize: 1M
-                # Optional; snapshots are enabled by default.
-                snapshot: true
-    small_manager:
-      k3s_control_node: true
-      labels:
-        - local=true
-        - public=true
-    big_server:
-      labels:
-        - local=true
-        - runner=true
-      # Optional: advertise this host as a Tailscale exit node.
-      # tailscale_exit_node: true
+  children:
+    server:
+      hosts:
+        raspi:
+          labels:
+            - local=true
+        big_manager:
+          labels:
+            - local=true
+            - nas=true
+          zfs:
+            pools:
+              - name: storage
+                vdevs:
+                  - type: mirror
+                    disks:
+                      - /dev/disk/by-id/wwn-0x5000...
+                      - /dev/disk/by-id/wwn-0x5000...
+                # Optional; defaults to /root/pool_name-keyfile-zfs
+                encryption_key_location: /root/storage-keyfile-zfs
+                # Optional; defaults to /storage
+                mountpoint: /storage
+                datasets:
+                  - name: backups
+                    recordsize: 1M
+                    # Optional; snapshots are enabled by default.
+                    snapshot: true
+        small_manager:
+          labels:
+            - local=true
+            - public=true
+    agent:
+      hosts:
+        big_server:
+          labels:
+            - local=true
+            - runner=true
+          # Optional: advertise this host as a Tailscale exit node.
+          # tailscale_exit_node: true
 # Optional
 headscale:
   hosts:
