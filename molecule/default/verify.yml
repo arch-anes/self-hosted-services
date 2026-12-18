@@ -6,7 +6,7 @@
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
   tasks:
     - name: Verify cluster health
-      when: k3s_control_node | default(false) | bool
+      when: "'server' in group_names"
       block:
         - name: Wait for three PostgreSQL instance pods
           kubernetes.core.k8s_info:
