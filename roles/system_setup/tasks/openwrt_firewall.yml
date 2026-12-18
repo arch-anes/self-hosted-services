@@ -1,36 +1,24 @@
 # code: language=ansible
 ---
 
-- name: Allow LAN to reach Guest
+- name: Allow LAN to reach guest and IoT networks
   community.openwrt.uci:
     command: section
     config: firewall
-    name: lan_guest
+    name: "lan_{{ item.zone }}"
     type: rule
     value:
-      name: GLACL_LAN to Guest
+      name: "GLACL_LAN to {{ item.name }}"
       gl_prio: '1'
       target: ACCEPT
       src: lan
-      dest: guest
+      dest: "{{ item.zone }}"
       proto: all
       enabled: '1'
     autocommit: true
-  notify: Restart firewall
-
-- name: Allow LAN to reach IoT
-  community.openwrt.uci:
-    command: section
-    config: firewall
-    name: lan_iot
-    type: rule
-    value:
-      name: GLACL_LAN to IoT
-      gl_prio: '1'
-      target: ACCEPT
-      src: lan
-      dest: iot
-      proto: all
-      enabled: '1'
-    autocommit: true
+  loop:
+    - zone: guest
+      name: Guest
+    - zone: iot
+      name: IoT
   notify: Restart firewall
