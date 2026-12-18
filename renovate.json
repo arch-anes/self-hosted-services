@@ -98,7 +98,7 @@
         "/roles/kubernetes_cluster/tasks/main\\.yml$/"
       ],
       "matchStrings": [
-        "k3s_release_version:\\s*[\"']?(?<currentValue>v\\d+\\.\\d+\\.\\d+(?:-[a-z]+\\d+)?\\+k3s\\d+)[\"']?"
+        "kubernetes_cluster_k3s_version:\\s*[\"']?(?<currentValue>v\\d+\\.\\d+\\.\\d+(?:-[a-z]+\\d+)?\\+k3s\\d+)[\"']?"
       ],
       "datasourceTemplate": "github-releases",
       "packageNameTemplate": "k3s-io/k3s"

@@ -2,11 +2,4 @@
 
 ---
 - name: Teardown cluster
-  hosts: all
-  roles:
-    - name: Uninstall k3s
-      role: xanmanning.k3s
-      vars:
-        k3s_state: uninstalled
-        k3s_become: true
-      become: true
+  ansible.builtin.import_playbook: k3s.orchestration.reset

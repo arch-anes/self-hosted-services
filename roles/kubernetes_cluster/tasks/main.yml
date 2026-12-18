@@ -1,17 +1,12 @@
 # code: language=ansible
 ---
 
-- name: Setup firewall
+- name: Configure k3s prerequisites
   ansible.builtin.import_role:
-    name: firewall
+    name: k3s.orchestration.prereq
   vars:
-    firewall_rules:
-      - { to_port: 5001, proto: tcp, rule: allow, comment: "Spegel P2P image registry" }
-      - { to_port: 6443, proto: tcp, rule: allow, comment: "Kubernetes API Server" }
-      - { to_port: 8472, proto: udp, rule: allow, comment: "Required only for Flannel VXLAN" }
-      - { to_port: 10250, proto: tcp, rule: allow, comment: "Kubelet metrics" }
-      - { to_port: "2379:2380", proto: tcp, rule: allow, comment: "Required only for HA with embedded etcd" }
-  when: not (skip_firewall_setup or manifest_only_setup)
+    manage_firewall: "{{ not (skip_firewall_setup | default(false) | bool) }}"
+  become: true
 
 - name: Set k3s pre-config
   ansible.builtin.set_fact:
@@ -19,6 +14,7 @@
 
 - name: Set k3s config
   ansible.builtin.set_fact:
+    kubernetes_cluster_k3s_version: "v1.37.4+k3s1"
     kubernetes_cluster_k3s_agent:
       prefer-bundled-bin: true
       with-node-id: true
@@ -33,6 +29,7 @@
       node-ip: "{{ kubernetes_cluster_advertised_ip }}"
       node-label: "{{ labels }}"
       node-taint: "{{ taints }}"
+      cluster-init: "{{ inventory_hostname == groups['server'][0] }}"
       default-local-storage-path: "{{ chartValuesOverrides.storageLocation | default('/storage') }}"
       etcd-expose-metrics: true
       kubelet-arg:
@@ -47,17 +44,80 @@
   ansible.builtin.include_tasks: k3s_io.yml
   when: "'server' in group_names"
 
-- name: Install and deploy k3s
+- name: Download k3s install script
+  ansible.builtin.get_url:
+    url: https://get.k3s.io/
+    dest: /usr/local/bin/k3s-install.sh
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Install and deploy k3s server
+  when: "'server' in group_names"
   ansible.builtin.import_role:
-    name: xanmanning.k3s
+    name: k3s.orchestration.k3s_server
   vars:
-    k3s_agent: "{{ kubernetes_cluster_k3s_agent }}"
-    k3s_server: "{{ kubernetes_cluster_k3s_server }}"
-    k3s_release_version: v1.37.4+k3s1
-    k3s_become: true
-    k3s_etcd_datastore: true
-    k3s_use_unsupported_config: true
-    k3s_use_experimental: true
+    k3s_version: "{{ kubernetes_cluster_k3s_version }}"
+    api_endpoint: "{{ hostvars[groups['server'][0]].kubernetes_cluster_advertised_ip }}"
+    server_config_yaml: "{{ kubernetes_cluster_k3s_server | to_nice_yaml(indent=2) }}"
+    k3s_server_config_mode: "0600"
+    user_kubectl: false
+  become: true
+
+- name: Remove legacy k3s server token file
+  ansible.builtin.file:
+    path: /etc/rancher/k3s/cluster-token
+    state: absent
+  when: "'server' in group_names"
+  become: true
+
+- name: Migrate legacy k3s agent service
+  when: "'agent' in group_names"
+  become: true
+  block:
+    - name: Check for legacy k3s agent service unit
+      ansible.builtin.stat:
+        path: /etc/systemd/system/k3s.service
+      register: kubernetes_cluster_legacy_k3s_service
+
+    - name: Stop and disable legacy k3s agent service
+      ansible.builtin.systemd_service:
+        name: k3s
+        state: stopped
+        enabled: false
+      when: kubernetes_cluster_legacy_k3s_service.stat.exists
+      failed_when: false
+
+    - name: Remove legacy k3s agent service unit
+      ansible.builtin.file:
+        path: /etc/systemd/system/k3s.service
+        state: absent
+      when: kubernetes_cluster_legacy_k3s_service.stat.exists
+
+    - name: Remove legacy k3s agent service drop-ins
+      ansible.builtin.file:
+        path: /etc/systemd/system/k3s.service.d
+        state: absent
+
+    - name: Remove legacy k3s agent token file
+      ansible.builtin.file:
+        path: /etc/rancher/k3s/cluster-token
+        state: absent
+
+    - name: Reload systemd after removing legacy k3s agent service
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+      when: kubernetes_cluster_legacy_k3s_service.stat.exists
+
+- name: Install and deploy k3s agent
+  when: "'agent' in group_names"
+  ansible.builtin.import_role:
+    name: k3s.orchestration.k3s_agent
+  vars:
+    k3s_version: "{{ kubernetes_cluster_k3s_version }}"
+    api_endpoint: "{{ hostvars[groups['server'][0]].kubernetes_cluster_advertised_ip }}"
+    agent_config_yaml: "{{ kubernetes_cluster_k3s_agent | to_nice_yaml(indent=2) }}"
   become: true
 
 - name: Install kubernetes CLI utilities
