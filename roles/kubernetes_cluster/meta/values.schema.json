@@ -4,10 +4,6 @@
   "description": "Inventory variables consumed by the kubernetes_cluster role.",
   "type": "object",
   "properties": {
-    "k3s_control_node": {
-      "type": "boolean",
-      "description": "Marks a host as a k3s control-plane node."
-    },
     "labels": {
       "type": "array",
       "description": "k3s node labels.",

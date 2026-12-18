@@ -45,7 +45,7 @@
 
 - name: Protect k3s I/O
   ansible.builtin.include_tasks: k3s_io.yml
-  when: k3s_control_node | default(false) | bool
+  when: "'server' in group_names"
 
 - name: Install and deploy k3s
   ansible.builtin.import_role:
@@ -61,9 +61,7 @@
   become: true
 
 - name: Install kubernetes CLI utilities
-  when:
-    - k3s_control_node is defined
-    - k3s_control_node
+  when: "'server' in group_names"
   block:
     - name: Trust robusta-dev/krr tap
       ansible.builtin.command: /home/linuxbrew/.linuxbrew/bin/brew trust robusta-dev/krr

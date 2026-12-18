@@ -6,6 +6,10 @@
   hosts:
     - k3s_cluster
     - headscale
+  pre_tasks:
+    - name: Set k3s control node membership
+      ansible.builtin.set_fact:
+        k3s_control_node: "{{ 'server' in group_names }}"
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
   roles:
