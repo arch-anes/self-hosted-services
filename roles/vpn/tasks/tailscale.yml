@@ -12,7 +12,7 @@
       when: vpn_headscale_host != 'localhost'
       block:
         - name: Generate an auth key
-          ansible.builtin.command: "headscale preauthkeys create --user ansible"
+          ansible.builtin.command: "headscale preauthkeys create --user {{ hostvars[vpn_headscale_host]['vpn_headscale_user_id'] }} --tags tag:ansible"
           become: true
           register: vpn_headscale_auth_key_result
           changed_when: true
@@ -22,10 +22,13 @@
           ansible.builtin.set_fact:
             vpn_tailscale_oauth_secret: "{{ vpn_headscale_auth_key_result.stdout }}"
             vpn_login_server_arg: "--login-server {{ hostvars[vpn_headscale_host]['vpn_headscale_server_url'] }}"
+            vpn_tailscale_tags: []
 
     - name: Fallback to usual tailscale arguments
       ansible.builtin.set_fact:
         vpn_login_server_arg: ""
+        vpn_tailscale_tags:
+          - "ansible"
       when: vpn_headscale_host == 'localhost'
 
 - name: Tailscale configuration arguments
@@ -47,6 +50,5 @@
     tailscale_oauth_ephemeral: "{{ vpn_headscale_host != 'localhost' }}"
     tailscale_authkey: "{{ vpn_tailscale_oauth_secret | default(tailscale_oauth_secret) }}"
     tailscale_service: "{{ 'tailscale' if prepare_detect_is_openwrt else 'tailscaled' }}"
-    tailscale_tags:
-      - "ansible"
+    tailscale_tags: "{{ vpn_tailscale_tags }}"
     tailscale_args: "--accept-dns=false {{ vpn_netfilter_mode_arg }} {{ vpn_advertise_route_arg }} {{ vpn_advertise_exit_node_arg | default('') }} {{ vpn_login_server_arg }}"

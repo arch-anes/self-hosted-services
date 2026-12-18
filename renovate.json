@@ -84,6 +84,17 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/roles/vpn/tasks/headscale\\.yml$/"
+      ],
+      "matchStrings": [
+        "vpn_headscale_version:\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "juanfont/headscale",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/prometheus\\.yaml$/"
       ],
       "matchStrings": [

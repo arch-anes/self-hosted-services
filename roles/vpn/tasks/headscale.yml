@@ -8,12 +8,16 @@
       - { to_port: 8080, proto: tcp, rule: allow, comment: "Allow headscale server" }
   when: not (skip_firewall_setup or manifest_only_setup)
 
+- name: Set headscale version
+  ansible.builtin.set_fact:
+    vpn_headscale_version: "0.29.8"
+
 - name: Install headscale
   ansible.builtin.import_role:
     name: install_deb
   vars:
     install_deb_binary_name: headscale
-    install_deb_url: "https://github.com/juanfont/headscale/releases/download/v0.25.1/headscale_0.25.1_linux_{{ prepare_detect_cpu_arch }}.deb"
+    install_deb_url: "https://github.com/juanfont/headscale/releases/download/v{{ vpn_headscale_version }}/headscale_{{ vpn_headscale_version }}_linux_{{ prepare_detect_cpu_arch }}.deb"
 
 - name: Generate headscale configuration file
   ansible.builtin.template:
@@ -36,3 +40,13 @@
   register: vpn_headscale_user_result
   ignore_errors: true
   changed_when: vpn_headscale_user_result.rc == 0
+
+- name: Get headscale user list
+  ansible.builtin.command: "headscale users list --output json"
+  become: true
+  register: vpn_headscale_users_result
+  changed_when: false
+
+- name: Set headscale user id
+  ansible.builtin.set_fact:
+    vpn_headscale_user_id: "{{ (vpn_headscale_users_result.stdout | from_json | selectattr('name', 'equalto', 'ansible') | first).id }}"
