@@ -8,12 +8,14 @@ collections:
     version: 14.1.0
   - name: ansible.posix
     version: 2.2.2
+  - name: ansible.utils
+    version: 6.1.1
   - name: kubernetes.core
     version: 7.0.0
   - name: community.openwrt
     version: 1.13.0
   - name: artis3n.tailscale
     version: 1.2.1
-roles:
-  - name: xanmanning.k3s
-    version: v3.6.4
+  - name: https://github.com/abelfodil/k3s-ansible.git
+    type: git
+    version: 67fd2a95bef366d9fbd4785702ea0aae21c81684
