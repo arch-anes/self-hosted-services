@@ -28,8 +28,9 @@
 - name: Install OpenWrt packages
   become: true
   when: prepare_detect_is_openwrt
-  vars:
-    system_setup_openwrt_packages:
+  ansible.builtin.package:
+    use: "{{ openwrt_package_manager }}"
+    name:
       - diffutils
       - ethtool
       - fish
@@ -42,17 +43,5 @@
       - tailscale
       - tmux
       - vim
-  block:
-    - name: Install common packages with apk
-      community.general.apk:
-        name: "{{ system_setup_openwrt_packages }}"
-        state: present
-        update_cache: true
-      when: prepare_detect_package_manager == 'apk'
-
-    - name: Install common packages with opkg
-      community.general.opkg:
-        name: "{{ system_setup_openwrt_packages }}"
-        state: present
-        update_cache: true
-      when: prepare_detect_package_manager == 'opkg'
+    state: present
+    update_cache: true
