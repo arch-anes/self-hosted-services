@@ -44,15 +44,6 @@
   ansible.builtin.include_tasks: k3s_io.yml
   when: "'server' in group_names"
 
-- name: Download k3s install script
-  ansible.builtin.get_url:
-    url: https://get.k3s.io/
-    dest: /usr/local/bin/k3s-install.sh
-    owner: root
-    group: root
-    mode: "0755"
-  become: true
-
 - name: Install and deploy k3s server
   when: "'server' in group_names"
   ansible.builtin.import_role:
@@ -64,51 +55,6 @@
     k3s_server_config_mode: "0600"
     user_kubectl: false
   become: true
-
-- name: Remove legacy k3s server token file
-  ansible.builtin.file:
-    path: /etc/rancher/k3s/cluster-token
-    state: absent
-  when: "'server' in group_names"
-  become: true
-
-- name: Migrate legacy k3s agent service
-  when: "'agent' in group_names"
-  become: true
-  block:
-    - name: Check for legacy k3s agent service unit
-      ansible.builtin.stat:
-        path: /etc/systemd/system/k3s.service
-      register: kubernetes_cluster_legacy_k3s_service
-
-    - name: Stop and disable legacy k3s agent service
-      ansible.builtin.systemd_service:
-        name: k3s
-        state: stopped
-        enabled: false
-      when: kubernetes_cluster_legacy_k3s_service.stat.exists
-      failed_when: false
-
-    - name: Remove legacy k3s agent service unit
-      ansible.builtin.file:
-        path: /etc/systemd/system/k3s.service
-        state: absent
-      when: kubernetes_cluster_legacy_k3s_service.stat.exists
-
-    - name: Remove legacy k3s agent service drop-ins
-      ansible.builtin.file:
-        path: /etc/systemd/system/k3s.service.d
-        state: absent
-
-    - name: Remove legacy k3s agent token file
-      ansible.builtin.file:
-        path: /etc/rancher/k3s/cluster-token
-        state: absent
-
-    - name: Reload systemd after removing legacy k3s agent service
-      ansible.builtin.systemd_service:
-        daemon_reload: true
-      when: kubernetes_cluster_legacy_k3s_service.stat.exists
 
 - name: Install and deploy k3s agent
   when: "'agent' in group_names"
