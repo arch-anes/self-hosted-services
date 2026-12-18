@@ -13,7 +13,7 @@ This guide applies to the `molecule` subtree. Follow the repository-wide
   container-runtime symptom. Do not add `dmesg` signature checks or `k8s_exec`
   SQL probes when Kubernetes readiness already reflects the failure.
 - Check expected replica counts directly instead of deriving them from the
-  cluster resource spec: PGO pod readiness reflects Patroni health, but taking
+  cluster resource spec: database pod readiness reflects database health, but taking
   the expected count from the same object under test misses chart regressions
   that render too few replicas.
 - Do not duplicate checks that cluster setup already performs; verification

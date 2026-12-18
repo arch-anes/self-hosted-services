@@ -61,31 +61,6 @@ spec:
             kind: ClusterImageCatalog
             name: postgresql-cnpg
             major: {{ .Values.applications.postgresql.postgresVersion }}
-          externalClusters:
-            - name: pgo
-              connectionParameters:
-                host: postgresql-primary
-                port: "5432"
-                user: postgres
-                dbname: postgres
-                sslmode: verify-full
-              password:
-                name: postgresql-pguser-postgres
-                key: password
-              sslRootCert:
-                name: postgresql-cluster-cert
-                key: ca.crt
-          bootstrap:
-            initdb:
-              import:
-                type: monolith
-                schemaOnly: true
-                databases:
-                  {{- include "postgresql.importDatabases" . | nindent 18 }}
-                roles:
-                  {{- include "postgresql.importRoles" . | nindent 18 }}
-                source:
-                  externalCluster: pgo
           storage:
             storageClass: local-path-ephemeral
             size: 10Gi
@@ -109,13 +84,6 @@ spec:
               - postgresql-cnpg-primary
               - postgresql-cnpg-primary.{{ .Values.applicationsNamespace }}
               - postgresql-cnpg-primary.{{ .Values.applicationsNamespace }}.svc
-          projectedVolumeTemplate:
-            sources:
-              - secret:
-                  name: postgresql-cluster-cert
-                  items:
-                    - key: ca.crt
-                      path: pgo-ca/ca.crt
           postgresql:
             extensions:
               - name: vchord
@@ -168,20 +136,4 @@ spec:
           method: plugin
           pluginConfiguration:
             name: barman-cloud.cloudnative-pg.io
-      {{- range $database := include "postgresql.importDatabases" . | fromYamlArray }}
-      - apiVersion: postgresql.cnpg.io/v1
-        kind: Subscription
-        metadata:
-          name: {{ printf "postgresql-cnpg-subscription-%s" ($database | replace "_" "-") | quote }}
-          namespace: "{{ $.Values.applicationsNamespace }}"
-        spec:
-          cluster:
-            name: postgresql-cnpg
-          dbname: {{ $database | quote }}
-          name: cnpg_migration
-          externalClusterName: pgo
-          publicationDBName: {{ $database | quote }}
-          publicationName: cnpg_migration
-          subscriptionReclaimPolicy: delete
-      {{- end }}
 {{- end }}

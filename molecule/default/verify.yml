@@ -12,7 +12,7 @@
           kubernetes.core.k8s_info:
             kind: Pod
             label_selectors:
-              - postgres-operator.crunchydata.com/data=postgres
+              - cnpg.io/cluster=postgresql-cnpg
           register: verify_cluster_postgresql_pods
           until: verify_cluster_postgresql_pods.resources | default([]) | length == 3
           retries: 120

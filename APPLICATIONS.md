@@ -86,68 +86,19 @@ highAvailability: false  # Set to false to use 1 replica instead of 3
 
 ## Backup and disaster recovery
 
-### PostgreSQL restore from scratch
+### PostgreSQL restore
 
-Use this when the cluster is lost and needs to be recreated from the remote backup. Add a `dataSource` block to the `PostgresCluster` manifest before applying it:
+CloudNativePG recovers by bootstrapping a new cluster from the Barman Cloud
+`ObjectStore`; it does not restore in place. The `postgresql-cnpg-backup`
+ObjectStore in the application namespace holds the base backups and WAL
+archive. Add a `spec.bootstrap.recovery` block to the `Cluster` and reference
+the ObjectStore through a plugin `externalClusters` entry. For point-in-time
+recovery, set `recoveryTarget.targetTime`.
 
-```yaml
-        spec:
-          dataSource:
-            pgbackrest:
-              stanza: db
-              configuration:
-                - secret:
-                    name: postgresql-backup-credentials
-              options:
-                - --type=time
-                - --target="2021-06-09 14:15:11-04"
-              global:
-                compress-level: '1'
-                compress-level-network: '1'
-                compress-type: zst
-                repo1-s3-uri-style: path
-                repo1-cipher-type: aes-256-cbc
-              repo:
-                name: repo1
-                {{- .Values.applications.postgresql.remoteBackupLocation | toYaml | nindent 16 }}
-```
-
-Remove the `dataSource` block once the cluster is running to prevent it from re-triggering on the next reconcile.
-
-### PostgreSQL point-in-time recovery
-
-To recover a running cluster to a specific time, add this restore configuration to the `PostgresCluster` manifest:
-
-```yaml
-        spec:
-          backups:
-            pgbackrest:
-              restore:
-                enabled: true
-                repoName: repo1
-                options:
-                  - --type=time
-                  - --target="2021-06-09 14:15:11-04"
-```
-
-Trigger the restore, then disable it after recovery completes:
-
-```
-kubectl annotate -n default postgrescluster postgresql --overwrite \
-  postgres-operator.crunchydata.com/pgbackrest-restore="$(date)"
-```
-
-Once recovery is complete, disable the restore to prevent it from re-triggering:
-
-```yaml
-spec:
-  backups:
-    pgbackrest:
-      restore:
-        enabled: false
-```
-
-See the [Crunchy Data recovery reference](https://access.crunchydata.com/documentation/postgres-operator/latest/tutorials/backups-disaster-recovery/disaster-recovery#perform-an-in-place-point-in-time-recovery-pitr).
+See the [CloudNativePG recovery
+reference](https://cloudnative-pg.io/docs/1.31/recovery/) for the exact
+manifest and for the WAL-archive safety checks when reusing the backup
+destination.
 
 ### Velero
 
