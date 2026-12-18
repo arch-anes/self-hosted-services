@@ -111,8 +111,9 @@ spec:
       host: chat.{{ .Values.fqdn }}
       tls: true
       existingSecret: "{{ .Values.fqdn }}-tls"
-    {{- if (include "app.enabled" (list . "authentik")) }}
     extraResources:
+      {{- include "postgresql.app" (dict "root" $ "user" "open-webui") | nindent 6 }}
+      {{- if (include "app.enabled" (list . "authentik")) }}
       - apiVersion: v1
         kind: ConfigMap
         metadata:
@@ -183,5 +184,5 @@ spec:
               rewrite:
                 - transform:
                     template: client_secret
-    {{- end }}
+      {{- end }}
 {{- end }}

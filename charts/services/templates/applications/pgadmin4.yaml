@@ -24,6 +24,8 @@ spec:
   serverSide: "true"
   forceConflicts: true
   values:
+    extraDeploy:
+      {{- include "postgresql.app" (dict "root" $ "user" "pgadmin4") | nindent 6 }}
     annotations:
       reloader.stakater.com/auto: "true"
     existingSecret: pgadmin4

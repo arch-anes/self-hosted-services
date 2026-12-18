@@ -18,6 +18,8 @@ spec:
   serverSide: "true"
   forceConflicts: true
   values:
+    extraDeploy:
+      {{- include "postgresql.app" (dict "root" $ "user" "netbox") | nindent 6 }}
     commonAnnotations:
       reloader.stakater.com/auto: "true"
     loginRequired: true
