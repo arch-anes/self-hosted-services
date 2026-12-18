@@ -592,7 +592,7 @@ spec:
             spec:
               containers:
                 - name: gotify-bridge
-                  image: ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.2
+                  image: ghcr.io/druggeri/alertmanager_gotify_bridge:2.3.4
                   resources:
                     requests:
                       cpu: {{ include "app.resources.cpu" (list $ "100m") }}
