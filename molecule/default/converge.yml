@@ -7,7 +7,3 @@
   tasks:
     - name: Force all notified handlers to run
       ansible.builtin.meta: flush_handlers
-
-    - name: Wait for convergence
-      ansible.builtin.pause:
-        seconds: "30"
