@@ -24,17 +24,12 @@
             field_selectors:
               - status.phase!=Succeeded
               - status.phase!=Failed
-          register: verify_cluster_pods
-          until: >-
-            verify_cluster_pods.resources | default([]) | length > 0 and
-            (verify_cluster_pods.resources
-             | map(attribute='status.conditions', default=[])
-             | flatten
-             | selectattr('type', 'equalto', 'Ready')
-             | selectattr('status', 'equalto', 'True')
-             | list | length) == (verify_cluster_pods.resources | length)
-          retries: 120
-          delay: 5
+            wait: true
+            wait_condition:
+              type: Ready
+              status: "True"
+            wait_sleep: 5
+            wait_timeout: 600
       rescue:
         - name: Collect pod statuses
           kubernetes.core.k8s_info:
