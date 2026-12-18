@@ -90,6 +90,9 @@ platforms:
         auto_config: true
 provisioner:
   name: ansible
+  config_options:
+    connection:
+      pipelining: true
   inventory:
     hosts:
       all:
