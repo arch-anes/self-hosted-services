@@ -18,7 +18,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://ghcr.io/arch-anes/charts/opencode
-  version: 2.7.2
+  version: 2.8.1
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
