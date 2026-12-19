@@ -5,24 +5,19 @@
   community.openwrt.uci:
     command: section
     config: firewall
-    name: "haproxy_{{ item.name | lower }}"
+    name: "haproxy_{{ item.name }}"
     type: redirect
     value:
-      name: "GL-HAProxy-{{ item.name }}"
+      name: "GL-HAProxy-{{ item.name | upper }}"
       src: wan
       dest: lan
-      proto: "{{ item.proto }}"
+      proto: "{{ item.forward_proto }}"
       src_dport: "{{ item.port }}"
       dest_ip: "{{ prepare_detect_haproxy_virtual_ip }}"
       dest_port: "{{ item.port }}"
       target: DNAT
     autocommit: true
-  loop:
-    - { name: HTTP, port: '80', proto: tcp udp }
-    - { name: HTTPS, port: '443', proto: tcp udp }
-    - { name: MX, port: '2465', proto: tcp }
-    - { name: SMTP, port: '465', proto: tcp }
-    - { name: IMAP, port: '993', proto: tcp }
+  loop: "{{ haproxy_services | selectattr('forward_proto', 'defined') | list }}"
   loop_control:
-    label: "{{ item.name }}"
+    label: "{{ item.name | upper }}"
   notify: Restart firewall

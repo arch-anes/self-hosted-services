@@ -19,54 +19,38 @@ defaults
     option dontlognull
     option dontlog-normal
 
-{% for frontend in [
-    {'name': 'http-in', 'port': 80, 'backend': 'http-servers'},
-    {'name': 'https-in', 'port': 443, 'backend': 'https-servers', 'timeouts': ['24h', '24h']},
-    {'name': 'mx-in', 'port': 2465, 'backend': 'mx-servers'},
-    {'name': 'smtp-in', 'port': 465, 'backend': 'smtp-servers'},
-    {'name': 'imap-in', 'port': 993, 'backend': 'imap-servers', 'client_timeout': '30m'},
-    {'name': 'mqtt-in', 'port': 1883, 'backend': 'mqtt-servers'},
-    {'name': 'mqtts-in', 'port': 8883, 'backend': 'mqtts-servers'}
-] %}
-frontend {{ frontend.name }}
-    bind {{ prepare_detect_haproxy_virtual_ip }}:{{ frontend.port }}
+{% for service in haproxy_services %}
+frontend {{ service.name }}-in
+    bind {{ prepare_detect_haproxy_virtual_ip }}:{{ service.port }}
     mode tcp
-    default_backend {{ frontend.backend }}
-{% if frontend.timeouts is defined %}
-    timeout client  {{ frontend.timeouts[0] }}
-    timeout server  {{ frontend.timeouts[1] }}
+    default_backend {{ service.name }}-servers
+{% if service.timeouts is defined %}
+    timeout client  {{ service.timeouts[0] }}
+    timeout server  {{ service.timeouts[1] }}
 {% endif %}
-{% if frontend.client_timeout is defined %}
-    timeout client {{ frontend.client_timeout }}
+{% if service.client_timeout is defined %}
+    timeout client {{ service.client_timeout }}
 {% endif %}
 
 {% endfor %}
-{% for backend in [
-    {'name': 'http-servers', 'port': 80, 'check': 'http'},
-    {'name': 'https-servers', 'port': 443, 'check': 'http'},
-    {'name': 'smtp-servers', 'port': 465, 'check': 'tcp'},
-    {'name': 'imap-servers', 'port': 993, 'check': 'tcp', 'timeout': '30m'},
-    {'name': 'mx-servers', 'port': 2465, 'check': 'tcp'},
-    {'name': 'mqtt-servers', 'port': 1883, 'check': 'tcp'},
-    {'name': 'mqtts-servers', 'port': 8883, 'check': 'tcp'}
-] %}
-backend {{ backend.name }}
+{% for service in haproxy_services %}
+backend {{ service.name }}-servers
     mode tcp
     balance roundrobin
-{% if backend.check == 'http' %}
+{% if service.check == 'http' %}
     option httpchk
     http-check connect port 8080
     http-check send meth GET uri /ping
 {% else %}
     option tcp-check
-    tcp-check connect port {{ backend.port }}
+    tcp-check connect port {{ service.port }}
 {% endif %}
     default-server inter 3s fall 3 rise 2
 {% for server_name, ip in haproxy.servers.items() %}
-    server {{ server_name }} {{ ip }}:{{ backend.port }} send-proxy-v2 check
+    server {{ server_name }} {{ ip }}:{{ service.port }} send-proxy-v2 check
 {% endfor %}
-{% if backend.timeout is defined %}
-    timeout server {{ backend.timeout }}
+{% if service.server_timeout is defined %}
+    timeout server {{ service.server_timeout }}
 {% endif %}
 
 {% endfor %}

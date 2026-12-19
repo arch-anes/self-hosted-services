@@ -1,0 +1,9 @@
+---
+haproxy_services:
+  - { name: http, port: 80, check: http, forward_proto: tcp udp }
+  - { name: https, port: 443, check: http, timeouts: ['24h', '24h'], forward_proto: tcp udp }
+  - { name: mx, port: 2465, check: tcp, forward_proto: tcp }
+  - { name: smtp, port: 465, check: tcp, forward_proto: tcp }
+  - { name: imap, port: 993, check: tcp, client_timeout: '30m', server_timeout: '30m', forward_proto: tcp }
+  - { name: mqtt, port: 1883, check: tcp }
+  - { name: mqtts, port: 8883, check: tcp }
