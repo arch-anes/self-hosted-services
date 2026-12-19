@@ -2,13 +2,10 @@
 ---
 
 - name: Define controller key backup directory
-  vars:
-    inventory_name: >-
-      {{ (inventory_file | default('inventory') | splitext | first | basename) }}
   ansible.builtin.set_fact:
-    prepare_inventory_name: "{{ inventory_name }}"
     prepare_keys_backup_directory: >-
-      {{ role_path | dirname | dirname }}/keys_backup/{{ inventory_name }}
+      {{ role_path | dirname | dirname }}/keys_backup/{{
+         (inventory_file | default('inventory') | splitext | first | basename) }}
 
 - name: Detect host facts
   ansible.builtin.include_tasks: detect.yml
