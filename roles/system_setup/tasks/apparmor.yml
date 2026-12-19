@@ -4,12 +4,6 @@
 - name: Disable host AppArmor profiles that collide with container binaries
   become: true
   when: ansible_facts['distribution'] == 'Ubuntu'
-  vars:
-    system_setup_apparmor_disabled_profiles:
-      - transmission
-      - firefox
-      - chrome
-      - mosquitto
   block:
     - name: Ensure AppArmor disable directory exists
       ansible.builtin.file:
@@ -22,7 +16,11 @@
     - name: Find host AppArmor profiles to disable
       ansible.builtin.stat:
         path: "/etc/apparmor.d/{{ item }}"
-      loop: "{{ system_setup_apparmor_disabled_profiles }}"
+      loop:
+        - transmission
+        - firefox
+        - chrome
+        - mosquitto
       register: system_setup_apparmor_profile_stats
 
     - name: Disable unused host AppArmor profiles
