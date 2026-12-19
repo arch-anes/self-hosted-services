@@ -1,11 +1,53 @@
 ---
-- name: Disable QoS
+- name: Disable SQM
+  notify:
+    - Reload sqm
+    - Restart firewall
+  community.openwrt.uci:
+    autocommit: true
+    operations:
+      - command: absent
+        key: "sqm.ansible_wan"
+      - command: set
+        key: "firewall.@defaults[0].flow_offloading"
+        value: '1'
+      - command: set
+        key: "firewall.@defaults[0].flow_offloading_hw"
+        value: '1'
   when: qos is not defined
-  ansible.builtin.include_tasks: disable.yml
 
-- name: Enable QoS
+- name: Enable SQM
+  notify:
+    - Restart firewall
+    - Reload sqm
+  community.openwrt.uci:
+    autocommit: true
+    operations:
+      - command: set
+        key: "firewall.@defaults[0].flow_offloading_hw"
+        value: '0'
+      - command: set
+        key: "firewall.@defaults[0].flow_offloading"
+        value: '0'
+      - command: section
+        config: sqm
+        type: queue
+        name: "ansible_wan"
+        value:
+          enabled: '1'
+          interface: "{{ prepare_detect_wan_interface }}"
+          download: "{{ qos.download_kbps }}"
+          upload: "{{ qos.upload_kbps }}"
+          qdisc: 'fq_codel'
+          script: 'simple.qos'
+          linklayer: 'ethernet'
+          squash_dscp: '1'
+          squash_ingress: '1'
+          ingress_ecn: 'ECN'
+          egress_ecn: 'ECN'
+          qdisc_advanced_run: '1'
+          qdisc_really_really_advanced_opts: 'nat dual-dsthost dual-srchost'
   when: qos is defined
-  ansible.builtin.include_tasks: enable.yml
 
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
