@@ -14,11 +14,7 @@
       ansible.builtin.set_fact:
         zfs_sanoid_datasets:
           - pool: storage
-            datasets:
-              - name: cluster-local-storage
-                snapshot: false
-              - name: multimedia
-                snapshot: false
+            datasets: "{{ zfs_default_datasets }}"
       when: zfs_sanoid_datasets is not defined
 
     - name: Refresh ZFS facts after dataset provisioning
