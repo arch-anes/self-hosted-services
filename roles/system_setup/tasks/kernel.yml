@@ -1,35 +1,29 @@
 # code: language=ansible
 ---
 
-- name: Allocate huge pages
-  when: ansible_facts['distribution'] == 'Ubuntu' and not prepare_detect_is_raspberry_pi
+- name: Configure kernel sysctls
   become: true
+  when:
+    - ansible_facts['distribution'] == 'Ubuntu'
+    - not (item.skip_raspberry_pi | default(false)) or not prepare_detect_is_raspberry_pi
+  vars:
+    system_setup_sysctls:
+      - name: vm.nr_hugepages
+        value: "{{ 1024 * (tenants_count | int) }}"
+        skip_raspberry_pi: true
+      - name: fs.inotify.max_user_instances
+        value: "8192"
+      - name: fs.inotify.max_user_watches
+        value: "524288"
   ansible.posix.sysctl:
-    name: vm.nr_hugepages
-    value: "{{ 1024 * (tenants_count | int) }}"  # 2Gi of huge pages per tenant, matches what's in charts/services/templates/postgresql.yaml
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
     sysctl_file: /etc/sysctl.d/99-k3s.conf
     state: present
     reload: true
-
-- name: Increase inotify max user instances
-  when: ansible_facts['distribution'] == 'Ubuntu'
-  become: true
-  ansible.posix.sysctl:
-    name: fs.inotify.max_user_instances
-    value: "8192"
-    sysctl_file: /etc/sysctl.d/99-k3s.conf
-    state: present
-    reload: true
-
-- name: Increase inotify max user watches
-  when: ansible_facts['distribution'] == 'Ubuntu'
-  become: true
-  ansible.posix.sysctl:
-    name: fs.inotify.max_user_watches
-    value: "524288"
-    sysctl_file: /etc/sysctl.d/99-k3s.conf
-    state: present
-    reload: true
+  loop: "{{ system_setup_sysctls }}"
+  loop_control:
+    label: "{{ item.name }}"
 
 - name: Configure OpenWrt kernel network driver offloading
   when: prepare_detect_is_openwrt

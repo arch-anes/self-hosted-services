@@ -4,14 +4,10 @@
 - name: Setup monitoring services
   become: true
   when: ansible_facts['distribution'] == 'Ubuntu' and not prepare_detect_is_raspberry_pi
-  block:
-    - name: Ensure rasdaemon service is enabled and started
-      ansible.builtin.service:
-        name: rasdaemon
-        enabled: true
-        state: started
-    - name: Ensure smartmontools service is enabled and started
-      ansible.builtin.service:
-        name: smartmontools
-        enabled: true
-        state: started
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - rasdaemon
+    - smartmontools
