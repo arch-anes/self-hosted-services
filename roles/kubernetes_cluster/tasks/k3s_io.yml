@@ -35,16 +35,11 @@
         | default(kubernetes_cluster_k3s_io_root_device, true)
       }}
   block:
-    - name: Load BFQ module
+    - name: Load BFQ module persistently
       community.general.modprobe:
         name: bfq
         state: present
-
-    - name: Persist BFQ module load
-      ansible.builtin.template:
-        src: modules-load.d/bfq.conf.j2
-        dest: /etc/modules-load.d/bfq.conf
-        mode: '0644'
+        persistent: present
 
     - name: Persist BFQ scheduler for the root disk
       ansible.builtin.template:
