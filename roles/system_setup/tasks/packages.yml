@@ -6,13 +6,17 @@
   when: ansible_facts['distribution'] == 'Ubuntu'
   ansible.builtin.apt:
     pkg:
+      - build-essential
       - curl
       - diffutils
+      - file
+      - git
       - etcd-client
       - ethtool
       - htop
       - kexec-tools
       - nnn
+      - procps
       - python3-kubernetes
       - rasdaemon
       - rsync

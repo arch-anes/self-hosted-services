@@ -4,18 +4,6 @@
 - name: Install Homebrew
   when: ansible_facts['distribution'] == "Ubuntu"
   block:
-    - name: Install Homebrew dependencies
-      become: true
-      ansible.builtin.apt:
-        name:
-          - build-essential
-          - curl
-          - file
-          - git
-          - procps
-        state: present
-        update_cache: true
-
     - name: Check if Homebrew is already installed
       ansible.builtin.stat:
         path: /home/linuxbrew/.linuxbrew/bin/brew
