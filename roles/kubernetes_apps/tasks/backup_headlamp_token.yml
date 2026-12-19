@@ -5,15 +5,18 @@
   run_once: true
   block:
     - name: Get Headlamp token
-      ansible.builtin.command: "kubectl -n platform get secret headlamp-token -o go-template='{{ '{{' }} .data.token | base64decode }}'"
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Secret
+        name: headlamp-token
+        namespace: platform
       become: true
-      changed_when: false
       no_log: true
       register: kubernetes_apps_headlamp_token
 
     - name: Back up Headlamp token on the controller
       ansible.builtin.copy:
-        content: "{{ kubernetes_apps_headlamp_token.stdout }}\n"
+        content: "{{ kubernetes_apps_headlamp_token.resources[0].data.token | b64decode }}\n"
         dest: "{{ prepare_keys_backup_directory }}/headlamp-token"
         mode: '0600'
       delegate_to: localhost
