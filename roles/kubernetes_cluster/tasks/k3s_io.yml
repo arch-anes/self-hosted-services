@@ -41,11 +41,32 @@
         state: present
         persistent: present
 
-    - name: Persist BFQ scheduler for the root disk
-      ansible.builtin.template:
-        src: udev/rules.d/60-bfq-scheduler.rules.j2
-        dest: /etc/udev/rules.d/60-bfq-scheduler.rules
+    - name: Create protected drop-in directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - /etc/systemd/system/k3s.slice.d
+        - /etc/systemd/system/k3s.service.d
+
+    - name: Persist BFQ scheduler and k3s slice configuration
+      ansible.builtin.copy:
+        dest: "{{ item.dest }}"
+        content: "{{ item.content }}"
         mode: '0644'
+      loop:
+        - dest: /etc/udev/rules.d/60-bfq-scheduler.rules
+          content: |
+            ACTION=="add|change", SUBSYSTEM=="block", KERNEL="{{ kubernetes_cluster_k3s_io_device | basename }}", ATTR{queue/scheduler}="bfq"
+        - dest: /etc/systemd/system/k3s.slice.d/10-protect-io.conf
+          content: |
+            [Slice]
+            IOWeight=10000
+        - dest: /etc/systemd/system/k3s.service.d/10-slice.conf
+          content: |
+            [Service]
+            Slice=k3s.slice
 
     - name: Apply BFQ scheduler udev rule
       ansible.builtin.command:
@@ -68,27 +89,6 @@
         fail_msg: >-
           BFQ is not the active scheduler for
           {{ kubernetes_cluster_k3s_io_device }} on {{ inventory_hostname }}.
-
-    - name: Create protected drop-in directories
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: directory
-        mode: '0755'
-      loop:
-        - /etc/systemd/system/k3s.slice.d
-        - /etc/systemd/system/k3s.service.d
-
-    - name: Protect slice I/O
-      ansible.builtin.template:
-        src: protect-io.conf.j2
-        dest: /etc/systemd/system/k3s.slice.d/10-protect-io.conf
-        mode: '0644'
-
-    - name: Move service into the protected slice
-      ansible.builtin.template:
-        src: protect-service.conf.j2
-        dest: /etc/systemd/system/k3s.service.d/10-slice.conf
-        mode: '0644'
 
     - name: Reload systemd configuration
       ansible.builtin.systemd_service:
