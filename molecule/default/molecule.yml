@@ -48,6 +48,9 @@ platforms:
     box_url: https://alchemy-solutions.github.io/vagrant-cloud-images/boxes/ubuntu-26.04.json
     provider_options:
       machine_virtual_size: 30
+    provider_raw_config_args:
+      - "storage :file, :size => '1G', :device => 'vdb', :serial => 'molecule-zfs-1'"
+      - "storage :file, :size => '1G', :device => 'vdc', :serial => 'molecule-zfs-2'"
     memory: 8192
     cpus: 4
     groups:
@@ -132,6 +135,18 @@ provisioner:
                 labels:
                   - nas=true
                   - public=true
+                zfs:
+                  pools:
+                    - name: storage
+                      vdevs:
+                        - type: mirror
+                          disks:
+                            - /dev/disk/by-id/virtio-molecule-zfs-1
+                            - /dev/disk/by-id/virtio-molecule-zfs-2
+                      datasets:
+                        - name: backups
+                          recordsize: 1M
+                          snapshot: false
           agent:
             hosts:
               replica4: {}
