@@ -30,10 +30,6 @@
 - name: Flush handlers to restart the service immediately
   ansible.builtin.meta: flush_handlers
 
-- name: Set headscale server url
-  ansible.builtin.set_fact:
-    vpn_headscale_server_url: "http://{{ ansible_facts['default_ipv4']['address'] }}:8080"
-
 - name: Create a headscale user
   ansible.builtin.command: "headscale users create ansible"
   become: true

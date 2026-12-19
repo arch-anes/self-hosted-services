@@ -6,28 +6,13 @@
     # Fallback to localhost such that the delegate_to directive below does not fail
     vpn_headscale_host: "{{ groups['headscale'][0] | default('localhost') }}"
 
-- name: Get auth keys from headscale
+- name: Generate a headscale auth key
   when: vpn_headscale_host != 'localhost'
-  block:
-    - name: Generate an auth key
-      ansible.builtin.command: "headscale preauthkeys create --user {{ hostvars[vpn_headscale_host]['vpn_headscale_user_id'] }} --tags tag:ansible"
-      become: true
-      register: vpn_headscale_auth_key_result
-      changed_when: true
-      delegate_to: "{{ vpn_headscale_host }}"
-
-    - name: Set tailscale arguments for headscale
-      ansible.builtin.set_fact:
-        vpn_tailscale_oauth_secret: "{{ vpn_headscale_auth_key_result.stdout }}"
-        vpn_login_server_arg: "--login-server {{ hostvars[vpn_headscale_host]['vpn_headscale_server_url'] }}"
-        vpn_tailscale_tags: []
-
-- name: Tailscale configuration arguments
-  ansible.builtin.set_fact:
-    # https://github.com/tailscale/tailscale/issues/11717
-    vpn_netfilter_mode_arg: "{{ '' if prepare_detect_is_openwrt else '--netfilter-mode=off' }}"
-    vpn_advertise_route_arg: "{{ '--advertise-routes=' ~ prepare_detect_haproxy_virtual_ip ~ '/32' if prepare_detect_is_openwrt else '' }}"
-    vpn_advertise_exit_node_arg: "{{ '--advertise-exit-node' if tailscale_exit_node | default(false) else '' }}"
+  ansible.builtin.command: "headscale preauthkeys create --user {{ hostvars[vpn_headscale_host]['vpn_headscale_user_id'] }} --tags tag:ansible"
+  become: true
+  register: vpn_headscale_auth_key_result
+  changed_when: true
+  delegate_to: "{{ vpn_headscale_host }}"
 
 - name: Setup Tailscale
   ansible.builtin.import_role:
@@ -35,7 +20,13 @@
   vars:
     tailscale_manage_binaries_skip: "{{ prepare_detect_is_openwrt }}"
     tailscale_oauth_ephemeral: "{{ vpn_headscale_host != 'localhost' }}"
-    tailscale_authkey: "{{ vpn_tailscale_oauth_secret | default(tailscale_oauth_secret) }}"
+    tailscale_authkey: "{{ vpn_headscale_auth_key_result.stdout if vpn_headscale_host != 'localhost' else tailscale_oauth_secret }}"
     tailscale_service: "{{ 'tailscale' if prepare_detect_is_openwrt else 'tailscaled' }}"
-    tailscale_tags: "{{ vpn_tailscale_tags | default(['ansible']) }}"
-    tailscale_args: "--accept-dns=false {{ vpn_netfilter_mode_arg }} {{ vpn_advertise_route_arg }} {{ vpn_advertise_exit_node_arg }} {{ vpn_login_server_arg | default('') }}"
+    tailscale_tags: "{{ [] if vpn_headscale_host != 'localhost' else ['ansible'] }}"
+    # https://github.com/tailscale/tailscale/issues/11717
+    tailscale_args: >-
+      --accept-dns=false
+      {{ '' if prepare_detect_is_openwrt else '--netfilter-mode=off' }}
+      {{ '--advertise-routes=' ~ prepare_detect_haproxy_virtual_ip ~ '/32' if prepare_detect_is_openwrt else '' }}
+      {{ '--advertise-exit-node' if tailscale_exit_node | default(false) else '' }}
+      {{ '--login-server http://' ~ hostvars[vpn_headscale_host]['ansible_facts']['default_ipv4']['address'] ~ ':8080' if vpn_headscale_host != 'localhost' else '' }}
