@@ -3,34 +3,33 @@
 - name: Render and apply helm chart
   become: true
   run_once: true
+  vars:
+    aggregate_path: "/tmp/services.yml"
+    chart_folder: "{{ playbook_dir }}/charts/services"
+    overrides: "{{ chartValuesOverrides | default({}) }}"
   block:
-    - name: Set facts
-      ansible.builtin.set_fact:
-        kubernetes_apps_aggregate_path: "/tmp/services.yml"
-        kubernetes_apps_chart_folder: "{{ playbook_dir }}/charts/services"
-
     - name: Reject reserved chart values
       ansible.builtin.assert:
         that:
-          - "'argoChartValues' not in (chartValuesOverrides | default({}))"
+          - "'argoChartValues' not in overrides"
         fail_msg: "argoChartValues is injected by this role and must not be set in chartValuesOverrides."
 
     - name: Render helm templates
       kubernetes.core.helm_template:
-        chart_ref: "{{ kubernetes_apps_chart_folder }}"
-        release_values: "{{ (chartValuesOverrides | default({})) | combine({'argoChartValues': chartValuesOverrides | default({})}) }}"
+        chart_ref: "{{ chart_folder }}"
+        release_values: "{{ overrides | combine({'argoChartValues': overrides}) }}"
       delegate_to: localhost
       register: kubernetes_apps_helm_template
       changed_when: false
 
     - name: Write manifest to file
       ansible.builtin.copy:
-        dest: "{{ kubernetes_apps_aggregate_path }}"
+        dest: "{{ aggregate_path }}"
         content: "{{ kubernetes_apps_helm_template.stdout }}"
         mode: "0400"
 
     - name: Apply aggregate manifest
-      ansible.builtin.command: "kubectl apply -f {{ kubernetes_apps_aggregate_path }} --server-side --force-conflicts"
+      ansible.builtin.command: "kubectl apply -f {{ aggregate_path }} --server-side --force-conflicts"
       changed_when: false
 
 - name: Wait for manifests to install
