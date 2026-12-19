@@ -30,7 +30,7 @@
   block:
     - name: Query interface driver information
       ansible.builtin.command:
-        cmd: "ethtool -i {{ prepare_detect_wan_interface | default('eth1') }}"
+        cmd: "ethtool -i {{ prepare_detect_wan_interface }}"
       register: system_setup_ethtool_driver
       changed_when: false
       failed_when: false
@@ -40,7 +40,7 @@
       community.openwrt.uci:
         command: section
         config: ethtool
-        section: "{{ prepare_detect_wan_interface | default('eth1') }}"
+        section: "{{ prepare_detect_wan_interface }}"
         type: device
         value:
           generic_receive_offload: 'off'
