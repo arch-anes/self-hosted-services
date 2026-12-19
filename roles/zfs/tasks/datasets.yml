@@ -75,13 +75,7 @@
 
 - name: Build configured ZFS datasets
   ansible.builtin.set_fact:
-    zfs_datasets: >-
-      {{
-        [
-          {'name': 'cluster-local-storage', 'recordsize': '16k', 'snapshot': false},
-          {'name': 'multimedia', 'recordsize': '1M', 'snapshot': false}
-        ] + (zfs_pool.datasets | default([]))
-      }}
+    zfs_datasets: "{{ zfs_default_datasets + (zfs_pool.datasets | default([])) }}"
 
 - name: Register datasets for Sanoid
   ansible.builtin.set_fact:
