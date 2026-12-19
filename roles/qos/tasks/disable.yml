@@ -1,18 +1,16 @@
 ---
 - name: Disable SQM
-  notify: Reload sqm
+  notify:
+    - Reload sqm
+    - Restart firewall
   community.openwrt.uci:
-    command: absent
-    key: "sqm.ansible_wan"
     autocommit: true
-
-- name: Enable hardware flow offloading
-  notify: Restart firewall
-  community.openwrt.uci:
-    command: set
-    key: "firewall.@defaults[0].{{ item }}"
-    value: '1'
-    autocommit: true
-  loop:
-    - flow_offloading
-    - flow_offloading_hw
+    operations:
+      - command: absent
+        key: "sqm.ansible_wan"
+      - command: set
+        key: "firewall.@defaults[0].flow_offloading"
+        value: '1'
+      - command: set
+        key: "firewall.@defaults[0].flow_offloading_hw"
+        value: '1'
