@@ -5,17 +5,16 @@
     recurse: true
     type: filesystem
 
-- name: Build encrypted dataset facts
+- name: Determine encrypted dataset configuration
+  vars:
+    encrypted_dataset: "{{ zfs_pool.name }}/encrypted"
   ansible.builtin.set_fact:
-    zfs_encrypted_dataset: "{{ zfs_pool.name }}/encrypted"
+    zfs_encrypted_dataset: "{{ encrypted_dataset }}"
     zfs_encryption_key_location: >-
       {{ zfs_pool.encryption_key_location |
          default('/root/' ~ zfs_pool.name ~ '-keyfile-zfs') }}
-
-- name: Select existing encrypted dataset facts
-  ansible.builtin.set_fact:
     zfs_encrypted_dataset_facts: >-
-      {{ ansible_facts['zfs_datasets'] | selectattr('name', 'equalto', zfs_encrypted_dataset) | list }}
+      {{ ansible_facts['zfs_datasets'] | selectattr('name', 'equalto', encrypted_dataset) | list }}
 
 - name: Determine whether encrypted dataset exists
   ansible.builtin.set_fact:
@@ -33,19 +32,12 @@
           but the configuration declares file://{{ zfs_encryption_key_location }}.
       when: zfs_encrypted_dataset_exists | bool
 
-    - name: Check whether the encryption key already exists
-      ansible.builtin.stat:
-        path: "{{ zfs_encryption_key_location }}"
-      register: zfs_encryption_key
-
     - name: Generate encrypted dataset key once
       ansible.builtin.command:
         argv: [openssl, rand, -out, "{{ zfs_encryption_key_location }}", '32']
         creates: "{{ zfs_encryption_key_location }}"
       no_log: true
-      when:
-        - not (zfs_encrypted_dataset_exists | bool)
-        - not zfs_encryption_key.stat.exists
+      when: not (zfs_encrypted_dataset_exists | bool)
 
     - name: Restrict encrypted dataset key permissions
       ansible.builtin.file:
@@ -83,13 +75,13 @@
 
 - name: Build configured ZFS datasets
   ansible.builtin.set_fact:
-    zfs_datasets:
-      - { name: cluster-local-storage, recordsize: 16k, snapshot: false }
-      - { name: multimedia, recordsize: 1M, snapshot: false }
-
-- name: Add configured ZFS datasets
-  ansible.builtin.set_fact:
-    zfs_datasets: "{{ zfs_datasets + (zfs_pool.datasets | default([])) }}"
+    zfs_datasets: >-
+      {{
+        [
+          {'name': 'cluster-local-storage', 'recordsize': '16k', 'snapshot': false},
+          {'name': 'multimedia', 'recordsize': '1M', 'snapshot': false}
+        ] + (zfs_pool.datasets | default([]))
+      }}
 
 - name: Register datasets for Sanoid
   ansible.builtin.set_fact:

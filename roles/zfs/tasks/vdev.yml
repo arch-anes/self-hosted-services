@@ -18,14 +18,10 @@
       Every ZFS vdev device must use a stable /dev/disk/by-id,
       /dev/disk/by-partuuid, or /dev/disk/by-uuid path.
 
-- name: Determine whether ZFS vdev already exists
-  ansible.builtin.set_fact:
-    zfs_vdev_existing_disk_count: >-
-      {{ zfs_vdev.disks |
-         select('in', zfs_existing_pool_disk_paths) | list | length }}
-
 - name: Select missing ZFS vdev for creation
   ansible.builtin.set_fact:
     zfs_pool_vdevs_to_add: "{{ zfs_pool_vdevs_to_add + [zfs_vdev] }}"
   when:
-    - not (zfs_pool_exists | bool) or zfs_vdev_existing_disk_count | int != zfs_vdev.disks | length
+    - >-
+      not (zfs_pool_exists | bool) or
+      zfs_vdev.disks | select('in', zfs_existing_pool_disk_paths) | list | length != zfs_vdev.disks | length
