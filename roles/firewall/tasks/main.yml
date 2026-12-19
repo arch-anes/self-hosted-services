@@ -3,10 +3,10 @@
 - name: Applying ufw rules
   when: not prepare_detect_is_openwrt
   community.general.ufw:
-    to_port: "{{ item.to_port | default(omit) }}"
-    proto: "{{ item.proto | default(omit) }}"
-    rule: "{{ item.rule | default(omit) }}"
-    comment: "{{ item.comment | default(omit) }}"
+    to_port: "{{ item.to_port }}"
+    proto: "{{ item.proto }}"
+    rule: "{{ item.rule }}"
+    comment: "{{ item.comment }}"
   with_items: "{{ firewall_rules }}"
   become: true
   retries: 3
