@@ -69,14 +69,11 @@
 - name: Install kubernetes CLI utilities
   when: "'server' in group_names"
   block:
-    - name: Trust robusta-dev/krr tap
-      ansible.builtin.command: /home/linuxbrew/.linuxbrew/bin/brew trust robusta-dev/krr
-      changed_when: false
-
     - name: Add homebrew taps
       community.general.homebrew_tap:
         name:
           - robusta-dev/homebrew-krr
+        trust: true
 
     - name: Install homebrew packages
       community.general.homebrew:
