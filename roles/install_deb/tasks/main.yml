@@ -10,13 +10,5 @@
 - name: Install {{ install_deb_binary_name }}
   become: true
   when: not skip_binary_update or install_deb_binary_existence_result.rc != 0
-  block:
-    - name: Download {{ install_deb_binary_name }}
-      ansible.builtin.get_url:
-        url: "{{ install_deb_url }}"
-        mode: '644'
-        dest: "/tmp/{{ install_deb_binary_name }}.deb"
-
-    - name: Install {{ install_deb_binary_name }}
-      ansible.builtin.apt:
-        deb: "/tmp/{{ install_deb_binary_name }}.deb"
+  ansible.builtin.apt:
+    deb: "{{ install_deb_url }}"
