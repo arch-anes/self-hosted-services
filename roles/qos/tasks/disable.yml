@@ -2,10 +2,9 @@
 - name: Disable SQM
   notify: Reload sqm
   community.openwrt.uci:
-    command: delete
+    command: absent
     key: "sqm.ansible_wan"
     autocommit: true
-  failed_when: false
 
 - name: Enable hardware flow offloading
   notify: Restart firewall
