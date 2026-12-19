@@ -8,12 +8,10 @@
     manage_firewall: "{{ not (skip_firewall_setup | default(false) | bool) }}"
   become: true
 
-- name: Set k3s pre-config
-  ansible.builtin.set_fact:
+- name: Configure k3s nodes
+  become: true
+  vars:
     kubernetes_cluster_advertised_ip: "{{ ansible_facts['default_ipv4']['address'] }}"
-
-- name: Set k3s config
-  ansible.builtin.set_fact:
     kubernetes_cluster_k3s_version: "v1.37.4+k3s1"
     kubernetes_cluster_k3s_agent:
       prefer-bundled-bin: true
@@ -39,32 +37,29 @@
         - node-monitor-grace-period=16s
       helm-controller-arg:
         - 'job-resources={"requests":{"cpu":"100m","memory":"100M"},"limits":{"memory":"1G"}}'
-
-- name: Protect k3s I/O
-  ansible.builtin.include_tasks: k3s_io.yml
-  when: "'server' in group_names"
-
-- name: Install and deploy k3s server
-  when: "'server' in group_names"
-  ansible.builtin.import_role:
-    name: k3s.orchestration.k3s_server
-  vars:
     k3s_version: "{{ kubernetes_cluster_k3s_version }}"
-    api_endpoint: "{{ hostvars[groups['server'][0]].kubernetes_cluster_advertised_ip }}"
-    server_config_yaml: "{{ kubernetes_cluster_k3s_server | to_nice_yaml(indent=2) }}"
-    k3s_server_config_mode: "0600"
-    user_kubectl: false
-  become: true
+    api_endpoint: >-
+      {{ hostvars[groups['server'][0]]['ansible_facts']['default_ipv4']['address'] }}
+  block:
+    - name: Protect k3s I/O
+      ansible.builtin.include_tasks: k3s_io.yml
+      when: "'server' in group_names"
 
-- name: Install and deploy k3s agent
-  when: "'agent' in group_names"
-  ansible.builtin.import_role:
-    name: k3s.orchestration.k3s_agent
-  vars:
-    k3s_version: "{{ kubernetes_cluster_k3s_version }}"
-    api_endpoint: "{{ hostvars[groups['server'][0]].kubernetes_cluster_advertised_ip }}"
-    agent_config_yaml: "{{ kubernetes_cluster_k3s_agent | to_nice_yaml(indent=2) }}"
-  become: true
+    - name: Install and deploy k3s server
+      when: "'server' in group_names"
+      ansible.builtin.import_role:
+        name: k3s.orchestration.k3s_server
+      vars:
+        server_config_yaml: "{{ kubernetes_cluster_k3s_server | to_nice_yaml(indent=2) }}"
+        k3s_server_config_mode: "0600"
+        user_kubectl: false
+
+    - name: Install and deploy k3s agent
+      when: "'agent' in group_names"
+      ansible.builtin.import_role:
+        name: k3s.orchestration.k3s_agent
+      vars:
+        agent_config_yaml: "{{ kubernetes_cluster_k3s_agent | to_nice_yaml(indent=2) }}"
 
 - name: Install kubernetes CLI utilities
   when: "'server' in group_names"
