@@ -4,7 +4,6 @@
   become: true
   run_once: true
   vars:
-    aggregate_path: "/tmp/services.yml"
     overrides: "{{ chartValuesOverrides | default({}) }}"
   block:
     - name: Reject reserved chart values
@@ -21,14 +20,10 @@
       register: kubernetes_apps_helm_template
       changed_when: false
 
-    - name: Write manifest to file
-      ansible.builtin.copy:
-        dest: "{{ aggregate_path }}"
-        content: "{{ kubernetes_apps_helm_template.stdout }}"
-        mode: "0400"
-
     - name: Apply aggregate manifest
-      ansible.builtin.command: "kubectl apply -f {{ aggregate_path }} --server-side --force-conflicts"
+      ansible.builtin.command:
+        cmd: kubectl apply -f - --server-side --force-conflicts
+        stdin: "{{ kubernetes_apps_helm_template.stdout }}"
       changed_when: false
 
     - name: Wait for manifests to install
