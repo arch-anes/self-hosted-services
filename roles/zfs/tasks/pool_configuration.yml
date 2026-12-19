@@ -51,7 +51,7 @@
 
 - name: Refresh ZFS pool facts after pool provisioning
   community.general.zpool_facts:
-    pool: zfs_pool.name
+    pool: "{{ zfs_pool.name }}"
   when: zfs_pool_creation.changed  # noqa: no-handler
 
 - name: Configure ZFS datasets
