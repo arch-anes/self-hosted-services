@@ -18,9 +18,10 @@
       The root filesystem is not on a block device; skipping k3s I/O
       protection on {{ inventory_hostname }}.
 
-- name: Determine the root disk device
+- name: Configure k3s I/O
   when: kubernetes_cluster_k3s_io_root_device | length > 0
-  ansible.builtin.set_fact:
+  become: true
+  vars:
     kubernetes_cluster_k3s_io_device: >-
       {{
         (
@@ -33,27 +34,9 @@
         )
         | default(kubernetes_cluster_k3s_io_root_device, true)
       }}
-
-- name: Configure k3s I/O
-  when: kubernetes_cluster_k3s_io_root_device | length > 0
-  become: true
-  vars:
-    kubernetes_cluster_io_protected_slices:
-      - slice: k3s.slice
-        service: k3s.service
-    kubernetes_cluster_io_dropin_dirs: >-
-      {{
-        kubernetes_cluster_io_protected_slices
-        | map(attribute='slice')
-        | map('regex_replace', '^', '/etc/systemd/system/')
-        | map('regex_replace', '$', '.d')
-        | list
-        + kubernetes_cluster_io_protected_slices
-        | map(attribute='service')
-        | map('regex_replace', '^', '/etc/systemd/system/')
-        | map('regex_replace', '$', '.d')
-        | list
-      }}
+    kubernetes_cluster_io_dirs:
+      - /etc/systemd/system/k3s.slice.d
+      - /etc/systemd/system/k3s.service.d
   block:
     - name: Load BFQ module
       community.general.modprobe:
@@ -99,23 +82,19 @@
         path: "{{ item }}"
         state: directory
         mode: '0755'
-      loop: "{{ kubernetes_cluster_io_dropin_dirs }}"
+      loop: "{{ kubernetes_cluster_io_dirs }}"
 
     - name: Protect slice I/O
       ansible.builtin.template:
         src: protect-io.conf.j2
-        dest: "/etc/systemd/system/{{ item.slice }}.d/10-protect-io.conf"
+        dest: /etc/systemd/system/k3s.slice.d/10-protect-io.conf
         mode: '0644'
-      loop: "{{ kubernetes_cluster_io_protected_slices }}"
 
     - name: Move service into the protected slice
       ansible.builtin.template:
         src: protect-service.conf.j2
-        dest: "/etc/systemd/system/{{ kubernetes_cluster_io_protected_slice.service }}.d/10-slice.conf"
+        dest: /etc/systemd/system/k3s.service.d/10-slice.conf
         mode: '0644'
-      loop: "{{ kubernetes_cluster_io_protected_slices }}"
-      loop_control:
-        loop_var: kubernetes_cluster_io_protected_slice
 
     - name: Reload systemd configuration
       ansible.builtin.systemd_service:
