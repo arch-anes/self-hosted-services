@@ -15,7 +15,7 @@
       {{ ansible_facts['zfs_pools'] | default([]) |
          selectattr('name', 'equalto', zfs_pool.name) | list | length > 0 }}
     zfs_pool_vdevs_to_add: []
-    zfs_existing_pool_disk_paths: "{{ zfs_existing_pool_disk_paths | default([]) }}"
+    zfs_existing_pool_disk_paths: []
 
 - name: Read existing ZFS pool device paths
   ansible.builtin.command:

@@ -21,7 +21,4 @@
 - name: Select missing ZFS vdev for creation
   ansible.builtin.set_fact:
     zfs_pool_vdevs_to_add: "{{ zfs_pool_vdevs_to_add + [zfs_vdev] }}"
-  when:
-    - >-
-      not (zfs_pool_exists | bool) or
-      zfs_vdev.disks | select('in', zfs_existing_pool_disk_paths) | list | length != zfs_vdev.disks | length
+  when: zfs_vdev.disks | select('in', zfs_existing_pool_disk_paths) | list | length != zfs_vdev.disks | length
