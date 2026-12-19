@@ -4,7 +4,6 @@
 - name: Update Nginx listen addresses
   vars:
     nginx_managed_block_mark: "ANSIBLE MANAGED LISTENERS BLOCK"
-    nginx_managed_block_spacing: "    "
   notify: Restart nginx
   block:
     - name: Check if Nginx config is already managed
@@ -29,13 +28,13 @@
       ansible.builtin.blockinfile:
         path: /etc/nginx/conf.d/gl.conf
         marker: "# {mark} {{ nginx_managed_block_mark }}"
-        block: |
-          {{ nginx_managed_block_spacing }}# listen 80;
-          {{ nginx_managed_block_spacing }}listen 127.0.0.1:80;
-          {{ nginx_managed_block_spacing }}listen {{ prepare_detect_router_lan_ip }}:80;
-          {{ nginx_managed_block_spacing }}listen [::1]:80;
+        block: |2
+              # listen 80;
+              listen 127.0.0.1:80;
+              listen {{ prepare_detect_router_lan_ip }}:80;
+              listen [::1]:80;
 
-          {{ nginx_managed_block_spacing }}# listen 443 ssl;
-          {{ nginx_managed_block_spacing }}listen 127.0.0.1:443 ssl;
-          {{ nginx_managed_block_spacing }}listen {{ prepare_detect_router_lan_ip }}:443 ssl;
-          {{ nginx_managed_block_spacing }}listen [::1]:443 ssl;
+              # listen 443 ssl;
+              listen 127.0.0.1:443 ssl;
+              listen {{ prepare_detect_router_lan_ip }}:443 ssl;
+              listen [::1]:443 ssl;
