@@ -93,7 +93,7 @@ provisioner:
   config_options:
     defaults:
       strategy: mitogen_linear
-      strategy_plugins: ${MOLECULE_PROJECT_DIRECTORY}/.devcontainer/ansible/plugins/strategy
+      strategy_plugins: ${MOLECULE_PROJECT_DIRECTORY}/plugins/strategy
     connection:
       pipelining: true
   inventory:

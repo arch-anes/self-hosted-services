@@ -6,6 +6,12 @@
 		"--privileged",
 		"--cgroupns=host"
 	],
+	"containerEnv": {
+		"ANSIBLE_HOST_KEY_CHECKING": "False",
+		"ANSIBLE_INJECT_FACT_VARS": "False",
+		"ANSIBLE_STRATEGY": "mitogen_linear",
+		"ANSIBLE_STRATEGY_PLUGINS": "${containerWorkspaceFolder}/plugins/strategy"
+	},
 	"features": {
 		"ghcr.io/stuartleeks/dev-container-features/shell-history:0": {}
 	},
