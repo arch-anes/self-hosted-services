@@ -4,26 +4,24 @@
 - name: Install Ubuntu packages
   become: true
   when: ansible_facts['distribution'] == 'Ubuntu'
-  block:
-    - name: Install common packages
-      ansible.builtin.apt:
-        pkg:
-          - curl
-          - diffutils
-          - etcd-client
-          - ethtool
-          - htop
-          - kexec-tools
-          - nnn
-          - python3-kubernetes
-          - rasdaemon
-          - rsync
-          - sanoid
-          - smartmontools
-          - ufw
-          - wakeonlan
-          - zfsutils-linux
-        update_cache: true
+  ansible.builtin.apt:
+    pkg:
+      - curl
+      - diffutils
+      - etcd-client
+      - ethtool
+      - htop
+      - kexec-tools
+      - nnn
+      - python3-kubernetes
+      - rasdaemon
+      - rsync
+      - sanoid
+      - smartmontools
+      - ufw
+      - wakeonlan
+      - zfsutils-linux
+    update_cache: true
 
 - name: Install OpenWrt packages
   become: true
