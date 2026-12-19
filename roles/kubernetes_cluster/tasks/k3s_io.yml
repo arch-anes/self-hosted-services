@@ -34,9 +34,6 @@
         )
         | default(kubernetes_cluster_k3s_io_root_device, true)
       }}
-    kubernetes_cluster_io_dirs:
-      - /etc/systemd/system/k3s.slice.d
-      - /etc/systemd/system/k3s.service.d
   block:
     - name: Load BFQ module
       community.general.modprobe:
@@ -82,7 +79,9 @@
         path: "{{ item }}"
         state: directory
         mode: '0755'
-      loop: "{{ kubernetes_cluster_io_dirs }}"
+      loop:
+        - /etc/systemd/system/k3s.slice.d
+        - /etc/systemd/system/k3s.service.d
 
     - name: Protect slice I/O
       ansible.builtin.template:
