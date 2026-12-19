@@ -1,0 +1,4 @@
+---
+zfs_default_datasets:
+  - { name: cluster-local-storage, recordsize: '16k', snapshot: false }
+  - { name: multimedia, recordsize: '1M', snapshot: false }
