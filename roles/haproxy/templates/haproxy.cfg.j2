@@ -18,6 +18,7 @@ defaults
     option log-health-checks
     option dontlognull
     option dontlog-normal
+    source {{ prepare_detect_haproxy_virtual_ip }}
 
 {% for service in haproxy_services %}
 frontend {{ service.name }}-in
