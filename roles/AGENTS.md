@@ -13,6 +13,9 @@ This guide applies to the `roles` subtree. Follow the repository-wide
 - You SHOULD prefer purpose-built Ansible modules over
   `ansible.builtin.command` or `ansible.builtin.shell` when a module exists.
   For example, use `kubernetes.core` modules instead of `kubectl`.
+- You MUST check the documentation of an Ansible module or role (for example
+  with `ansible-doc` or the role README) to confirm its supported options and
+  behavior before using it.
 
 ## System Packages
 
