@@ -4,19 +4,16 @@
   ansible.builtin.assert:
     that:
       - zfs_vdev.disks is defined
-      - zfs_vdev.disks | length > 0
+      - zfs_vdev.disks | default([]) | length > 0
       - zfs_vdev.type is defined
-    fail_msg: "Every ZFS vdev must declare disks and an explicit type."
-
-- name: Require stable ZFS device identifiers
-  ansible.builtin.assert:
-    that: >-
-      zfs_vdev.disks |
-      reject('match', '^/dev/disk/(by-id|by-partuuid|by-uuid)/[^/]+$') |
-      list | length == 0
+      - >-
+        zfs_vdev.disks | default([]) |
+        reject('match', '^/dev/disk/(by-id|by-partuuid|by-uuid)/[^/]+$') |
+        list | length == 0
     fail_msg: >-
-      Every ZFS vdev device must use a stable /dev/disk/by-id,
-      /dev/disk/by-partuuid, or /dev/disk/by-uuid path.
+      Every ZFS vdev must declare an explicit type and at least one disk
+      using a stable /dev/disk/by-id, /dev/disk/by-partuuid, or
+      /dev/disk/by-uuid path.
 
 - name: Select missing ZFS vdev for creation
   ansible.builtin.set_fact:
