@@ -13,26 +13,21 @@
         group: root
         mode: "0755"
 
-    - name: Find host AppArmor profiles to disable
-      ansible.builtin.stat:
-        path: "/etc/apparmor.d/{{ item }}"
-      loop:
-        - transmission
-        - firefox
-        - chrome
-        - mosquitto
-      register: system_setup_apparmor_profile_stats
+    - name: Find installed AppArmor profiles to disable
+      ansible.builtin.find:
+        paths: /etc/apparmor.d
+        patterns: [transmission, firefox, chrome, mosquitto]
+      register: system_setup_apparmor_profiles
 
     - name: Disable unused host AppArmor profiles
       ansible.builtin.file:
-        src: "/etc/apparmor.d/{{ item.item }}"
-        dest: "/etc/apparmor.d/disable/{{ item.item }}"
+        src: "{{ item.path }}"
+        dest: "/etc/apparmor.d/disable/{{ item.path | basename }}"
         state: link
         force: true
-      loop: "{{ system_setup_apparmor_profile_stats.results }}"
+      loop: "{{ system_setup_apparmor_profiles.files }}"
       loop_control:
-        label: "{{ item.item }}"
-      when: item.stat.exists
+        label: "{{ item.path | basename }}"
 
     # Profiles stay loaded in the kernel until removed, and removal fails if a
     # profile is not currently loaded, so tolerate already-unloaded profiles.
@@ -41,10 +36,9 @@
         argv:
           - /usr/sbin/apparmor_parser
           - -R
-          - "/etc/apparmor.d/{{ item.item }}"
-      loop: "{{ system_setup_apparmor_profile_stats.results }}"
+          - "{{ item.path }}"
+      loop: "{{ system_setup_apparmor_profiles.files }}"
       loop_control:
-        label: "{{ item.item }}"
-      when: item.stat.exists
+        label: "{{ item.path | basename }}"
       changed_when: false
       failed_when: false
