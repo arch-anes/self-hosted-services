@@ -9,7 +9,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://code.forgejo.org/forgejo-helm/forgejo
-  version: 17.3.4
+  version: 17.3.5
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
