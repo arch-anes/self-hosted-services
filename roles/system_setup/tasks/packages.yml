@@ -25,6 +25,7 @@
       - ufw
       - wakeonlan
       - zfsutils-linux
+    install_recommends: false
     update_cache: true
 
 - name: Install OpenWrt packages
