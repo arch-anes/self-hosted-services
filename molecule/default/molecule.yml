@@ -1,9 +1,7 @@
 ---
 dependency:
   name: galaxy
-  options:
-    requirements-file: requirements.yml
-    role-file: requirements.yml
+  enabled: false
 driver:
   name: vagrant
   provider:
@@ -154,7 +152,6 @@ provisioner:
     converge: converge.yml
 scenario:
   test_sequence:
-    - dependency
     - cleanup
     - destroy
     - syntax
