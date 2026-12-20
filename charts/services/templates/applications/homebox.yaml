@@ -58,7 +58,7 @@ spec:
                     name: homebox
                     key: s3_secretkey
                     expandObjectName: false
-                HBOX_STORAGE_CONN_STRING: "s3://homebox?endpoint=http://minio&disable_https=true&use_path_style=true&region=us-east-1"
+                HBOX_STORAGE_CONN_STRING: "s3://homebox?endpoint=http://minio:9000&disable_https=true&use_path_style=true&region=us-east-1"
                 {{- end }}
                 HBOX_DATABASE_DRIVER: postgres
                 HBOX_DATABASE_HOST: {{ include "postgresql.host" $ }}

@@ -52,7 +52,7 @@ spec:
           backend: s3
           s3:
             bucket: tempo
-            endpoint: minio.{{ .Values.applicationsNamespace }}.svc.cluster.local
+            endpoint: minio.{{ .Values.applicationsNamespace }}.svc.cluster.local:9000
             region: us-east-1
             insecure: true
             forcepathstyle: true

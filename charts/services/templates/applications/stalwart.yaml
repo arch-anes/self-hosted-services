@@ -96,7 +96,7 @@ spec:
             bucket: "stalwart"
             region:
               "@type": Custom
-              url: http://minio
+              url: http://minio:9000
               region: us-east-1
             accessKeyId:
               "@type": "EnvironmentVariable"

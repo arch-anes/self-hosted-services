@@ -49,7 +49,7 @@ highAvailability: false  # Set to false to use 1 replica instead of 3
 
 - **Immich, Nextcloud, ArchiveBox, Home Assistant, and n8n:** Open the service URL for initial setup or account creation.
 - **Filebrowser:** Sign in with `admin` / `admin`, then change the password.
-- **MinIO:** Configure the [MinIO secret](charts/services/templates/platform/minio.yaml) with access credentials.
+- **MinIO:** Configure the [MinIO secret](charts/services/templates/applications/minio.yaml) with access credentials.
 - **Gotify:** Sign in with `admin` / `admin`, then change the password.
 - **Miniflux:** Configure the [Miniflux secret](charts/services/templates/applications/miniflux.yaml) with admin credentials.
 - **Speedtest Tracker:** Generate an app key with `echo -n 'base64:'; openssl rand -base64 32;`, then configure the [secret](charts/services/templates/applications/speedtest-tracker.yaml).
