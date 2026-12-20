@@ -43,7 +43,15 @@ steps:
           vagrant box update --box "$box" --provider libvirt
           vagrant box prune --name "$box" --provider libvirt --force
         done
-      - molecule test
+      - |
+        set -e
+        sudo apt-get update -qq
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq apt-cacher-ng
+        sudo sed -i '/^BindAddress:/d' /etc/apt-cacher-ng/acng.conf
+        echo "BindAddress: 0.0.0.0" | sudo tee -a /etc/apt-cacher-ng/acng.conf >/dev/null
+        sudo apt-cacher-ng -c /etc/apt-cacher-ng
+        sleep 1
+      - MOLECULE_APT_PROXY_ENABLED=true molecule test
 
   - name: Save Vagrant box cache
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest

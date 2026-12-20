@@ -16,3 +16,13 @@
       loop: "{{ hostvars | json_query('*.direct_ip') }}"
       run_once: true  # noqa: run-once[task]
       changed_when: false
+
+    - name: Configure apt proxy
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/99-molecule-apt-proxy
+        content: |
+          Acquire::http::Proxy "http://{{ ansible_facts['default_ipv4']['gateway'] }}:3142";
+          Acquire::https::Proxy "DIRECT";
+        mode: "0644"
+      when: lookup('env', 'MOLECULE_APT_PROXY_ENABLED') | default('', true) == 'true'
