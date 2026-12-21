@@ -15,7 +15,7 @@ collections:
   - name: community.openwrt
     version: 1.13.0
   - name: artis3n.tailscale
-    version: 1.2.1
+    version: 1.3.0
   - name: https://github.com/abelfodil/k3s-ansible.git
     type: git
     version: 67fd2a95bef366d9fbd4785702ea0aae21c81684
