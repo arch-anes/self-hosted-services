@@ -37,7 +37,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://oci.trueforge.org/truecharts/immich
-  version: 41.0.0
+  version: 42.0.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -83,6 +83,7 @@ spec:
                     name: {{ include "postgresql.secretName" (dict "user" "immich") }}
                     key: password
                     expandObjectName: false
+                DB_PORT: "5432"
                 DB_URL: postgresql://immich:$(DB_PASSWORD)@{{ include "postgresql.host" $ }}:5432/immich?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
                 REDIS_HOSTNAME: redis-master
                 REDIS_PASSWORD:
@@ -90,6 +91,7 @@ spec:
                     name: redis
                     key: redis-password
                     expandObjectName: false
+                REDIS_PORT: "6379"
                 {{- if (include "metrics.enabled" .) }}
                 IMMICH_TELEMETRY_INCLUDE: all
                 {{- end }}
@@ -112,6 +114,7 @@ spec:
                     name: {{ include "postgresql.secretName" (dict "user" "immich") }}
                     key: password
                     expandObjectName: false
+                DB_PORT: "5432"
                 DB_URL: postgresql://immich:$(DB_PASSWORD)@{{ include "postgresql.host" $ }}:5432/immich?sslmode=verify-full&sslrootcert=/etc/postgres/tls/ca.crt&sslcert=/etc/postgres/tls/tls.crt&sslkey=/etc/postgres/tls/tls.key
                 REDIS_HOSTNAME: redis-master
                 REDIS_PASSWORD:
@@ -119,6 +122,7 @@ spec:
                     name: redis
                     key: redis-password
                     expandObjectName: false
+                REDIS_PORT: "6379"
                 {{- if (include "metrics.enabled" .) }}
                 IMMICH_TELEMETRY_INCLUDE: all
                 {{- end }}
@@ -156,6 +160,9 @@ spec:
             protocol: http
             targetSelector: main
       microservices:
+        enabled: {{ include "metrics.enabled" . | default false }}
+        type: ClusterIP
+        targetSelector: microservices
         ports:
           metrics:
             enabled: {{ include "metrics.enabled" . | default false }}
@@ -206,9 +213,8 @@ spec:
         enabled: true
         type: pvc
         existingClaim: immich-generated-data
-        mountPath: /usr/src/app/upload
+        mountPath: /data
         targetSelector:
-          # Main pod/container is server
           main:
             main: {}
           microservices:
@@ -216,7 +222,10 @@ spec:
       uploads:
         type: pvc
         existingClaim: immich
-      mlcache:
+      servercache:
+        type: pvc
+        storageClass: local-path-ephemeral
+      machinelearningcache:
         type: pvc
         storageClass: local-path-ephemeral
       # No need to split the folders under different volume
