@@ -7,7 +7,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://oci.trueforge.org/truecharts/octoprint
-  version: 20.1.0
+  version: 21.0.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -20,14 +20,11 @@ spec:
       defaultAffinity: false
     workload:
       main:
-        strategy: Recreate
         podSpec:
           annotations:
             backup.velero.io/backup-volumes: data
           containers:
             main:
-              env:
-                ENABLE_MJPG_STREAMER: "false"
               resources:
                 requests:
                   memory: {{ include "app.resources.memory" (list $ "512Mi") }}
