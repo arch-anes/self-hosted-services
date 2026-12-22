@@ -178,12 +178,12 @@ applications:
     # enabled: true
     # private: false
     updatePluginsOnStartup: false
-  open_webui: {}
-  #   enabled: true
-  #   private: false
-  opencode: {}
-  #   enabled: true
-  #   private: false
+  open_webui:
+    # enabled: true
+    private: true
+  opencode:
+    # enabled: true
+    private: true
   pgadmin4:
     # enabled: true
     private: true
