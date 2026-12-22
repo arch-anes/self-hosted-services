@@ -267,6 +267,26 @@ spec:
                 value: Prometheus
               - name: DS_LOKI
                 value: Loki
+          crowdsec-overview:
+            url: https://raw.githubusercontent.com/crowdsecurity/grafana-dashboards/0d34f686930aab1f11562bdf664ffad60c567e39/dashboards_v5/Crowdsec%20Overview.json
+            datasource:
+              - name: DS_PROMETHEUS
+                value: Prometheus
+          crowdsec-insight:
+            url: https://raw.githubusercontent.com/crowdsecurity/grafana-dashboards/0d34f686930aab1f11562bdf664ffad60c567e39/dashboards_v5/Crowdsec%20Insight.json
+            datasource:
+              - name: DS_PROMETHEUS
+                value: Prometheus
+          crowdsec-details:
+            url: https://raw.githubusercontent.com/crowdsecurity/grafana-dashboards/0d34f686930aab1f11562bdf664ffad60c567e39/dashboards_v5/Crowdsec%20Details%20per%20Machine.json
+            datasource:
+              - name: DS_PROMETHEUS
+                value: Prometheus
+          crowdsec-lapi:
+            url: https://raw.githubusercontent.com/crowdsecurity/grafana-dashboards/0d34f686930aab1f11562bdf664ffad60c567e39/dashboards_v5/LAPI%20Metrics.json
+            datasource:
+              - name: DS_PROMETHEUS
+                value: Prometheus
           {{- end }}
           {{- if (include "app.enabled" (list . "loki")) }}
           loki:
