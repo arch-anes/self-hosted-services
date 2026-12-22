@@ -73,6 +73,8 @@ spec:
           plugin:
             crowdsec-bouncer-traefik-plugin:
               enabled: true
+              crowdsecAppsecEnabled: true
+              crowdsecAppsecHost: crowdsec-appsec-service:7422
               crowdsecAppsecFailureBlock: false
               crowdsecAppsecUnreachableBlock: false
               crowdsecMode: stream

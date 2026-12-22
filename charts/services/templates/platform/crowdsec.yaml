@@ -102,4 +102,36 @@ spec:
                 matchLabels:
                   k8s-app: crowdsec
                   type: lapi
+    appsec:
+      enabled: true
+      replicas: {{ include "ha.replicas" . }}
+      strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: 1
+          maxSurge: 1
+      acquisitions:
+        - source: appsec
+          listen_addr: "0.0.0.0:7422"
+          path: /
+          appsec_configs:
+            - crowdsecurity/appsec-default
+            - crowdsecurity/crs-4.31
+          labels:
+            type: appsec
+          routines: 2
+      env:
+        - name: COLLECTIONS
+          value: "crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/crs-4.31"
+      resources:
+        limits:
+          memory: 1Gi
+          cpu: null
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "500m") }}
+          memory: {{ include "app.resources.memory" (list $ "250Mi") }}
+      metrics:
+        enabled: {{ include "metrics.enabled" . | default false }}
+        serviceMonitor:
+          enabled: {{ include "metrics.enabled" . | default false }}
 {{- end }}

@@ -34,7 +34,7 @@ highAvailability: false  # Set to false to use 1 replica instead of 3
 - **Traefik:** Configure the [admin secret](charts/services/templates/platform/traefik.yaml), then open `https://traefik.<your-domain>`.
 - **cert-manager:** Configure the [Cloudflare secret](charts/services/templates/kube-system/cert-manager.yaml) with the DNS-01 API token.
 - **Authentik:** Open `https://auth.<your-domain>/if/flow/initial-setup/` for initial setup. Keep the trailing `/`.
-- **CrowdSec:** Sign in to the [CrowdSec dashboard](https://app.crowdsec.net/sign-in), copy the enrollment key from [Security Engines](https://app.crowdsec.net/security-engines), then configure the [CrowdSec secret](charts/services/templates/platform/crowdsec.yaml) with `enroll_key` and a random `bouncer_key`.
+- **CrowdSec:** Sign in to the [CrowdSec dashboard](https://app.crowdsec.net/sign-in), copy the enrollment key from [Security Engines](https://app.crowdsec.net/security-engines), then configure the [CrowdSec secret](charts/services/templates/platform/crowdsec.yaml) with `enroll_key` and a random `bouncer_key`. AppSec with virtual patching, generic rules, and out-of-band OWASP CRS is enabled for public HTTPS traffic; intranet and Tailscale clients bypass it through the Traefik middleware's trusted IP ranges.
 - **Argo CD:** Open `https://argo.<your-domain>` for initial setup.
 
 ### Media
