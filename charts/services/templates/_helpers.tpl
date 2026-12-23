@@ -32,6 +32,14 @@
   {{- printf "dc=%s" (join ",dc=" (splitList "." $d)) -}}
 {{- end -}}
 
+{{- define "ip.cluster_pod_cidr" -}}
+10.42.0.0/16
+{{- end -}}
+
+{{- define "ip.cluster_service_cidr" -}}
+10.43.0.0/16
+{{- end -}}
+
 {{- define "ip.local_ipv4_ranges" -}}
   {{- list "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" | toYaml }}
 {{- end -}}
@@ -81,11 +89,20 @@
 {{- end -}}
 
 {{- define "ip.private_proxy_ranges" -}}
-  {{- include "ip.local_ipv4_ranges" . }}
+  {{- list (include "ip.cluster_pod_cidr" .) (include "ip.cluster_service_cidr" .) | toYaml }}
 {{- end -}}
 
-{{- define "ip.local_proxy_ranges.string" -}}
-  {{- include "ip.local_ipv4_ranges" . | fromYamlArray | join "," }}
+{{- define "ip.private_proxy_ranges.string" -}}
+  {{- include "ip.private_proxy_ranges" . | fromYamlArray | join "," }}
+{{- end -}}
+
+{{- define "ip.proxy_protocol_ranges" -}}
+  {{- $ranges := include "ip.private_proxy_ranges" . | fromYamlArray -}}
+  {{- if .Values.behindTcpProxy -}}
+    {{- $proxy := required "tcpProxyIp is required when behindTcpProxy is true" .Values.tcpProxyIp -}}
+    {{- $ranges = concat $ranges (list (printf "%s/32" $proxy)) -}}
+  {{- end -}}
+  {{- $ranges | toYaml }}
 {{- end -}}
 
 {{- define "ip.private_ranges" -}}

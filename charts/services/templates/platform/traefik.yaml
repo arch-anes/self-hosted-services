@@ -187,7 +187,9 @@ spec:
         {{- if .Values.behindTcpProxy }}
         proxyProtocol:
           trustedIPs:
-            {{- include "ip.public_proxy_ranges" . | nindent 12 }}
+            # HAProxy uses tcpProxyIp, while K3s ServiceLB can SNAT
+            # cross-node traffic to a cluster pod or service address.
+            {{- include "ip.proxy_protocol_ranges" . | nindent 12 }}
         forwardedHeaders:
           trustedIPs:
             {{- include "ip.public_proxy_ranges" . | nindent 12 }}
@@ -196,7 +198,7 @@ spec:
         {{- if .Values.behindTcpProxy }}
         proxyProtocol:
           trustedIPs:
-            {{- include "ip.public_proxy_ranges" . | nindent 12 }}
+            {{- include "ip.proxy_protocol_ranges" . | nindent 12 }}
         forwardedHeaders:
           trustedIPs:
             {{- include "ip.public_proxy_ranges" . | nindent 12 }}
@@ -220,7 +222,7 @@ spec:
         {{- if $.Values.behindTcpProxy }}
         proxyProtocol:
           trustedIPs:
-            {{- include "ip.public_proxy_ranges" $ | nindent 12 }}
+            {{- include "ip.proxy_protocol_ranges" $ | nindent 12 }}
         {{- end }}
         port: {{ $port }}
         expose:

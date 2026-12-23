@@ -142,7 +142,7 @@ spec:
           TYPE: redis
         security:
           REVERSE_PROXY_LIMIT: 1
-          REVERSE_PROXY_TRUSTED_PROXIES: "{{ include "ip.local_proxy_ranges.string" . }}"
+          REVERSE_PROXY_TRUSTED_PROXIES: "{{ include "ip.private_proxy_ranges.string" . }}"
         metrics:
           ENABLED_ISSUE_BY_REPOSITORY: true
           ENABLED_ISSUE_BY_LABEL: true

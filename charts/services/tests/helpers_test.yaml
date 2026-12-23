@@ -265,12 +265,15 @@ tests:
           path: data\.ha_replicas
           value: "1"
 
-  # ----- ip.local_proxy_ranges.string -----
-  - it: ip.local_proxy_ranges.string joins the static local ranges with commas
+  # ----- cluster CIDRs -----
+  - it: cluster pod and service CIDRs match the K3s defaults
     asserts:
       - equal:
-          path: data\.ip_local_proxy_ranges_string
-          value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+          path: data\.ip_cluster_pod_cidr
+          value: "10.42.0.0/16"
+      - equal:
+          path: data\.ip_cluster_service_cidr
+          value: "10.43.0.0/16"
 
   # ----- ip.public_proxy_ranges (cloudflare, plus tcp proxy /32 when enabled) -----
   - it: ip.public_proxy_ranges excludes tcp proxy when behindTcpProxy is false
@@ -299,15 +302,42 @@ tests:
           path: data\.ip_public_proxy_ranges_last
           value: "192.168.1.2/32"
 
-  # ----- ip.private_proxy_ranges (local only) -----
-  - it: ip.private_proxy_ranges contains only the static local ranges
+  # ----- ip.private_proxy_ranges (cluster pods and services) -----
+  - it: ip.private_proxy_ranges contains only the cluster pod and service CIDRs
     asserts:
       - equal:
           path: data\.ip_private_proxy_ranges_count
-          value: "3"
+          value: "2"
       - equal:
           path: data\.ip_private_proxy_ranges_string
-          value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+          value: "10.42.0.0/16,10.43.0.0/16"
+      - equal:
+          path: data\.ip_private_proxy_ranges_joined
+          value: "10.42.0.0/16,10.43.0.0/16"
+
+  # ----- ip.proxy_protocol_ranges (cluster CIDRs, plus tcp proxy when enabled) -----
+  - it: ip.proxy_protocol_ranges excludes tcp proxy when behindTcpProxy is false
+    set:
+      behindTcpProxy: false
+    asserts:
+      - equal:
+          path: data\.ip_proxy_protocol_ranges_count
+          value: "2"
+      - equal:
+          path: data\.ip_proxy_protocol_ranges_string
+          value: "10.42.0.0/16,10.43.0.0/16"
+
+  - it: ip.proxy_protocol_ranges appends the tcp proxy as a /32 when behindTcpProxy is true
+    set:
+      behindTcpProxy: true
+      tcpProxyIp: 192.168.1.2
+    asserts:
+      - equal:
+          path: data\.ip_proxy_protocol_ranges_count
+          value: "3"
+      - equal:
+          path: data\.ip_proxy_protocol_ranges_last
+          value: "192.168.1.2/32"
 
   # ----- ip.private_ranges (local + tailscale) -----
   - it: ip.private_ranges combines the static local and tailscale ranges
