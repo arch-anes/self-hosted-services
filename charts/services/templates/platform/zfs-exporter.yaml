@@ -43,4 +43,79 @@ spec:
                   - __meta_kubernetes_pod_node_name
                 targetLabel: nodename
                 action: replace
+        prometheusRule:
+          enabled: {{ include "metrics.enabled" . | default false }}
+          rules:
+            - alert: ZfsExporterDown
+              annotations:
+                description: 'The ZFS exporter on {{ `{{ "{{ $labels.instance }}" }}` }} could not be scraped for 5 minutes.'
+                summary: ZFS exporter is down.
+              expr: up{job="zfs-exporter"} == 0
+              for: 5m
+              labels:
+                severity: warning
+            - alert: ZfsCollectorFailed
+              annotations:
+                description: 'The ZFS exporter on {{ `{{ "{{ $labels.instance }}" }}` }} failed to run the {{ `{{ "{{ $labels.collector }}" }}` }} collector.'
+                summary: ZFS exporter collector failed.
+              expr: zfs_scrape_collector_success{job="zfs-exporter"} == 0
+              for: 5m
+              labels:
+                severity: warning
+            - alert: ZfsPoolDegraded
+              annotations:
+                description: 'ZFS pool {{ `{{ "{{ $labels.pool }}" }}` }} on {{ `{{ "{{ $labels.instance }}" }}` }} is degraded.'
+                summary: ZFS pool is degraded.
+              expr: zfs_pool_health{job="zfs-exporter"} == 1
+              for: 5m
+              labels:
+                severity: warning
+            - alert: ZfsPoolUnhealthy
+              annotations:
+                description: 'ZFS pool {{ `{{ "{{ $labels.pool }}" }}` }} on {{ `{{ "{{ $labels.instance }}" }}` }} is not online (health code {{ `{{ "{{ $value }}" }}` }}).'
+                summary: ZFS pool is faulted or unavailable.
+              expr: zfs_pool_health{job="zfs-exporter"} > 1
+              for: 5m
+              labels:
+                severity: critical
+            - alert: ZfsPoolReadOnly
+              annotations:
+                description: 'ZFS pool {{ `{{ "{{ $labels.pool }}" }}` }} on {{ `{{ "{{ $labels.instance }}" }}` }} is read-only; writes will fail.'
+                summary: ZFS pool is read-only.
+              expr: zfs_pool_readonly{job="zfs-exporter"} == 1
+              for: 5m
+              labels:
+                severity: critical
+            - alert: ZfsPoolCapacityWarning
+              annotations:
+                description: 'ZFS pool {{ `{{ "{{ $labels.pool }}" }}` }} on {{ `{{ "{{ $labels.instance }}" }}` }} is {{ `{{ "{{ $value | humanizePercentage }}" }}` }} full.'
+                summary: ZFS pool is more than 80% full.
+              expr: |-
+                (
+                  1 - zfs_pool_free_bytes{job="zfs-exporter"}
+                  / zfs_pool_size_bytes{job="zfs-exporter"}
+                ) > 0.8
+              for: 15m
+              labels:
+                severity: warning
+            - alert: ZfsPoolCapacityCritical
+              annotations:
+                description: 'ZFS pool {{ `{{ "{{ $labels.pool }}" }}` }} on {{ `{{ "{{ $labels.instance }}" }}` }} is {{ `{{ "{{ $value | humanizePercentage }}" }}` }} full.'
+                summary: ZFS pool is more than 90% full.
+              expr: |-
+                (
+                  1 - zfs_pool_free_bytes{job="zfs-exporter"}
+                  / zfs_pool_size_bytes{job="zfs-exporter"}
+                ) > 0.9
+              for: 5m
+              labels:
+                severity: critical
+            - alert: ZfsPoolFragmentationWarning
+              annotations:
+                description: 'ZFS pool {{ `{{ "{{ $labels.pool }}" }}` }} on {{ `{{ "{{ $labels.instance }}" }}` }} is {{ `{{ "{{ $value | humanizePercentage }}" }}` }} fragmented.'
+                summary: ZFS pool is highly fragmented.
+              expr: zfs_pool_fragmentation_ratio{job="zfs-exporter"} > 0.5
+              for: 1h
+              labels:
+                severity: warning
 {{- end }}
