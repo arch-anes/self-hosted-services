@@ -19,6 +19,16 @@
       run_once: true  # noqa: run-once[task]
       changed_when: false
 
+    - name: Disable periodic package updates
+      become: true
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - apt-daily.timer
+        - apt-daily-upgrade.timer
+
     - name: Configure download cache proxies
       become: true
       when: lookup('env', 'MOLECULE_CACHE_PROXY_ENABLED') | default('', true) == 'true'
