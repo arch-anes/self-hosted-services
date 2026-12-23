@@ -184,6 +184,12 @@ The following annotations are optional:
 
 - You MUST add Grafana dashboards for application metrics to
   `templates/platform/prometheus.yaml`.
+- Service-owned supporting objects, such as monitoring resources
+  (`PrometheusRule`, `ServiceMonitor`) and other integration objects, MUST be
+  deployed from that service's template file rather than from
+  shared platform files like `templates/platform/prometheus.yaml`, which are
+  reserved for cluster-wide resources. Gate objects that depend on Prometheus on
+  `metrics.enabled`.
 - In a `ServiceMonitor`, you SHOULD relabel `instance` to the stable
   `__meta_kubernetes_pod_name` value. This avoids time-series churn when pods
   restart.
