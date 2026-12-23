@@ -265,6 +265,8 @@ applications:
           s3ForcePathStyle: true
           region: <some_region>
           s3Url: https://<some_endpoint>
+  vpa: {}
+  #   enabled: true
   wakapi: {}
   #   enabled: true
   #   private: false
