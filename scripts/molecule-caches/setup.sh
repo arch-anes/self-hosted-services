@@ -11,9 +11,6 @@ apt_cache_dir=/cache/apt-cacher-ng
 apt_config_dir=/etc/apt-cacher-ng-ci
 bottle_cache_dir=/cache/homebrew-bottles
 
-apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends apt-cacher-ng nginx
-
 install -d -o apt-cacher-ng -g apt-cacher-ng "$apt_cache_dir"
 install -d -m 0755 "$apt_config_dir"
 install -m 0644 "$script_dir/apt-cacher-ng.conf" "$apt_config_dir/acng.conf"
