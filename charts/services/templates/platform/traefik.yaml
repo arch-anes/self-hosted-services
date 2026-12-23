@@ -87,6 +87,8 @@ spec:
                 {{- include "ip.public_proxy_ranges" . | nindent 16 }}
               clientTrustedIPs:
                 {{- include "ip.private_ranges" . | nindent 16 }}
+      {{- end }}
+    {{- if (include "app.enabled" (list . "crowdsec")) }}
     experimental:
       plugins:
         crowdsec-bouncer-traefik-plugin:
@@ -96,7 +98,9 @@ spec:
       - name: crowdsec
         mountPath: /etc/traefik/secrets/crowdsec/
         type: secret
+    {{- end }}
     deployment:
+      {{- if (include "app.enabled" (list . "crowdsec")) }}
       initContainers:
         - name: wait-for-network
           image: busybox:1
