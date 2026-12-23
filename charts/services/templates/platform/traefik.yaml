@@ -100,6 +100,7 @@ spec:
         type: secret
     {{- end }}
     deployment:
+      kind: DaemonSet
       {{- if (include "app.enabled" (list . "crowdsec")) }}
       initContainers:
         - name: wait-for-network
@@ -139,16 +140,6 @@ spec:
     {{- end }}
     nodeSelector:
       public: "true"
-    affinity:
-      podAntiAffinity:
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            podAffinityTerm:
-              topologyKey: topology.kubernetes.io/hostname
-              labelSelector:
-                matchLabels:
-                  app.kubernetes.io/name: traefik
-                  app.kubernetes.io/instance: traefik-platform
     ingressRoute:
       healthcheck:
         enabled: true
@@ -244,15 +235,4 @@ spec:
         cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
       limits:
         memory: 512Mi
-    autoscaling:
-      enabled: {{ include "ha.enabled" . | default false }}
-      minReplicas: 3
-      maxReplicas: 10
-      metrics:
-        - type: Resource
-          resource:
-            name: memory
-            target:
-              type: Utilization
-              averageUtilization: 60
 {{- end }}
