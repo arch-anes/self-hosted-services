@@ -224,5 +224,38 @@ spec:
                   sourceLabels:
                     - __meta_kubernetes_pod_node_name
                   targetLabel: instance
+      - apiVersion: monitoring.coreos.com/v1
+        kind: PrometheusRule
+        metadata:
+          name: crowdsec
+          namespace: platform
+        spec:
+          groups:
+            - name: crowdsec
+              rules:
+                - alert: CrowdSecLocalAlertStreamStalled
+                  annotations:
+                    description: 'No local CrowdSec alerts were posted to LAPI (POST /v1/alerts) in the last 24 hours. The agent or AppSec alert stream may be stalled.'
+                    summary: CrowdSec local alert stream has stopped.
+                  expr: |-
+                    (
+                      sum(increase(cs_lapi_route_requests_total{route="/v1/alerts",method="POST"}[24h]))
+                      or vector(0)
+                    ) == 0
+                  for: 1h
+                  labels:
+                    severity: warning
+                - alert: CrowdSecDecisionStreamStalled
+                  annotations:
+                    description: 'No GET requests to the CrowdSec decisions stream were observed in the last 15 minutes. The Traefik bouncer may no longer receive decisions.'
+                    summary: CrowdSec decision stream has stopped.
+                  expr: |-
+                    (
+                      sum(rate(cs_lapi_route_requests_total{route="/v1/decisions/stream",method="GET"}[10m]))
+                      or vector(0)
+                    ) == 0
+                  for: 5m
+                  labels:
+                    severity: critical
 {{- end }}
 {{- end }}

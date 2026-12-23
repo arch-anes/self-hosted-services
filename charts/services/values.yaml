@@ -10,6 +10,7 @@ fqdn: example.org
 
 behindTcpProxy: true
 tcpProxyIp: 192.168.1.2
+gatewayIp: 192.168.1.1
 
 enableAllApplicationsByDefault: true
 

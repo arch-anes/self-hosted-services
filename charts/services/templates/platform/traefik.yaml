@@ -63,6 +63,38 @@ spec:
           ipAllowList:
             sourceRange:
               {{- include "ip.private_ranges" . | nindent 14 }}
+      {{- if and (include "metrics.enabled" .) (include "app.enabled" (list . "alloy")) (include "app.enabled" (list . "loki")) }}
+      - apiVersion: monitoring.coreos.com/v1
+        kind: PrometheusRule
+        metadata:
+          name: traefik
+          namespace: platform
+        spec:
+          groups:
+            - name: traefik
+              rules:
+                - alert: TraefikIntranetAllowlist403Collapsed
+                  annotations:
+                    description: 'Traefik logged no intranet-allowlist 403 responses in the last 15 minutes, or the Traefik access log metric is missing. Check the intranet-allowlist middleware and private ingress annotations.'
+                    summary: Traefik intranet allowlist 403 rate has collapsed to zero.
+                  expr: |-
+                    (
+                      sum(increase(loki_process_custom_traefik_intranet_allowlist_403_total[10m]))
+                      or vector(0)
+                    ) == 0
+                  for: 5m
+                  labels:
+                    severity: warning
+                - alert: TraefikClientIpIsGatewayOrProxy
+                  annotations:
+                    description: 'Traefik logs show the gateway IP {{ .Values.gatewayIp }}{{ if .Values.behindTcpProxy }} or the TCP proxy IP {{ .Values.tcpProxyIp }}{{ end }} as the client IP. Proxy protocol or forwarded headers may be broken, causing trusted-network bypasses.'
+                    summary: Traefik is logging a gateway or TCP proxy IP as the client IP.
+                  expr: |-
+                    sum(loki_process_custom_traefik_bad_client_ip_total) > 0
+                  for: 1m
+                  labels:
+                    severity: critical
+      {{- end }}
       {{- if (include "app.enabled" (list . "crowdsec")) }}
       - apiVersion: traefik.io/v1alpha1
         kind: Middleware

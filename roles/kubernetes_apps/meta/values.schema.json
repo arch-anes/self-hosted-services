@@ -27,6 +27,9 @@
         "tcpProxyIp": {
           "$ref": "../../../charts/services/values.schema.json#/properties/tcpProxyIp"
         },
+        "gatewayIp": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/gatewayIp"
+        },
         "enableAllApplicationsByDefault": {
           "$ref": "../../../charts/services/values.schema.json#/properties/enableAllApplicationsByDefault"
         },

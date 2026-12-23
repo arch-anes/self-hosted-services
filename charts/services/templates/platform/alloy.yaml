@@ -185,6 +185,36 @@ spec:
               drop_counter_reason = "traefik_internal_ping"
             }
 
+            // Traefik access log metrics used by security alerts.
+
+            stage.match {
+              selector = "{namespace=\"platform\", container=\"traefik\"} |= \" 403 \" |= \"@kubernetes\\\" \\\"-\\\" \""
+
+              stage.metrics {
+                metric.counter {
+                  name              = "traefik_intranet_allowlist_403_total"
+                  description       = "Traefik access log lines rejected by the intranet allowlist with HTTP 403."
+                  match_all         = true
+                  action            = "inc"
+                  max_idle_duration = "24h"
+                }
+              }
+            }
+
+            stage.match {
+              selector = "{namespace=\"platform\", container=\"traefik\"} |= \"{{ .Values.gatewayIp }} - - [\"{{ if .Values.behindTcpProxy }} or \"{{ .Values.tcpProxyIp }} - - [\"{{ end }}"
+
+              stage.metrics {
+                metric.counter {
+                  name              = "traefik_bad_client_ip_total"
+                  description       = "Traefik access log lines whose client IP is the gateway or TCP proxy IP."
+                  match_all         = true
+                  action            = "inc"
+                  max_idle_duration = "10m"
+                }
+              }
+            }
+
             forward_to = [loki.write.default.receiver]
           }
 
