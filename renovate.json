@@ -139,7 +139,8 @@
       "matchDatasources": [
         "helm",
         "docker",
-        "github-releases"
+        "github-releases",
+        "galaxy-collection"
       ]
     },
     {
@@ -190,13 +191,33 @@
       ]
     },
     {
+      "description": "Ansible Galaxy collection commit messages",
+      "commitMessageTopic": "Ansible Galaxy collection {{depName}}",
+      "matchManagers": [
+        "ansible-galaxy"
+      ],
+      "matchDepTypes": [
+        "galaxy-collection"
+      ]
+    },
+    {
+      "description": "GitHub release commit messages",
+      "commitMessageTopic": "GitHub release {{depName}}",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "github-releases"
+      ]
+    },
+    {
       "description": "Grafana dashboard commit messages",
       "commitMessageTopic": "Grafana dashboard {{depName}}",
       "matchDatasources": [
         "custom.grafana-dashboards"
       ],
       "matchFileNames": [
-        "charts/services/templates/prometheus.yaml"
+        "charts/services/templates/platform/prometheus.yaml"
       ]
     },
     {
