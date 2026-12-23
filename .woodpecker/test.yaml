@@ -8,7 +8,6 @@ when:
       - "group_vars/**"
       - "molecule/**"
       - "roles/**"
-      - "scripts/**"
       - requirements.yml
       - setup_cluster.yml
       - setup_router.yml
@@ -46,7 +45,7 @@ steps:
           vagrant box update --box "$box" --provider libvirt
           vagrant box prune --name "$box" --provider libvirt --force
         done
-      - sudo scripts/molecule-caches/setup.sh
+      - sudo molecule/default/caches/setup.sh
       - MOLECULE_CACHE_PROXY_ENABLED=true molecule test
 
   - name: Save Vagrant box cache
