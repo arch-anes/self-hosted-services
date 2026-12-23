@@ -8,6 +8,7 @@ when:
       - "group_vars/**"
       - "molecule/**"
       - "roles/**"
+      - "scripts/**"
       - requirements.yml
       - setup_cluster.yml
       - setup_router.yml
@@ -28,6 +29,8 @@ steps:
     privileged: true
     depends_on:
       - Restore Vagrant box cache
+    volumes:
+      - woodpecker-cache:/cache
     commands:
       - mkdir -p "$HOME/.vagrant.d" .cache/vagrant/boxes
       - rmdir "$HOME/.vagrant.d/boxes"
@@ -43,7 +46,8 @@ steps:
           vagrant box update --box "$box" --provider libvirt
           vagrant box prune --name "$box" --provider libvirt --force
         done
-      - molecule test
+      - sudo scripts/molecule-caches/setup.sh
+      - MOLECULE_CACHE_PROXY_ENABLED=true molecule test
 
   - name: Save Vagrant box cache
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
