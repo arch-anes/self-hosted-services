@@ -10,9 +10,46 @@
 
 - name: Verify hosts
   hosts: all
+  vars:
+    molecule_cache_proxy_host: "{{ ansible_facts['default_ipv4']['gateway'] }}"
   tasks:
     - name: Ensure all hosts to are up
       ansible.builtin.command: "ping -c 1 -w 600 {{ item }}"
       loop: "{{ hostvars | json_query('*.direct_ip') }}"
       run_once: true  # noqa: run-once[task]
       changed_when: false
+
+    - name: Disable periodic package updates
+      become: true
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - apt-daily.timer
+        - apt-daily-upgrade.timer
+
+    - name: Configure download cache proxies
+      become: true
+      when: lookup('env', 'MOLECULE_CACHE_PROXY_ENABLED') | default('', true) == 'true'
+      block:
+        - name: Configure apt proxy
+          ansible.builtin.copy:
+            dest: /etc/apt/apt.conf.d/99-molecule-apt-proxy
+            content: |
+              Acquire::http::Proxy "http://{{ molecule_cache_proxy_host }}:3142";
+              Acquire::https::Proxy "DIRECT";
+            mode: "0644"
+
+        - name: Create Homebrew system configuration directory
+          ansible.builtin.file:
+            path: /etc/homebrew
+            state: directory
+            mode: "0755"
+
+        - name: Configure Homebrew bottle proxy
+          ansible.builtin.copy:
+            dest: /etc/homebrew/brew.env
+            content: |
+              HOMEBREW_ARTIFACT_DOMAIN=http://{{ molecule_cache_proxy_host }}:8080
+            mode: "0644"
