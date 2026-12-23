@@ -116,13 +116,12 @@ spec:
           path: /
           appsec_configs:
             - crowdsecurity/appsec-default
-            - crowdsecurity/crs-4.31
           labels:
             type: appsec
           routines: 2
       env:
         - name: COLLECTIONS
-          value: "crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/crs-4.31"
+          value: "crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules"
       resources:
         limits:
           memory: 1Gi
