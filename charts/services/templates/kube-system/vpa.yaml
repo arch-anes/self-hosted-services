@@ -1,0 +1,45 @@
+{{- if and .Values.primaryTenant (include "app.enabled" (list . "vpa")) }}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: vpa
+  namespace: kube-system
+spec:
+  chart: oci://ghcr.io/stevehipwell/helm-charts/vertical-pod-autoscaler
+  version: 1.13.1
+  targetNamespace: kube-system
+  serverSide: "true"
+  forceConflicts: true
+  values:
+    fullnameOverride: vpa
+    admissionController:
+      certManager:
+        enabled: true
+      resources:
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+          memory: {{ include "app.resources.memory" (list $ "256Mi") }}
+        limits:
+          memory: 512Mi
+    recommender:
+      resources:
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+          memory: {{ include "app.resources.memory" (list $ "512Mi") }}
+        limits:
+          memory: 1Gi
+    updater:
+      resources:
+        requests:
+          cpu: {{ include "app.resources.cpu" (list $ "100m") }}
+          memory: {{ include "app.resources.memory" (list $ "512Mi") }}
+        limits:
+          memory: 1Gi
+    serviceMonitor:
+      enabled: {{ include "metrics.enabled" . | default false }}
+      endpointConfig:
+        relabelings:
+          - sourceLabels: [__meta_kubernetes_pod_name]
+            targetLabel: instance
+{{- end }}

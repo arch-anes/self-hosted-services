@@ -382,6 +382,13 @@ spec:
             revision: 1
             datasource: Prometheus
           {{- end }}
+          {{- if (include "app.enabled" (list . "vpa")) }}
+          vpa:
+            # renovate: depName="Kubernetes / Autoscaling / Vertical Pod Autoscaler"
+            gnetId: 22168
+            revision: 5
+            datasource: Prometheus
+          {{- end }}
           {{- if (include "app.enabled" (list . "speedtest_tracker")) }}
           speedtest_tracker:
             # renovate: depName="Speedtest Tracker"
@@ -517,6 +524,15 @@ spec:
             verbs:
               - list
               - watch
+          {{- if (include "app.enabled" (list . "vpa")) }}
+          - apiGroups:
+              - autoscaling.k8s.io
+            resources:
+              - verticalpodautoscalers
+            verbs:
+              - list
+              - watch
+          {{- end }}
       customResourceState:
         enabled: true
         config:
@@ -558,6 +574,138 @@ spec:
                             - reason
                         valueFrom:
                           - status
+              {{- if (include "app.enabled" (list . "vpa")) }}
+              - groupVersionKind:
+                  group: autoscaling.k8s.io
+                  version: v1
+                  kind: VerticalPodAutoscaler
+                metricNamePrefix: kube_customresource_verticalpodautoscaler
+                labelsFromPath:
+                  verticalpodautoscaler:
+                    - metadata
+                    - name
+                  namespace:
+                    - metadata
+                    - namespace
+                metrics:
+                  - name: labels
+                    help: "VerticalPodAutoscaler labels."
+                    each:
+                      type: Info
+                      info:
+                        labelsFromPath:
+                          name:
+                            - metadata
+                            - name
+                  - name: status_recommendation_containerrecommendations_target
+                    help: "VPA container memory target recommendation."
+                    each:
+                      type: Gauge
+                      gauge:
+                        path:
+                          - status
+                          - recommendation
+                          - containerRecommendations
+                        valueFrom:
+                          - target
+                          - memory
+                        labelsFromPath:
+                          container:
+                            - containerName
+                    commonLabels:
+                      resource: memory
+                      unit: byte
+                  - name: status_recommendation_containerrecommendations_lowerbound
+                    help: "VPA container memory lower bound recommendation."
+                    each:
+                      type: Gauge
+                      gauge:
+                        path:
+                          - status
+                          - recommendation
+                          - containerRecommendations
+                        valueFrom:
+                          - lowerBound
+                          - memory
+                        labelsFromPath:
+                          container:
+                            - containerName
+                    commonLabels:
+                      resource: memory
+                      unit: byte
+                  - name: status_recommendation_containerrecommendations_upperbound
+                    help: "VPA container memory upper bound recommendation."
+                    each:
+                      type: Gauge
+                      gauge:
+                        path:
+                          - status
+                          - recommendation
+                          - containerRecommendations
+                        valueFrom:
+                          - upperBound
+                          - memory
+                        labelsFromPath:
+                          container:
+                            - containerName
+                    commonLabels:
+                      resource: memory
+                      unit: byte
+                  - name: status_recommendation_containerrecommendations_target
+                    help: "VPA container CPU target recommendation."
+                    each:
+                      type: Gauge
+                      gauge:
+                        path:
+                          - status
+                          - recommendation
+                          - containerRecommendations
+                        valueFrom:
+                          - target
+                          - cpu
+                        labelsFromPath:
+                          container:
+                            - containerName
+                    commonLabels:
+                      resource: cpu
+                      unit: core
+                  - name: status_recommendation_containerrecommendations_lowerbound
+                    help: "VPA container CPU lower bound recommendation."
+                    each:
+                      type: Gauge
+                      gauge:
+                        path:
+                          - status
+                          - recommendation
+                          - containerRecommendations
+                        valueFrom:
+                          - lowerBound
+                          - cpu
+                        labelsFromPath:
+                          container:
+                            - containerName
+                    commonLabels:
+                      resource: cpu
+                      unit: core
+                  - name: status_recommendation_containerrecommendations_upperbound
+                    help: "VPA container CPU upper bound recommendation."
+                    each:
+                      type: Gauge
+                      gauge:
+                        path:
+                          - status
+                          - recommendation
+                          - containerRecommendations
+                        valueFrom:
+                          - upperBound
+                          - cpu
+                        labelsFromPath:
+                          container:
+                            - containerName
+                    commonLabels:
+                      resource: cpu
+                      unit: core
+              {{- end }}
     ## k3s only ##
     # Avoid duplicated metrics in k3s: https://tinyurl.com/mrhjre9n
     kubelet:
