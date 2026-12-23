@@ -88,6 +88,30 @@ spec:
               clientTrustedIPs:
                 {{- include "ip.private_ranges" . | nindent 16 }}
       {{- end }}
+      {{- if (include "app.enabled" (list . "vpa")) }}
+      - apiVersion: autoscaling.k8s.io/v1
+        kind: VerticalPodAutoscaler
+        metadata:
+          name: traefik
+          namespace: platform
+        spec:
+          targetRef:
+            apiVersion: apps/v1
+            kind: DaemonSet
+            name: traefik
+          updatePolicy:
+            minReplicas: 1
+            updateMode: InPlaceOrRecreate
+          resourcePolicy:
+            containerPolicies:
+              - containerName: traefik
+                controlledResources:
+                  - memory
+                minAllowed:
+                  memory: 512Mi
+                maxAllowed:
+                  memory: 2Gi
+      {{- end }}
     {{- if (include "app.enabled" (list . "crowdsec")) }}
     experimental:
       plugins:
@@ -101,12 +125,23 @@ spec:
     {{- end }}
     deployment:
       kind: DaemonSet
+      {{- if (include "app.enabled" (list . "vpa")) }}
+      goMemLimitPercentage: 0
+      {{- end }}
       {{- if (include "app.enabled" (list . "crowdsec")) }}
       initContainers:
         - name: wait-for-network
           image: busybox:1
           command: ['sh', '-c', 'until nslookup github.com; do echo waiting for network; sleep 2; done']
       {{- end }}
+    {{- if (include "app.enabled" (list . "vpa")) }}
+    env:
+      - name: GOMEMLIMIT
+        valueFrom:
+          resourceFieldRef:
+            divisor: "1"
+            resource: limits.memory
+    {{- end }}
     global:
       checkNewVersion: false
     tlsOptions:
