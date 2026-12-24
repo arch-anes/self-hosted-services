@@ -200,8 +200,9 @@ spec:
     dependencies:
       postgresql:
         enabled: false
-    {{- if or (include "app.enabled" (list . "authentik")) (include "metrics.enabled" .) }}
     extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "home-assistant") | nindent 6 }}
+    {{- if or (include "app.enabled" (list . "authentik")) (include "metrics.enabled" .) }}
       {{- if (include "app.enabled" (list . "authentik")) }}
       - apiVersion: v1
         kind: ConfigMap

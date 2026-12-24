@@ -139,6 +139,11 @@ Implement the shared-service choices in the root guide as follows:
     type: AlphaNumeric
   ```
 
+- Applications that use PostgreSQL MUST own their role and databases through the
+  `postgresql.app` helper from the chart's native extra-objects field
+  (`extraTpl`, `extraObjects`, `extraDeploy`, and so on). Add application
+  databases there, not to `applications/postgresql-cnpg.yaml`.
+
 - Applications MUST use the `postgresql.host` and `postgresql.secretName`
   helpers instead of hardcoding the PostgreSQL service or per-application
   Secret.

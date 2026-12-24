@@ -1,0 +1,97 @@
+suite: postgresql application ownership
+templates:
+  - applications/radarr.yaml
+  - applications/open-webui.yaml
+  - applications/immich.yaml
+  - applications/postgresql-cnpg.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applications:
+    postgresql:
+      enabled: true
+    radarr:
+      enabled: true
+tests:
+  - it: creates the role and databases for an application
+    template: applications/radarr.yaml
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.values.extraTpl[0].kind
+          value: DatabaseRole
+      - equal:
+          path: spec.values.extraTpl[0].metadata.name
+          value: postgresql-role-radarr
+      - equal:
+          path: spec.values.extraTpl[0].spec.name
+          value: radarr
+      - equal:
+          path: spec.values.extraTpl[0].spec.password.mode
+          value: generate
+      - equal:
+          path: spec.values.extraTpl[0].spec.password.secret
+          value: postgresql-cnpg-pguser-radarr # ggignore
+      - equal:
+          path: spec.values.extraTpl[0].spec.databaseRoleReclaimPolicy
+          value: retain
+      - equal:
+          path: spec.values.extraTpl[1].kind
+          value: Database
+      - equal:
+          path: spec.values.extraTpl[1].metadata.name
+          value: postgresql-radarr-log
+      - equal:
+          path: spec.values.extraTpl[1].spec.name
+          value: radarr_log
+      - equal:
+          path: spec.values.extraTpl[1].spec.owner
+          value: radarr
+      - equal:
+          path: spec.values.extraTpl[1].spec.databaseReclaimPolicy
+          value: retain
+      - equal:
+          path: spec.values.extraTpl[2].metadata.name
+          value: postgresql-radarr-main
+      - equal:
+          path: spec.values.extraTpl[2].spec.name
+          value: radarr_main
+      - equal:
+          path: spec.values.extraTpl[2].spec.owner
+          value: radarr
+
+  - it: adds extensions to the application database
+    template: applications/immich.yaml
+    documentIndex: 2
+    set:
+      applications:
+        redis:
+          enabled: true
+        immich:
+          enabled: true
+    asserts:
+      - equal:
+          path: spec.values.extraTpl[1].kind
+          value: Database
+      - equal:
+          path: spec.values.extraTpl[1].spec.extensions
+          value:
+            - name: cube
+            - name: earthdistance
+            - name: vector
+            - name: vchord
+
+  - it: creates database objects when an unrelated extra-resource condition is false
+    template: applications/open-webui.yaml
+    set:
+      applications:
+        authentik:
+          enabled: false
+        open_webui:
+          enabled: true
+    asserts:
+      - equal:
+          path: spec.values.extraResources[0].kind
+          value: DatabaseRole
+      - equal:
+          path: spec.values.extraResources[0].metadata.name
+          value: postgresql-role-open-webui

@@ -168,6 +168,7 @@ spec:
                   provider: !KeyOf homebox-provider
                   policy_engine_mode: any
     extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "homebox") | nindent 6 }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:

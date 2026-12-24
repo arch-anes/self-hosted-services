@@ -25,6 +25,8 @@ spec:
   serverSide: "true"
   forceConflicts: true
   values:
+    extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "obico") | nindent 6 }}
     podOptions:
       defaultAffinity: false
     workload:

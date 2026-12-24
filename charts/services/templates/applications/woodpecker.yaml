@@ -75,6 +75,7 @@ spec:
       extraSecretNamesForEnvFrom:
         - woodpecker
     additionalObjects:
+      {{- include "postgresql.app" (dict "root" $ "user" "woodpecker") | nindent 6 }}
       - apiVersion: v1
         kind: PersistentVolumeClaim
         metadata:

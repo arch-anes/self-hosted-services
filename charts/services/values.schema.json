@@ -906,6 +906,13 @@
         "private": {
           "$ref": "#/definitions/private"
         },
+        "postgresVersion": {
+          "type": "integer",
+          "title": "PostgreSQL version",
+          "description": "PostgreSQL major version selected from the platform image catalog.",
+          "default": 19,
+          "minimum": 17
+        },
         "remoteBackupLocation": {
           "$ref": "#/definitions/pgBackup"
         }

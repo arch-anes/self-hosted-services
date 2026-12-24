@@ -24,6 +24,8 @@ spec:
   serverSide: "true"
   forceConflicts: true
   values:
+    extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "prowlarr" "databases" (list "prowlarr_log" "prowlarr_main")) | nindent 6 }}
     podOptions:
       defaultAffinity: false
     {{- include "tunnel.truecharts.image" . | nindent 4 }}

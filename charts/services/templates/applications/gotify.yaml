@@ -90,8 +90,9 @@ spec:
     secret:
       env-secrets:
         enabled: false
-    {{- if (include "app.enabled" (list . "authentik")) }}
     extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "gotify") | nindent 6 }}
+      {{- if (include "app.enabled" (list . "authentik")) }}
       - apiVersion: v1
         kind: ConfigMap
         metadata:
@@ -164,5 +165,5 @@ spec:
               rewrite:
                 - transform:
                     template: client_secret
-    {{- end }}
+      {{- end }}
 {{- end }}

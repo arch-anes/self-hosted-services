@@ -206,6 +206,7 @@ spec:
         - wakapi
         {{- end }}
     additionalObjects:
+      {{- include "postgresql.app" (dict "root" $ "user" "authentik") | nindent 6 }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:

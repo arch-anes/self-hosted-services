@@ -48,6 +48,16 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/charts/services/templates/(?:.+/)?cloudnative-pg\\.yaml$/"
+      ],
+      "matchStrings": [
+        "reference: (?<depName>[^:\\s]+):(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/charts/.+\\.ya?ml$/",
         "/charts/.+\\.tpl$/"
       ],
@@ -306,6 +316,36 @@
       ],
       "allowedVersions": "/^19\\.0$/",
       "pinDigests": true
+    },
+    {
+      "description": "Pin the CloudNativePG operand to its PostgreSQL major",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/cloudnative-pg/postgresql"
+      ],
+      "versioning": "regex:^(?<compatibility>\\d+)\\.(?<major>\\d+)-(?<build>\\d+)-standard-trixie$"
+    },
+    {
+      "description": "Pin VectorChord to its PostgreSQL major",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/grzonu/vchord-cnpg"
+      ],
+      "versioning": "regex:^(?<compatibility>\\d+)-(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Pin TimescaleDB to its PostgreSQL major",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/cloudnative-pg/timescaledb-oss"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)-(?<compatibility>\\d+)-trixie$"
     },
     {
       "automerge": true,

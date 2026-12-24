@@ -81,6 +81,7 @@ spec:
     persistence:
       {{- include "postgresql.tlsPersistence" (dict "user" "tracearr") | nindent 6 }}
     extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "tracearr" "extensions" (list "timescaledb")) | nindent 6 }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:
