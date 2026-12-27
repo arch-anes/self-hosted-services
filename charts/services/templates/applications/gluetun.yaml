@@ -71,7 +71,7 @@ spec:
             spec:
               initContainers:
                 - name: vpn
-                  image: ghcr.io/qdm12/gluetun:v3.41.3
+                  image: ghcr.io/qdm12/gluetun:v3.41.4
                   restartPolicy: Always
                   securityContext:
                     privileged: true
