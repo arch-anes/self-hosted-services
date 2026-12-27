@@ -39,7 +39,7 @@ metadata:
   namespace: platform
 spec:
   chart: velero
-  repo: https://vmware-tanzu.github.io/helm-charts
+  repo: https://velero-io.github.io/helm-chart
   version: 12.2.5
   targetNamespace: platform
   failurePolicy: abort
