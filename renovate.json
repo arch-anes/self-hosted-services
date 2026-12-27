@@ -118,6 +118,13 @@
   ],
   "packageRules": [
     {
+      "description": "Temporary revertible workaround for the Ansible Galaxy outage: https://forum.ansible.com/t/galaxy-ansible-com-currently-down/47041",
+      "matchManagers": [
+        "ansible-galaxy"
+      ],
+      "enabled": false
+    },
+    {
       "matchPackageNames": [
         "ghcr.io/arch-anes/crunchy-postgres"
       ],
