@@ -8,7 +8,7 @@ metadata:
   namespace: platform
 spec:
   chart: oci://ghcr.io/arch-anes/charts/zfs-exporter
-  version: 1.3.2
+  version: 1.4.0
   targetNamespace: platform
   serverSide: "true"
   forceConflicts: true
