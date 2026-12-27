@@ -6,6 +6,8 @@ collections:
     version: 12.2.0
   - name: community.general
     version: 14.1.0
+  - name: community.vagrant
+    version: 1.0.1
   - name: ansible.posix
     version: 2.2.2
   - name: ansible.utils
