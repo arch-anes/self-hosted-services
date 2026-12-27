@@ -4,3 +4,5 @@
 exclude_paths:
   - charts/
   - molecule/default/sample_secrets.yml
+
+offline: true

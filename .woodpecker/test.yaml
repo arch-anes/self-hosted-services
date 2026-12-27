@@ -30,15 +30,17 @@ steps:
       - Restore Vagrant box cache
     volumes:
       - woodpecker-cache:/cache
+    environment:
+      ANSIBLE_HOME: /cache/ansible/${CI_COMMIT_BRANCH}
     commands:
-      - mkdir -p "$HOME/.vagrant.d" .cache/vagrant/boxes
+      - mkdir -p "$HOME/.vagrant.d" .cache/vagrant/boxes "$ANSIBLE_HOME"
       - rmdir "$HOME/.vagrant.d/boxes"
       - ln -sT "$PWD/.cache/vagrant/boxes" "$HOME/.vagrant.d/boxes"
       - sudo chmod 666 /dev/kvm /dev/vhost-net /dev/net/tun
       - sudo virtlogd -d
       - sudo libvirtd -d
       - sudo chmod 666 /var/run/libvirt/libvirt-sock
-      - ansible-galaxy install -r requirements.yml
+      - ansible-galaxy collection install --offline -r requirements.yml || ansible-galaxy collection install -r requirements.yml
       - |
         set -e
         for box in $(vagrant box list | awk '$2 ~ /^\(libvirt,/ {print $1}' | sort -u); do

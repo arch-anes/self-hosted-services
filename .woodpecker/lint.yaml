@@ -17,7 +17,13 @@ steps:
 
   - name: Lint Ansible
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
+    volumes:
+      - woodpecker-cache:/cache
+    environment:
+      ANSIBLE_HOME: /cache/ansible/${CI_COMMIT_BRANCH}
     commands:
+      - mkdir -p "$ANSIBLE_HOME"
+      - ansible-galaxy collection install --offline -r requirements.yml || ansible-galaxy collection install -r requirements.yml
       - ansible-lint
       - yamllint .
       - yamlfmt -lint
