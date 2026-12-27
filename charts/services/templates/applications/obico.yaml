@@ -20,7 +20,7 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://ghcr.io/arch-anes/charts/obico
-  version: 0.2.2
+  version: 0.4.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
