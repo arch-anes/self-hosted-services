@@ -10,7 +10,7 @@
 
 - name: Set headscale version
   ansible.builtin.set_fact:
-    vpn_headscale_version: "0.29.8"
+    vpn_headscale_version: "0.29.9"
 
 - name: Install headscale
   ansible.builtin.import_role:
