@@ -6,15 +6,6 @@ when:
       - main
 
 steps:
-  - name: Restore Helm chart cache
-    image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
-    volumes:
-      - woodpecker-cache:/cache
-    commands:
-      - mkdir -p .cache/upstream-charts "/cache/upstream-charts/$CI_COMMIT_BRANCH"
-      - rsync -a --delete --stats --human-readable "/cache/upstream-charts/$CI_COMMIT_BRANCH/" .cache/upstream-charts/
-    failure: ignore
-
   - name: Lint Ansible
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
     volumes:
@@ -32,28 +23,17 @@ steps:
 
   - name: Lint Kubernetes
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
-    depends_on:
-      - Restore Helm chart cache
+    volumes:
+      - woodpecker-cache:/cache
+    environment:
+      UPSTREAM_CHARTS_DIR: /cache/upstream-charts/${CI_COMMIT_BRANCH}
     commands:
+      - mkdir -p "$UPSTREAM_CHARTS_DIR"
       - helm format --check charts/services
       - helm lint charts/services
       - helm unittest charts/services
       - helm template charts/services | yamllint --no-warnings -
       - python3 scripts/check-helm-chart-values.py
-
-  - name: Save Helm chart cache
-    image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
-    depends_on:
-      - Lint Kubernetes
-    volumes:
-      - woodpecker-cache:/cache
-    commands:
-      - mkdir -p "/cache/upstream-charts/$CI_COMMIT_BRANCH"
-      - rsync -a --delete --stats --human-readable .cache/upstream-charts/ "/cache/upstream-charts/$CI_COMMIT_BRANCH/"
-    failure: ignore
-    when:
-      status:
-        - success
 
   - name: Lint Python
     image: mcr.microsoft.com/devcontainers/python:3

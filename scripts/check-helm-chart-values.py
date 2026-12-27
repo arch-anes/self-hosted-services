@@ -1857,7 +1857,7 @@ def main() -> int:
     """Render HelmCharts and run each through its independent pipeline."""
     root = repo_root()
     try:
-        output_dir = root / ".cache" / "upstream-charts"
+        output_dir = Path(os.environ.get("UPSTREAM_CHARTS_DIR", root / ".cache" / "upstream-charts"))
         output_dir.mkdir(parents=True, exist_ok=True)
         generator_digest = _sha256_file(_helm_schema_binary())
         crd_catalog_revision = _crd_catalog_revision()

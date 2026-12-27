@@ -81,7 +81,7 @@ def get_app_version(dep_name, registry_url, version, datasource, package_file=No
 
 def get_cached_app_version(dep_name, version):
     """Read one chart version's appVersion from the lint job's chart cache."""
-    chart_path = Path(".cache/upstream-charts") / Path(dep_name).name
+    chart_path = Path(os.environ.get("UPSTREAM_CHARTS_DIR", ".cache/upstream-charts")) / Path(dep_name).name
     if not (chart_path / "Chart.yaml").is_file():
         return None
 

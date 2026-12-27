@@ -12,15 +12,6 @@ depends_on:
     optional: true
 
 steps:
-  - name: Restore Helm chart cache
-    image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
-    volumes:
-      - woodpecker-cache:/cache
-    commands:
-      - mkdir -p .cache/upstream-charts "/cache/upstream-charts/$CI_COMMIT_BRANCH"
-      - rsync -a --delete --stats --human-readable "/cache/upstream-charts/$CI_COMMIT_BRANCH/" .cache/upstream-charts/
-    failure: ignore
-
   - name: Create Renovate GitHub App token
     image: ghcr.io/yyewolf/woodpecker-plugins/github-app-token:1.2.4
     settings:
@@ -46,7 +37,10 @@ steps:
 
   - name: patch-dashboard-issue
     image: ghcr.io/arch-anes/dev-container-kubernetes-ansible:latest
+    volumes:
+      - woodpecker-cache:/cache
     environment:
       GITHUB_REPOSITORY: ${CI_REPO}
+      UPSTREAM_CHARTS_DIR: /cache/upstream-charts/${CI_COMMIT_BRANCH}
     commands:
       - RENOVATE_GITHUB_APP_TOKEN="$(cat .github_token)" python3 scripts/patch-dashboard-appversion.py renovate-report.json
