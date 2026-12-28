@@ -40,7 +40,7 @@ metadata:
 spec:
   chart: velero
   repo: https://velero-io.github.io/helm-chart
-  version: 12.2.5
+  version: 12.2.6
   targetNamespace: platform
   failurePolicy: abort
   serverSide: "true"
