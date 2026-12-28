@@ -41,6 +41,8 @@ spec:
   forceConflicts: true
   values:
     existingSecret: idrac-exporter-config
+    deploymentAnnotations:
+      reloader.stakater.com/auto: "true"
     resources:
       limits:
         memory: 256Mi
