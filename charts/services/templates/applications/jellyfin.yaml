@@ -96,9 +96,5 @@ spec:
       logs:
         enabled: false
       transcode:
-        enabled: true
-        type: emptyDir
-        medium: Memory
-        mountPath: /cache/transcodes
-        size: 2Gi
+        enabled: false
 {{- end }}
