@@ -21,6 +21,8 @@
 #         username: USERNAME
 #         password: PASSWORD
 #     metrics:
+#       sensors:
+#         unified: true
 #       all:
 #         enabled: true
 
