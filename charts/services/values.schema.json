@@ -728,7 +728,7 @@
         "cameras": {
           "type": "array",
           "title": "Cameras",
-          "description": "Tuya cameras. Each camera gets its own bridge Deployment and requires an aventproxy-<name> Secret.",
+          "description": "Tuya cameras. Each camera gets its own bridge Deployment and requires an aventproxy-<name> Secret with key config.json.",
           "items": {
             "type": "object",
             "properties": {
