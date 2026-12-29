@@ -1,0 +1,51 @@
+suite: aventproxy bridge
+templates:
+  - applications/aventproxy.yaml
+  - applications/go2rtc.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applicationsNamespace: default
+  fqdn: example.org
+  applications:
+    aventproxy:
+      enabled: true
+      cameras:
+        - name: papifeed
+    go2rtc:
+      enabled: true
+      devices: []
+tests:
+  - it: deploys a local bridge for each camera
+    asserts:
+      - template: applications/aventproxy.yaml
+        documentIndex: 0
+        equal:
+          path: spec.chart
+          value: oci://ghcr.io/arch-anes/charts/generic
+      - template: applications/aventproxy.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.objects[0].metadata.name
+          value: aventproxy-papifeed
+      - template: applications/aventproxy.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.objects[1].spec.template.spec.containers[0].image
+          value: ghcr.io/thekoma/aventproxy-bridge:2026.12.0
+      - template: applications/aventproxy.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.objects[1].spec.strategy.type
+          value: Recreate
+      - template: applications/aventproxy.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.objects[1].spec.template.spec.volumes[0].secret.secretName
+          value: aventproxy-papifeed
+  - it: adds each bridge camera to go2rtc
+    asserts:
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        matchRegex:
+          path: spec.values.configmap.go2rtc.data["go2rtc.yaml"]
+          pattern: 'papifeed: "rtsp://aventproxy-papifeed:38554/papifeed"'

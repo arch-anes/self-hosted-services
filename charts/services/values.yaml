@@ -47,6 +47,10 @@ applications:
   authentik: {}
   #   enabled: true
   #   private: false
+  aventproxy:
+    # enabled: true
+    cameras: []
+    #   - name: papifeed
   bazarr: {}
   #   enabled: true
   #   private: false
