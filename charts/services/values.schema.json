@@ -876,7 +876,7 @@
         "aventproxy_cameras": {
           "type": "array",
           "title": "AventProxy cameras",
-          "description": "Tuya cameras. Each camera gets its own aventproxy-<name> Secret and bridge sidecar and is added as a go2rtc stream.",
+          "description": "Tuya cameras. Each camera gets its own aventproxy-<name> Secret and bridge Deployment and is added as a go2rtc stream.",
           "items": {
             "type": "object",
             "properties": {

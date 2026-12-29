@@ -1,4 +1,4 @@
-suite: go2rtc aventproxy sidecar
+suite: go2rtc aventproxy workloads
 templates:
   - applications/go2rtc.yaml
 set:
@@ -13,7 +13,7 @@ set:
         - name: papifeed
         - name: catcam
 tests:
-  - it: runs a bridge sidecar per camera with its own secret
+  - it: runs a bridge workload per camera with its own secret
     asserts:
       - template: applications/go2rtc.yaml
         documentIndex: 0
@@ -43,31 +43,44 @@ tests:
       - template: applications/go2rtc.yaml
         documentIndex: 0
         equal:
-          path: spec.values.workload.main.podSpec.containers["aventproxy-papifeed"].imageSelector
+          path: spec.values.workload["aventproxy-papifeed"].type
+          value: Deployment
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.workload["aventproxy-papifeed"].strategy
+          value: Recreate
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.workload["aventproxy-papifeed"].podSpec.containers["aventproxy-papifeed"].imageSelector
           value: aventproxyImage
       - template: applications/go2rtc.yaml
         documentIndex: 0
         equal:
-          path: spec.values.workload.main.podSpec.containers["aventproxy-papifeed"].args
-          value:
-            - --bind
-            - 127.0.0.2
+          path: spec.values.workload["aventproxy-papifeed"].podSpec.containers["aventproxy-papifeed"].primary
+          value: true
       - template: applications/go2rtc.yaml
         documentIndex: 0
         equal:
-          path: spec.values.workload.main.podSpec.containers["aventproxy-catcam"].args
+          path: spec.values.workload["aventproxy-papifeed"].podSpec.containers["aventproxy-papifeed"].args
           value:
             - --bind
-            - 127.0.0.3
+            - 0.0.0.0
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.service["aventproxy-papifeed"].targetSelector
+          value: aventproxy-papifeed
   - it: adds each bridge camera to go2rtc
     asserts:
       - template: applications/go2rtc.yaml
         documentIndex: 0
         matchRegex:
           path: spec.values.configmap.go2rtc.data["go2rtc.yaml"]
-          pattern: 'papifeed: "rtsp://127.0.0.2:38554/papifeed"'
+          pattern: 'papifeed: "rtsp://go2rtc-aventproxy-papifeed:38554/papifeed"'
       - template: applications/go2rtc.yaml
         documentIndex: 0
         matchRegex:
           path: spec.values.configmap.go2rtc.data["go2rtc.yaml"]
-          pattern: 'catcam: "rtsp://127.0.0.3:38554/catcam"'
+          pattern: 'catcam: "rtsp://go2rtc-aventproxy-catcam:38554/catcam"'
