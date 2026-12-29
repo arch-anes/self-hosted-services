@@ -125,10 +125,10 @@ spec:
                 readOnlyRootFilesystem: false
               resources:
                 requests:
-                  memory: {{ include "app.resources.memory" (list $ "128Mi") }}
+                  memory: {{ include "app.resources.memory" (list $ "64Mi") }}
                   cpu: {{ include "app.resources.cpu" (list $ "100m") }}
                 limits:
-                  memory: 512Mi
+                  memory: 128Mi
       {{- end }}
     {{- if $aventproxyCameras }}
     aventproxyImage:
