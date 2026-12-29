@@ -3,9 +3,6 @@
 {{- $cameras := $aventproxy.cameras | default list }}
 {{- if $cameras }}
 {{- range $cameras }}
-# Each camera needs an aventproxy-{{ .name }} Secret with key philips_avent_bridge.json:
-#   kubectl -n {{ $.Values.applicationsNamespace }} create secret generic aventproxy-{{ .name }} \
-#     --from-file=philips_avent_bridge.json=./{{ .name }}.json
 # ---
 # apiVersion: v1
 # kind: Secret
@@ -15,28 +12,8 @@
 # type: Opaque
 # stringData:
 #   philips_avent_bridge.json: |
-#     {
-#       "signing_key": "unused",
-#       "sid": "unused",
-#       "ecode": "unused",
-#       "partner": "unused",
-#       "app_key": "unused",
-#       "device_id": "unused",
-#       "uid": "<tuya-account-uid>",
-#       "lan_streaming": true,
-#       "cloud_fallback": "none",
-#       "bridge_port": 38554,
-#       "cameras": [
-#         {
-#           "camera_id": "<tuya-device-id>",
-#           "camera_name": "{{ .name }}",
-#           "local_key": "<16-byte-local-key>",
-#           "p2p_password": "<p2p-password>",
-#           "lan_ip": "<camera-lan-ip>",
-#           "lan_protocol": "3.3"
-#         }
-#       ]
-#     }
+#     # camera_name must be "{{ .name }}"
+#     {}
 {{- end }}
 ---
 apiVersion: helm.cattle.io/v1
