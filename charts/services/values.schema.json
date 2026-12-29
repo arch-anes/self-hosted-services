@@ -881,7 +881,7 @@
             "cameras": {
               "type": "array",
               "title": "Cameras",
-              "description": "Tuya cameras. Each camera needs a matching entry in the aventproxy Secret and is added as a go2rtc stream.",
+              "description": "Tuya cameras. Each camera gets its own aventproxy-<name> Secret and bridge sidecar and is added as a go2rtc stream.",
               "items": {
                 "type": "object",
                 "properties": {
@@ -890,7 +890,7 @@
                     "title": "Camera name",
                     "description": "Camera name and go2rtc stream name. Must match camera_name in the bridge config Secret.",
                     "minLength": 1,
-                    "maxLength": 46,
+                    "maxLength": 45,
                     "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
                   }
                 },
