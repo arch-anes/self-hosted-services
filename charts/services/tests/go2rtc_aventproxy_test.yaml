@@ -9,10 +9,9 @@ set:
     go2rtc:
       enabled: true
       devices: []
-      aventproxy:
-        cameras:
-          - name: papifeed
-          - name: catcam
+      aventproxy_cameras:
+        - name: papifeed
+        - name: catcam
 tests:
   - it: runs a bridge sidecar per camera with its own secret
     asserts:
