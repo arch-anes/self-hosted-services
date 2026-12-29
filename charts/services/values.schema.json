@@ -122,16 +122,6 @@
             }
           ]
         },
-        "aventproxy": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/appAventproxy"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "frigate": {
           "anyOf": [
             {
@@ -325,7 +315,6 @@
                 "archivebox",
                 "argo",
                 "authentik",
-                "aventproxy",
                 "bazarr",
                 "blackbox_exporter",
                 "chaptarr",
@@ -717,39 +706,6 @@
       },
       "additionalProperties": false
     },
-    "appAventproxy": {
-      "type": "object",
-      "title": "AventProxy",
-      "description": "Local Tuya camera bridge settings.",
-      "properties": {
-        "enabled": {
-          "$ref": "#/definitions/enabled"
-        },
-        "cameras": {
-          "type": "array",
-          "title": "Cameras",
-          "description": "Tuya cameras. Each camera gets its own bridge Deployment and requires an aventproxy-<name> Secret with key philips_avent_bridge.json.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "title": "Camera name",
-                "description": "Name used for the bridge resources, RTSP path, and go2rtc stream. Must match camera_name in the bridge config Secret.",
-                "minLength": 1,
-                "maxLength": 46,
-                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
-              }
-            },
-            "required": [
-              "name"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
-      "additionalProperties": false
-    },
     "appImmich": {
       "type": "object",
       "title": "Immich",
@@ -916,6 +872,36 @@
             ],
             "additionalProperties": false
           }
+        },
+        "aventproxy": {
+          "type": "object",
+          "title": "AventProxy bridge",
+          "description": "Local Tuya camera bridge sidecar settings.",
+          "properties": {
+            "cameras": {
+              "type": "array",
+              "title": "Cameras",
+              "description": "Tuya cameras. Each camera needs a matching entry in the aventproxy Secret and is added as a go2rtc stream.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "title": "Camera name",
+                    "description": "Camera name and go2rtc stream name. Must match camera_name in the bridge config Secret.",
+                    "minLength": 1,
+                    "maxLength": 46,
+                    "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

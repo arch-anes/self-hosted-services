@@ -47,10 +47,6 @@ applications:
   authentik: {}
   #   enabled: true
   #   private: false
-  aventproxy:
-    # enabled: true
-    cameras: []
-    #   - name: papifeed
   bazarr: {}
   #   enabled: true
   #   private: false
@@ -93,6 +89,9 @@ applications:
     #     videoSize: 1920x1080
     #     framerate: 30
     #     rtspAuth: true
+    aventproxy:
+      cameras: []
+      #   - name: papifeed
   gotify: {}
   #   enabled: true
   #   private: false

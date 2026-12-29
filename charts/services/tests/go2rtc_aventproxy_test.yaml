@@ -1,0 +1,51 @@
+suite: go2rtc aventproxy sidecar
+templates:
+  - applications/go2rtc.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applicationsNamespace: default
+  fqdn: example.org
+  applications:
+    go2rtc:
+      enabled: true
+      devices: []
+      aventproxy:
+        cameras:
+          - name: papifeed
+tests:
+  - it: runs the bridge as a go2rtc sidecar
+    asserts:
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.aventproxyImage.repository
+          value: ghcr.io/thekoma/aventproxy-bridge
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.persistence.aventproxy.type
+          value: secret
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.persistence.aventproxy.objectName
+          value: aventproxy
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.workload.main.podSpec.containers.aventproxy.imageSelector
+          value: aventproxyImage
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
+          path: spec.values.workload.main.podSpec.containers.aventproxy.args
+          value:
+            - --config-dir
+            - /aventproxy
+  - it: adds each bridge camera to go2rtc
+    asserts:
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        matchRegex:
+          path: spec.values.configmap.go2rtc.data["go2rtc.yaml"]
+          pattern: 'papifeed: "rtsp://127.0.0.1:38554/papifeed"'
