@@ -55,7 +55,7 @@ spec:
         type: secret
         objectName: aventproxy-{{ .name }}
         expandObjectName: false
-        mountPath: /aventproxy
+        mountPath: /config
         readOnly: true
         targetSelector:
           main:
@@ -123,8 +123,6 @@ spec:
               enabled: true
               imageSelector: aventproxyImage
               args:
-                - --config-dir
-                - /aventproxy
                 - --bind
                 - 127.0.0.{{ add $i 2 }}
               probes:

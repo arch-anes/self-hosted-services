@@ -34,6 +34,11 @@ tests:
       - template: applications/go2rtc.yaml
         documentIndex: 0
         equal:
+          path: spec.values.persistence["aventproxy-papifeed"].mountPath
+          value: /config
+      - template: applications/go2rtc.yaml
+        documentIndex: 0
+        equal:
           path: spec.values.persistence["aventproxy-catcam"].objectName
           value: aventproxy-catcam
       - template: applications/go2rtc.yaml
@@ -46,8 +51,6 @@ tests:
         equal:
           path: spec.values.workload.main.podSpec.containers["aventproxy-papifeed"].args
           value:
-            - --config-dir
-            - /aventproxy
             - --bind
             - 127.0.0.2
       - template: applications/go2rtc.yaml
@@ -55,8 +58,6 @@ tests:
         equal:
           path: spec.values.workload.main.podSpec.containers["aventproxy-catcam"].args
           value:
-            - --config-dir
-            - /aventproxy
             - --bind
             - 127.0.0.3
   - it: adds each bridge camera to go2rtc
