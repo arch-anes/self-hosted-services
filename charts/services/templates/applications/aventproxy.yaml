@@ -3,6 +3,7 @@
 {{- $cameras := $aventproxy.cameras | default list }}
 {{- if $cameras }}
 {{- range $cameras }}
+# Generate philips_avent_bridge.json with https://gist.github.com/abelfodil/8470c7867120f0d338e0648080274fc6
 # ---
 # apiVersion: v1
 # kind: Secret
