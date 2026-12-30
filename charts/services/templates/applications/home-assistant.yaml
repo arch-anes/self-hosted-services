@@ -164,7 +164,7 @@ spec:
         memory: {{ include "app.resources.memory" (list $ "256Mi") }}
         cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
       limits:
-        memory: 1Gi
+        memory: 2Gi
         cpu: 0
     global:
       traefik:
