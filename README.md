@@ -242,7 +242,7 @@ The PostgreSQL and Velero recovery procedures, including point-in-time recovery,
 
 ## Configure self-hosted Renovate
 
-Woodpecker runs Renovate on its hourly schedule and when a person edits the body of the open Dependency Dashboard issue. The GitHub Actions job waits for 60 seconds without another body edit before it starts Woodpecker. A newer body edit cancels the waiting job and restarts the wait. The job skips edits from the Renovate app, so those edits do not start another Woodpecker run.
+Woodpecker runs Renovate on its hourly schedule, on pushes to `main`, and when a person edits the open Dependency Dashboard issue or interacts with a Renovate pull request: editing its body or title, adding or removing the `rebase` or `stop-updating` label, closing it unmerged, or reopening it. Merged pull requests start Renovate through the `main` push trigger. The GitHub Actions job waits for 60 seconds without another edit before it starts Woodpecker. A newer edit cancels the waiting job and restarts the wait. The job skips edits from the Renovate app, so those edits do not start another Woodpecker run.
 
 ### Create and install the GitHub App
 
@@ -261,4 +261,4 @@ Woodpecker runs Renovate on its hourly schedule and when a person edits the body
 1. Add the `WOODPECKER_URL` and `WOODPECKER_REPO_ID` repository variables in GitHub.
 2. Add `WOODPECKER_TOKEN` as a GitHub repository secret. The token must be able to start pipelines in Woodpecker.
 3. Put `.github/workflows/trigger-woodpecker.yml` on the repository's default branch. [GitHub requires this for issue-triggered workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
-4. Edit the open Dependency Dashboard issue. The workflow starts a Woodpecker pipeline after the issue body has stayed unchanged for 60 seconds.
+4. Edit the open Dependency Dashboard issue or interact with a Renovate pull request. The workflow starts a Woodpecker pipeline after the trigger has stayed unchanged for 60 seconds.

@@ -1,22 +1,43 @@
 ---
-name: Trigger Woodpecker on Dashboard Update
+name: Trigger Woodpecker on Renovate Update
 
 "on":
   issues:
-    types: [edited]
+    types: [edited, closed]
+  pull_request:
+    types: [edited, labeled, unlabeled, closed, reopened]
 
 permissions: {}
 
 jobs:
   woodpecker-trigger:
     if: >-
-      contains(github.event.issue.title, 'Dependency Dashboard') && github.event.changes.body.from != null && github.event.issue.state == 'open' && github.event.sender.type != 'Bot'
+      (
+        github.event_name == 'issues' &&
+        contains(github.event.issue.title, 'Dependency Dashboard') &&
+        github.event.sender.type != 'Bot' &&
+        (
+          (github.event.action == 'edited' && github.event.issue.state == 'open' && github.event.changes.body.from != null) ||
+          (github.event.action == 'closed' && github.event.issue.state == 'closed')
+        )
+      ) || (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.user.type == 'Bot' &&
+        github.event.sender.type != 'Bot' &&
+        (
+          (github.event.action == 'edited' && github.event.pull_request.state == 'open' && (github.event.changes.body.from != null || github.event.changes.title.from != null)) ||
+          (github.event.action == 'labeled' && github.event.pull_request.state == 'open' && (github.event.label.name == 'rebase' || github.event.label.name == 'stop-updating')) ||
+          (github.event.action == 'unlabeled' && github.event.pull_request.state == 'open' && github.event.label.name == 'stop-updating') ||
+          (github.event.action == 'reopened' && github.event.pull_request.state == 'open') ||
+          (github.event.action == 'closed' && github.event.pull_request.merged == false)
+        )
+      )
     concurrency:
-      group: trigger-woodpecker-dashboard-${{ github.event.issue.number }}
+      group: trigger-woodpecker-renovate
       cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
-      - name: Wait for dashboard edits to settle
+      - name: Wait for Renovate edits to settle
         run: sleep 60
       - name: Trigger Renovate
         env:
