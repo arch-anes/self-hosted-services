@@ -10,7 +10,7 @@ metadata:
 spec:
   chart: open-webui
   repo: https://helm.openwebui.com/
-  version: 19.3.0
+  version: 20.2.0
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
@@ -20,8 +20,6 @@ spec:
     podLabels:
       networking.arch-anes.io/egress.ai: "true"
       networking.arch-anes.io/egress.db: "true"
-    pipelines:
-      enabled: false
     ollama:
       enabled: false
     {{- if (include "app.enabled" (list . "llama_cpp")) }}
