@@ -22,3 +22,14 @@
     - zone: iot
       name: IoT
   notify: Restart firewall
+
+- name: Disable WAN access for IoT network
+  community.openwrt.uci:
+    command: absent
+    config: firewall
+    type: forwarding
+    find:
+      src: iot
+      dest: wan
+    autocommit: true
+  notify: Restart firewall
