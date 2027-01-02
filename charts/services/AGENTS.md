@@ -196,6 +196,9 @@ The following annotations are optional:
 - Loki node logs use `node_name`, not the kube-state-metrics-style `node`
   label. Query `node_name` before concluding that syslog or kernel streams are
   missing.
+- Native sidecar containers appear under `kube_pod_init_container_*` in
+  kube-state-metrics, not `kube_pod_container_*`. Query both series families in
+  alerts that must cover sidecars.
 
 ## 8. Dependency Management
 

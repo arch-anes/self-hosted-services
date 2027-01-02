@@ -24,3 +24,33 @@ tests:
       - equal:
           path: spec.values.objects[2].spec.template.spec.containers[0].name
           value: socks5
+---
+suite: gluetun egress alerts
+templates:
+  - applications/gluetun.yaml
+set:
+  enableAllApplicationsByDefault: false
+  applications:
+    gluetun:
+      enabled: true
+    prometheus:
+      enabled: true
+tests:
+  - it: checks tunnel availability using native sidecar metrics
+    documentIndex: 0
+    asserts:
+      - lengthEqual:
+          path: spec.values.objects
+          count: 4
+      - equal:
+          path: spec.values.objects[3].kind
+          value: PrometheusRule
+      - equal:
+          path: spec.values.objects[3].spec.groups[0].rules[0].for
+          value: 5m
+      - matchRegex:
+          path: spec.values.objects[3].spec.groups[0].rules[2].expr
+          pattern: kube_pod_init_container_info
+      - matchRegex:
+          path: spec.values.objects[3].spec.groups[0].rules[3].expr
+          pattern: kube_pod_init_container_info
