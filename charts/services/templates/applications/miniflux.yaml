@@ -69,10 +69,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "miniflux") | quote }}
         annotations:
-          {{- if include "app.private" (list . "miniflux") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Feed
           homer.service.icon: "fas fa-rss"
           homer.service.rank: "2"

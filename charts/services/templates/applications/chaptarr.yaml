@@ -87,10 +87,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "chaptarr") | quote }}
         annotations:
-          {{- if include "app.private" (list . "chaptarr") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Arr
           homer.item.name: Chaptarr
           homer.item.logo: "https://raw.githubusercontent.com/Chaptarr/chaptarr/develop/Logo/chaptarr.png"

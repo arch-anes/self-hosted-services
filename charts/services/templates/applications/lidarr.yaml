@@ -81,10 +81,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "lidarr") | quote }}
         annotations:
-          {{- if include "app.private" (list . "lidarr") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Arr
           homer.item.name: Lidarr
           homer.item.logo: "https://raw.githubusercontent.com/Lidarr/Lidarr/3dd04cecbf6f03a1d263ce20e8da82a7a1727320/Logo/256.png"

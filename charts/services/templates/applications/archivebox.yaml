@@ -62,10 +62,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "archivebox") | quote }}
         annotations:
-          {{- if include "app.private" (list . "archivebox") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Feed
           homer.item.logo: "https://archivebox.io/icon.png"
         hosts:

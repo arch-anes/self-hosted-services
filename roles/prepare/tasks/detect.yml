@@ -24,7 +24,22 @@
   ansible.builtin.set_fact:
     prepare_detect_wan_interface: "{{ wan_interface | default(ansible_facts['default_ipv4']['interface']) }}"
     prepare_detect_router_lan_ip: "{{ router_lan_ip }}"
-    prepare_detect_haproxy_virtual_ip: "{{ haproxy.virtual_ip | default(router_lan_ip | ansible.utils.ipmath(1)) }}"
+    prepare_detect_haproxy_public_ip: "{{ haproxy.public_virtual_ip | default(router_lan_ip | ansible.utils.ipmath(1)) }}"
+
+- name: Deduce private HAProxy virtual IP
+  when: prepare_detect_is_openwrt
+  ansible.builtin.set_fact:
+    prepare_detect_haproxy_private_ip: "{{ haproxy.private_virtual_ip | default(prepare_detect_haproxy_public_ip | ansible.utils.ipmath(1)) }}"
+
+- name: Require distinct HAProxy virtual IPs
+  when: prepare_detect_is_openwrt
+  ansible.builtin.assert:
+    that:
+      - prepare_detect_haproxy_public_ip != prepare_detect_haproxy_private_ip
+    fail_msg: >-
+      The public and private HAProxy virtual IPs must be different
+      ({{ prepare_detect_haproxy_public_ip }} and
+      {{ prepare_detect_haproxy_private_ip }}).
 
 - name: Determine CPU architecture
   ansible.builtin.set_fact:

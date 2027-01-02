@@ -24,15 +24,13 @@ spec:
         memory: {{ include "app.resources.memory" (list $ "200Mi") }}
     ingress:
       enabled: true
+      ingressClassName: {{ include "app.ingressClass" (list . "headlamp") | quote }}
       annotations:
         homer.service.name: Administration
         homer.service.icon: "fas fa-tools"
         homer.service.rank: "5"
         homer.item.name: "Headlamp"
         homer.item.logo: "https://headlamp.dev/img/logo.svg"
-        {{- if include "app.private" (list . "headlamp") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
       hosts:
         - host: headlamp.{{ .Values.fqdn }}
           paths:

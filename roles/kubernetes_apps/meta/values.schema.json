@@ -24,8 +24,11 @@
         "behindTcpProxy": {
           "$ref": "../../../charts/services/values.schema.json#/properties/behindTcpProxy"
         },
-        "tcpProxyIp": {
-          "$ref": "../../../charts/services/values.schema.json#/properties/tcpProxyIp"
+        "publicTcpProxyIp": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/publicTcpProxyIp"
+        },
+        "privateTcpProxyIp": {
+          "$ref": "../../../charts/services/values.schema.json#/properties/privateTcpProxyIp"
         },
         "gatewayIp": {
           "$ref": "../../../charts/services/values.schema.json#/properties/gatewayIp"

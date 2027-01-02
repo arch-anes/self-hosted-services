@@ -88,10 +88,8 @@ spec:
           memory: 2Gi
       ingress:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "authentik") | quote }}
         annotations:
-          {{- if include "app.private" (list . "authentik") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Administration
           homer.item.name: Authentik
           homer.item.logo: "https://raw.githubusercontent.com/goauthentik/authentik/c91c97178f5f3915d60ff50040588771143fd98d/web/icons/icon.png"
@@ -761,8 +759,8 @@ spec:
           annotations:
             prometheus.io/probe: "false"
             homer.item.excluded: "true"
-            traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
         spec:
+          ingressClassName: traefik
           tls:
             - hosts:
                 - auth.{{ .Values.fqdn }}
@@ -784,6 +782,8 @@ spec:
         metadata:
           name: authentik
           namespace: "{{ .Values.applicationsNamespace }}"
+          labels:
+            networking.arch-anes.io/public: "true"
         spec:
           forwardAuth:
             address: http://ak-outpost-authentik-embedded-outpost.{{ .Values.applicationsNamespace }}.svc.cluster.local:9000/outpost.goauthentik.io/auth/traefik

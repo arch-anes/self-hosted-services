@@ -170,10 +170,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "go2rtc") | quote }}
         annotations:
-          {{- if include "app.private" (list . "go2rtc") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Monitoring
           homer.item.name: go2rtc
           homer.item.logo: "https://raw.githubusercontent.com/AlexxIT/go2rtc/master/website/public/images/go2rtc.png"

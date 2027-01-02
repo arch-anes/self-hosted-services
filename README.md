@@ -101,9 +101,9 @@ Tailscale provides remote access to hosts without exposing static ports.
 
 ### Intranet access through Tailscale
 
-Use NextDNS to resolve your domain to the internal HAProxy virtual IP while remote devices are on Tailscale.
+Use NextDNS to resolve your domain to the private HAProxy virtual IP while remote devices are on Tailscale.
 
-1. In [NextDNS](https://nextdns.io), add a rewrite under **Settings > Rewrites** for `*.example.org` that returns the HAProxy virtual IP, for example `192.168.1.2`.
+1. In [NextDNS](https://nextdns.io), add a rewrite under **Settings > Rewrites** for `*.example.org` that returns the private HAProxy virtual IP, for example `192.168.1.3`.
 2. In the Tailscale admin console under **DNS**, add the IPv6 resolver address from NextDNS as a global nameserver and enable **Override local DNS**.
 
 ## Create an inventory
@@ -127,6 +127,9 @@ all:
     chartValuesOverrides:
       fqdn: "example.com"
       storageLocation: /storage
+      # Optional: override when the HAProxy VIPs differ from the defaults
+      # publicTcpProxyIp: 192.168.1.2
+      # privateTcpProxyIp: 192.168.1.3
       # Optional: disable high availability (reduces service replicas from 3 to 1)
       highAvailability: false
       # Optional: disable unwanted applications
@@ -186,7 +189,8 @@ routers:
       # wan_interface: "eth1" # Optional, will be auto-detected if not set
       # lan_ip: "192.168.1.1" # Optional, will be auto-detected from br_lan interface if not set
       haproxy:
-        # virtual_ip: 192.168.1.2 # Optional, will be deduced from lan_ip if not set
+        # public_virtual_ip: 192.168.1.2 # Optional public VIP, deduced from lan_ip if not set
+        # private_virtual_ip: 192.168.1.3 # Optional private VIP, deduced from the public VIP if not set
         servers:
           s1: 192.168.1.11
           s2: 192.168.1.12
@@ -207,7 +211,7 @@ On an OpenWrt-capable router, such as the GL-MT6000, HAProxy can distribute inbo
 ansible-playbook setup_router.yml -i inventory.yml
 ```
 
-All inbound HTTP(S) traffic then passes through HAProxy on gateway ports 9080 and 9443. To skip this setup, set `chartValuesOverrides.behindTcpProxy` to `false`.
+WAN traffic for the configured HAProxy services is forwarded to the public virtual IP. The router also creates a second, private virtual IP with the same service ports for LAN and Tailscale clients. To skip this setup, set `chartValuesOverrides.behindTcpProxy` to `false`.
 
 ### QoS (optional)
 

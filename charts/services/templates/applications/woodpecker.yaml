@@ -48,10 +48,8 @@ spec:
         {{- include "postgresql.tlsVolume" (dict "user" "woodpecker") | nindent 8 }}
       ingress:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "woodpecker") | quote }}
         annotations:
-          {{- if include "app.private" (list . "woodpecker") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Administration
           homer.item.name: Woodpecker
           homer.item.logo: "https://woodpecker-ci.org/img/logo.svg"

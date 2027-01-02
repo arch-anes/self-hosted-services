@@ -100,10 +100,8 @@ spec:
         memory: 2Gi
     ingress:
       enabled: true
+      class: {{ include "app.ingressClass" (list . "open_webui") | quote }}
       annotations:
-        {{- if include "app.private" (list . "open_webui") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
         homer.service.name: Automation
         homer.item.logo: "https://openwebui.com/favicon.png"
       host: chat.{{ .Values.fqdn }}

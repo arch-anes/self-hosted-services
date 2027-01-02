@@ -17,6 +17,8 @@ data:
   app_private_foo: {{ include "app.private" (list . "foo") | quote }}
   app_private_bar: {{ include "app.private" (list . "bar") | quote }}
   app_private_foo_value: {{ include "app.private" (list . "foo") | default false | quote }}
+  app_ingress_class_foo: {{ include "app.ingressClass" (list . "foo") | quote }}
+  app_ingress_class_bar: {{ include "app.ingressClass" (list . "bar") | quote }}
   metrics_enabled: {{ include "metrics.enabled" . | quote }}
   metrics_enabled_value: {{ include "metrics.enabled" . | default false | quote }}
   ldap_base_dn: {{ include "ldap.base_dn" . | quote }}
@@ -31,9 +33,12 @@ data:
   ip_private_proxy_ranges_count: {{ include "ip.private_proxy_ranges" . | fromYamlArray | len | quote }}
   ip_private_proxy_ranges_string: {{ include "ip.private_proxy_ranges" . | fromYamlArray | join "," | quote }}
   ip_private_proxy_ranges_joined: {{ include "ip.private_proxy_ranges.string" . | quote }}
-  ip_proxy_protocol_ranges_count: {{ include "ip.proxy_protocol_ranges" . | fromYamlArray | len | quote }}
-  ip_proxy_protocol_ranges_string: {{ include "ip.proxy_protocol_ranges" . | fromYamlArray | join "," | quote }}
-  ip_proxy_protocol_ranges_last: {{ include "ip.proxy_protocol_ranges" . | fromYamlArray | last | quote }}
+  ip_public_proxy_protocol_ranges_count: {{ include "ip.public_proxy_protocol_ranges" . | fromYamlArray | len | quote }}
+  ip_public_proxy_protocol_ranges_string: {{ include "ip.public_proxy_protocol_ranges" . | fromYamlArray | join "," | quote }}
+  ip_public_proxy_protocol_ranges_last: {{ include "ip.public_proxy_protocol_ranges" . | fromYamlArray | last | quote }}
+  ip_private_proxy_protocol_ranges_count: {{ include "ip.private_proxy_protocol_ranges" . | fromYamlArray | len | quote }}
+  ip_private_proxy_protocol_ranges_string: {{ include "ip.private_proxy_protocol_ranges" . | fromYamlArray | join "," | quote }}
+  ip_private_proxy_protocol_ranges_last: {{ include "ip.private_proxy_protocol_ranges" . | fromYamlArray | last | quote }}
   ip_private_ranges_count: {{ include "ip.private_ranges" . | fromYamlArray | len | quote }}
   ip_private_ranges_string: {{ include "ip.private_ranges" . | fromYamlArray | join "," | quote }}
   ip_private_ipv4_ranges_count: {{ include "ip.private_ipv4_ranges" . | fromYamlArray | len | quote }}
