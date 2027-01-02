@@ -120,6 +120,7 @@ spec:
       postgresql:
         enabled: false
     extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "vaultwarden") | nindent 6 }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:

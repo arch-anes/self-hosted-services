@@ -1,0 +1,187 @@
+{{- if (include "app.enabled" (list . "postgresql")) }}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: postgresql-cnpg
+  namespace: "{{ .Values.applicationsNamespace }}"
+spec:
+  chart: oci://ghcr.io/arch-anes/charts/generic
+  version: 0.2.1
+  targetNamespace: "{{ .Values.applicationsNamespace }}"
+  failurePolicy: abort # Helm uninstall deletes the Cluster CR, and CNPG then deletes its PVCs
+  takeOwnership: true
+  serverSide: "true"
+  values:
+    objects:
+      - apiVersion: v1
+        kind: Secret
+        metadata:
+          name: postgresql-backup-region
+          namespace: "{{ .Values.applicationsNamespace }}"
+        type: Opaque
+        stringData:
+          AWS_REGION: "{{ .Values.applications.postgresql.remoteBackupLocation.s3.region }}"
+      - apiVersion: barmancloud.cnpg.io/v1
+        kind: ObjectStore
+        metadata:
+          name: postgresql-cnpg-backup
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          configuration:
+            destinationPath: "s3://{{ .Values.applications.postgresql.remoteBackupLocation.s3.bucket }}/postgresql-cnpg"
+            endpointURL: "https://{{ .Values.applications.postgresql.remoteBackupLocation.s3.endpoint }}"
+            s3AddressingStyle: path
+            s3Credentials:
+              accessKeyId:
+                name: postgresql-backup-credentials
+                key: ACCESS_KEY_ID
+              secretAccessKey:
+                name: postgresql-backup-credentials
+                key: ACCESS_SECRET_KEY
+              region:
+                name: postgresql-backup-region
+                key: AWS_REGION
+            wal:
+              compression: zstd
+              encryption: AES256
+            data:
+              compression: zstd
+              encryption: AES256
+          retentionPolicy: "35d"
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: postgresql-cnpg
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          instances: {{ include "ha.replicas" . | trim }}
+          imageCatalogRef:
+            apiGroup: postgresql.cnpg.io
+            kind: ClusterImageCatalog
+            name: postgresql-cnpg
+            major: {{ .Values.applications.postgresql.postgresVersion }}
+          externalClusters:
+            - name: pgo
+              connectionParameters:
+                host: postgresql-primary
+                port: "5432"
+                user: postgres
+                dbname: postgres
+                sslmode: verify-full
+              password:
+                name: postgresql-pguser-postgres
+                key: password
+              sslRootCert:
+                name: postgresql-cluster-cert
+                key: ca.crt
+          bootstrap:
+            initdb:
+              import:
+                type: monolith
+                schemaOnly: true
+                databases:
+                  {{- include "postgresql.importDatabases" . | nindent 18 }}
+                roles:
+                  {{- include "postgresql.importRoles" . | nindent 18 }}
+                source:
+                  externalCluster: pgo
+          storage:
+            storageClass: local-path-ephemeral
+            size: 10Gi
+          resources:
+            requests:
+              cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
+              memory: {{ include "app.resources.memory" (list $ "1Gi") }}
+              hugepages-2Mi: "2Gi"
+            limits:
+              hugepages-2Mi: "2Gi"
+              memory: "4Gi"
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      cnpg.io/cluster: postgresql-cnpg
+          certificates:
+            serverAltDNSNames:
+              - postgresql-cnpg-primary
+              - postgresql-cnpg-primary.{{ .Values.applicationsNamespace }}
+              - postgresql-cnpg-primary.{{ .Values.applicationsNamespace }}.svc
+          projectedVolumeTemplate:
+            sources:
+              - secret:
+                  name: postgresql-cluster-cert
+                  items:
+                    - key: ca.crt
+                      path: pgo-ca/ca.crt
+          postgresql:
+            extensions:
+              - name: vchord
+              - name: timescaledb
+            {{- if .Values.highAvailability }}
+            synchronous:
+              method: any
+              number: 1
+              dataDurability: preferred
+            {{- end }}
+            parameters:
+              password_encryption: scram-sha-256
+              max_connections: "1000"
+              max_locks_per_transaction: "256"
+              shared_buffers: "1GB"
+            shared_preload_libraries:
+              - pg_stat_statements
+              - cube
+              - earthdistance
+              - vector
+              - vchord
+              - timescaledb
+            pg_hba:
+              - hostssl all all 10.42.0.0/16 scram-sha-256
+              - hostssl all all 10.43.0.0/16 scram-sha-256
+          managed:
+            services:
+              additional:
+                - selectorType: rw
+                  serviceTemplate:
+                    metadata:
+                      name: postgresql-cnpg-primary
+                    spec:
+                      type: ClusterIP
+          plugins:
+            - name: barman-cloud.cloudnative-pg.io
+              isWALArchiver: true
+              parameters:
+                barmanObjectName: postgresql-cnpg-backup
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: ScheduledBackup
+        metadata:
+          name: postgresql-cnpg-full
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          schedule: "0 15 2 * * 2" # Every Tuesday at 2:15 AM
+          backupOwnerReference: self
+          cluster:
+            name: postgresql-cnpg
+          method: plugin
+          pluginConfiguration:
+            name: barman-cloud.cloudnative-pg.io
+      {{- range $database := include "postgresql.importDatabases" . | fromYamlArray }}
+      - apiVersion: postgresql.cnpg.io/v1
+        kind: Subscription
+        metadata:
+          name: {{ printf "postgresql-cnpg-subscription-%s" ($database | replace "_" "-") | quote }}
+          namespace: "{{ $.Values.applicationsNamespace }}"
+        spec:
+          cluster:
+            name: postgresql-cnpg
+          dbname: {{ $database | quote }}
+          name: cnpg_migration
+          externalClusterName: pgo
+          publicationDBName: {{ $database | quote }}
+          publicationName: cnpg_migration
+          subscriptionReclaimPolicy: delete
+      {{- end }}
+{{- end }}

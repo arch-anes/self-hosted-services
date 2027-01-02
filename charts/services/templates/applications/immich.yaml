@@ -298,6 +298,7 @@ spec:
                   provider: !KeyOf immich-provider
                   policy_engine_mode: any
     extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "immich" "extensions" (list "cube" "earthdistance" "vector" "vchord")) | nindent 6 }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:

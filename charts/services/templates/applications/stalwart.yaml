@@ -400,6 +400,7 @@ spec:
         mountPath: /var/log/stalwart
       {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
     extraManifests:
+      {{- include "postgresql.app" (dict "root" $ "user" "stalwart") | nindent 6 }}
       {{- if include "metrics.enabled" . }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret

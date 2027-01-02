@@ -192,8 +192,9 @@ spec:
           creds:
             plainhost: "dummy"
             postgresqlPassword: "dummy"
-    {{- if (include "app.enabled" (list . "authentik")) }}
     extraTpl:
+      {{- include "postgresql.app" (dict "root" $ "user" "odoo" "extensions" (list "vector")) | nindent 6 }}
+      {{- if (include "app.enabled" (list . "authentik")) }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
         metadata:
@@ -214,5 +215,5 @@ spec:
               rewrite:
                 - transform:
                     template: odoo_sa_password
-    {{- end }}
+      {{- end }}
 {{- end }}

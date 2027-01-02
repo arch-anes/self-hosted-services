@@ -149,200 +149,14 @@ spec:
             - name: postgres
               password:
                 type: AlphaNumeric
-            {{- if (include "app.enabled" (list . "authentik")) }}
-            - name: authentik
+            {{- range $user := include "postgresql.appUsers" . | fromYamlArray }}
+            - name: {{ $user.name }}
               password:
                 type: AlphaNumeric
               databases:
-                - authentik
-            {{- end }}
-            {{- if (include "app.enabled" (list . "bazarr")) }}
-            - name: bazarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - bazarr
-            {{- end }}
-            {{- if (include "app.enabled" (list . "chaptarr")) }}
-            - name: chaptarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - chaptarr-main
-                - chaptarr-log
-                - chaptarr-cache
-            {{- end }}
-            {{- if (include "app.enabled" (list . "forgejo")) }}
-            - name: forgejo
-              password:
-                type: AlphaNumeric
-              databases:
-                - forgejo
-            {{- end }}
-            {{- if (include "app.enabled" (list . "gotify")) }}
-            - name: gotify
-              password:
-                type: AlphaNumeric
-              databases:
-                - gotify
-            {{- end }}
-            {{- if (include "app.enabled" (list . "home_assistant")) }}
-            - name: home-assistant
-              password:
-                type: AlphaNumeric
-              databases:
-                - home-assistant
-            {{- end }}
-            {{- if (include "app.enabled" (list . "homebox")) }}
-            - name: homebox
-              password:
-                type: AlphaNumeric
-              databases:
-                - homebox
-            {{- end }}
-            {{- if (include "app.enabled" (list . "immich")) }}
-            - name: immich
-              password:
-                type: AlphaNumeric
-              databases:
-                - immich
-            {{- end }}
-            {{- if (include "app.enabled" (list . "lidarr")) }}
-            - name: lidarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - lidarr_log
-                - lidarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "miniflux")) }}
-            - name: miniflux
-              password:
-                type: AlphaNumeric
-              databases:
-                - miniflux
-            {{- end }}
-            {{- if (include "app.enabled" (list . "n8n")) }}
-            - name: n8n
-              password:
-                type: AlphaNumeric
-              databases:
-                - n8n
-            {{- end }}
-            {{- if (include "app.enabled" (list . "netbox")) }}
-            - name: netbox
-              password:
-                type: AlphaNumeric
-              databases:
-                - netbox
-            {{- end }}
-            {{- if (include "app.enabled" (list . "nextcloud")) }}
-            - name: nextcloud
-              password:
-                type: AlphaNumeric
-              databases:
-                - nextcloud
-            {{- end }}
-            {{- if (include "app.enabled" (list . "obico")) }}
-            - name: obico
-              password:
-                type: AlphaNumeric
-              databases:
-                - obico
-            {{- end }}
-            {{- if (include "app.enabled" (list . "odoo")) }}
-            - name: odoo
-              password:
-                type: AlphaNumeric
-              databases:
-                - odoo
-            {{- end }}
-            {{- if (include "app.enabled" (list . "open_webui")) }}
-            - name: open-webui
-              password:
-                type: AlphaNumeric
-              databases:
-                - open-webui
-            {{- end }}
-            {{- if (include "app.enabled" (list . "pgadmin4")) }}
-            - name: pgadmin4
-              password:
-                type: AlphaNumeric
-              databases:
-                - pgadmin4
-            {{- end }}
-            {{- if (include "app.enabled" (list . "prowlarr")) }}
-            - name: prowlarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - prowlarr_log
-                - prowlarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "radarr")) }}
-            - name: radarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - radarr_log
-                - radarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "sonarr")) }}
-            - name: sonarr
-              password:
-                type: AlphaNumeric
-              databases:
-                - sonarr_log
-                - sonarr_main
-            {{- end }}
-            {{- if (include "app.enabled" (list . "speedtest_tracker")) }}
-            - name: speedtest-tracker
-              password:
-                type: AlphaNumeric
-              databases:
-                - speedtest-tracker
-            {{- end }}
-            {{- if (include "app.enabled" (list . "sparkyfitness")) }}
-            - name: sparkyfitness
-              password:
-                type: AlphaNumeric
-              databases:
-                - sparkyfitness
-            {{- end }}
-            {{- if (include "app.enabled" (list . "stalwart")) }}
-            - name: stalwart
-              password:
-                type: AlphaNumeric
-              databases:
-                - stalwart
-            {{- end }}
-            {{- if (include "app.enabled" (list . "tracearr")) }}
-            - name: tracearr
-              password:
-                type: AlphaNumeric
-              databases:
-                - tracearr
-            {{- end }}
-            {{- if (include "app.enabled" (list . "vaultwarden")) }}
-            - name: vaultwarden
-              password:
-                type: AlphaNumeric
-              databases:
-                - vaultwarden
-            {{- end }}
-            {{- if (include "app.enabled" (list . "wakapi")) }}
-            - name: wakapi
-              password:
-                type: AlphaNumeric
-              databases:
-                - wakapi
-            {{- end }}
-            {{- if (include "app.enabled" (list . "woodpecker")) }}
-            - name: woodpecker
-              password:
-                type: AlphaNumeric
-              databases:
-                - woodpecker
+                {{- range $user.databases }}
+                - {{ . }}
+                {{- end }}
             {{- end }}
           databaseInitSQL:
             name: postgresql
@@ -387,4 +201,91 @@ spec:
                       resources:
                         requests:
                           storage: 10Gi
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: postgresql-cnpg-publications
+  namespace: "{{ .Values.applicationsNamespace }}"
+spec:
+  chart: oci://ghcr.io/arch-anes/charts/generic
+  version: 0.2.1
+  targetNamespace: "{{ .Values.applicationsNamespace }}"
+  takeOwnership: true
+  serverSide: "true"
+  values:
+    objects:
+      - apiVersion: v1
+        kind: ConfigMap
+        metadata:
+          name: postgresql-cnpg-publications
+          namespace: "{{ .Values.applicationsNamespace }}"
+        data:
+          databases: |
+            {{- range $database := include "postgresql.importDatabases" . | fromYamlArray }}
+            {{ $database }}
+            {{- end }}
+      - apiVersion: batch/v1
+        kind: Job
+        metadata:
+          name: postgresql-cnpg-publications
+          namespace: "{{ .Values.applicationsNamespace }}"
+        spec:
+          backoffLimit: 6
+          activeDeadlineSeconds: 600
+          template:
+            spec:
+              restartPolicy: OnFailure
+              securityContext:
+                fsGroup: 26
+              containers:
+                - name: publications
+                  image: ghcr.io/cloudnative-pg/postgresql:19.0-202612070809-standard-trixie
+                  command:
+                    - bash
+                    - -ec
+                    - |
+                      export PGHOST=postgresql-primary
+                      export PGUSER=postgres
+                      export PGPASSWORD="$(cat /pgo/password)"
+                      export PGSSLMODE=verify-full
+                      export PGSSLROOTCERT=/pgo-ca/ca.crt
+
+                      until pg_isready >/dev/null 2>&1; do sleep 2; done
+
+                      while IFS= read -r db; do
+                        [ -z "$db" ] && continue
+                        if ! psql -d "$db" -Atc \
+                          "select 1 from pg_publication where pubname = 'cnpg_migration'" | grep -q 1; then
+                          psql -d "$db" -c "CREATE PUBLICATION cnpg_migration FOR ALL TABLES"
+                        fi
+                      done < /config/databases
+                  volumeMounts:
+                    - name: pgo
+                      mountPath: /pgo
+                      readOnly: true
+                    - name: pgo-ca
+                      mountPath: /pgo-ca
+                      readOnly: true
+                    - name: config
+                      mountPath: /config
+                      readOnly: true
+              volumes:
+                - name: pgo
+                  secret:
+                    secretName: postgresql-pguser-postgres
+                    defaultMode: 0440
+                    items:
+                      - key: password
+                        path: password
+                - name: pgo-ca
+                  secret:
+                    secretName: postgresql-cluster-cert
+                    defaultMode: 0440
+                    items:
+                      - key: ca.crt
+                        path: ca.crt
+                - name: config
+                  configMap:
+                    name: postgresql-cnpg-publications
 {{- end }}
