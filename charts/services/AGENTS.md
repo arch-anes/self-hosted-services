@@ -13,9 +13,16 @@ This guide applies to the `charts/services` subtree. Follow the repository-wide
   You MUST NOT use `valuesContent`.
 - You SHOULD prefer the k3s-native `HelmChart` CRD over plain Kubernetes
   resources so the Helm Controller can retry reconciliation.
-- If an upstream chart can wrap non-native resources through a mechanism such
-  as `extraResources`, you SHOULD use it. Otherwise, you MUST document the
-  dependency clearly or enforce it with `app.require`.
+- You MUST wrap non-native Kubernetes objects (custom resources) inside a
+  Helm release rather than emitting them as plain resources in this chart. Use
+  the upstream chart's extra-objects mechanism, such as `extraObjects` or
+  `extraResources`, when available; otherwise deploy them through
+  `oci://ghcr.io/arch-anes/charts/generic` under `spec.values.objects` in the
+  same application template. If you apply a plain resource while its CRDs are
+  absent, the apply fails and the deployment never happens; the Helm Controller
+  retries a Helm release instead. If a controller or CRD dependency still
+  cannot be expressed this way, you MUST document it clearly or enforce it with
+  `app.require`.
 
 ## 2. Template Helpers
 
