@@ -141,10 +141,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "odoo") | quote }}
         annotations:
-          {{- if include "app.private" (list . "odoo") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Administration
           homer.item.logo: "https://odoocdn.com/openerp_website/static/src/img/assets/svg/odoo_logo.svg"
         hosts:
@@ -157,10 +155,8 @@ spec:
               - odoo.{{ .Values.fqdn }}
       websocket:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "odoo") | quote }}
         annotations:
-          {{- if include "app.private" (list . "odoo") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           prometheus.io/probe: "false"
           homer.item.excluded: "true"
         hosts:

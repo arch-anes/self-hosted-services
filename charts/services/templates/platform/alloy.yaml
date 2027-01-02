@@ -174,13 +174,13 @@ spec:
             }
 
             stage.match {
-              selector = "{namespace=\"platform\", container=\"traefik\"} |= \"Blackbox-Exporter/\""
+              selector = "{namespace=\"platform\", container=~\"traefik|traefik-public\"} |= \"Blackbox-Exporter/\""
               action   = "drop"
               drop_counter_reason = "blackbox_probe"
             }
 
             stage.match {
-              selector = "{namespace=\"platform\", container=\"traefik\"} |= \"ping@internal\""
+              selector = "{namespace=\"platform\", container=~\"traefik|traefik-public\"} |= \"ping@internal\""
               action   = "drop"
               drop_counter_reason = "traefik_internal_ping"
             }
@@ -188,21 +188,7 @@ spec:
             // Traefik access log metrics used by security alerts.
 
             stage.match {
-              selector = "{namespace=\"platform\", container=\"traefik\"} |= \" 403 \" |= \"@kubernetes\\\" \\\"-\\\" \""
-
-              stage.metrics {
-                metric.counter {
-                  name              = "traefik_intranet_allowlist_403_total"
-                  description       = "Traefik access log lines rejected by the intranet allowlist with HTTP 403."
-                  match_all         = true
-                  action            = "inc"
-                  max_idle_duration = "24h"
-                }
-              }
-            }
-
-            stage.match {
-              selector = "{namespace=\"platform\", container=\"traefik\"} |= \"{{ .Values.gatewayIp }} - - [\"{{ if .Values.behindTcpProxy }} or \"{{ .Values.tcpProxyIp }} - - [\"{{ end }}"
+              selector = "{namespace=\"platform\", container=~\"traefik|traefik-public\"} |= \"{{ .Values.gatewayIp }} - - [\"{{ if .Values.behindTcpProxy }} or \"{{ .Values.publicTcpProxyIp }} - - [\" or \"{{ .Values.privateTcpProxyIp }} - - [\"{{ end }}"
 
               stage.metrics {
                 metric.counter {

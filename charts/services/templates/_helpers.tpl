@@ -13,6 +13,16 @@
   {{- dig "private" $privateDefault $appValues | ternary "true" "" -}}
 {{- end -}}
 
+{{- define "app.ingressClass" -}}
+  {{- $scope := index . 0 -}}
+  {{- $app := index . 1 -}}
+  {{- if include "app.private" (list $scope $app) -}}
+traefik
+  {{- else -}}
+traefik-public
+  {{- end -}}
+{{- end -}}
+
 {{- define "app.require" -}}
   {{- $scope := index . 0 -}}
   {{- $thisApp := index . 1 -}}
@@ -82,7 +92,7 @@
 {{- define "ip.public_proxy_ranges" -}}
   {{- $ranges := include "ip.cloudflare_ip_ranges" . | fromYamlArray -}}
   {{- if .Values.behindTcpProxy -}}
-    {{- $proxy := required "tcpProxyIp is required when behindTcpProxy is true" .Values.tcpProxyIp -}}
+    {{- $proxy := required "publicTcpProxyIp is required when behindTcpProxy is true" .Values.publicTcpProxyIp -}}
     {{- $ranges = concat $ranges (list (printf "%s/32" $proxy)) -}}
   {{- end -}}
   {{- $ranges | toYaml }}
@@ -96,10 +106,19 @@
   {{- include "ip.private_proxy_ranges" . | fromYamlArray | join "," }}
 {{- end -}}
 
-{{- define "ip.proxy_protocol_ranges" -}}
+{{- define "ip.public_proxy_protocol_ranges" -}}
   {{- $ranges := include "ip.private_proxy_ranges" . | fromYamlArray -}}
   {{- if .Values.behindTcpProxy -}}
-    {{- $proxy := required "tcpProxyIp is required when behindTcpProxy is true" .Values.tcpProxyIp -}}
+    {{- $proxy := required "publicTcpProxyIp is required when behindTcpProxy is true" .Values.publicTcpProxyIp -}}
+    {{- $ranges = concat $ranges (list (printf "%s/32" $proxy)) -}}
+  {{- end -}}
+  {{- $ranges | toYaml }}
+{{- end -}}
+
+{{- define "ip.private_proxy_protocol_ranges" -}}
+  {{- $ranges := include "ip.private_proxy_ranges" . | fromYamlArray -}}
+  {{- if .Values.behindTcpProxy -}}
+    {{- $proxy := required "privateTcpProxyIp is required when behindTcpProxy is true" .Values.privateTcpProxyIp -}}
     {{- $ranges = concat $ranges (list (printf "%s/32" $proxy)) -}}
   {{- end -}}
   {{- $ranges | toYaml }}

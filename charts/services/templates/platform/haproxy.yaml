@@ -22,7 +22,7 @@ spec:
           jobName: haproxy
           staticConfigs:
             - targets:
-                - {{ .Values.tcpProxyIp }}:8405
+                - {{ .Values.publicTcpProxyIp }}:8405
           metricsPath: /metrics
           scheme: http
 {{- end }}

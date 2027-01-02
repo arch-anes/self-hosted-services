@@ -9,7 +9,8 @@ storageLocation: /storage
 fqdn: example.org
 
 behindTcpProxy: true
-tcpProxyIp: 192.168.1.2
+publicTcpProxyIp: 192.168.1.2
+privateTcpProxyIp: 192.168.1.3
 gatewayIp: 192.168.1.1
 
 enableAllApplicationsByDefault: true

@@ -53,10 +53,8 @@ spec:
       {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
     ingress:
       enabled: true
+      className: {{ include "app.ingressClass" (list . "forgejo") | quote }}
       annotations:
-        {{- if include "app.private" (list . "forgejo") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
         homer.service.name: Administration
         homer.item.name: Forgejo
         homer.item.logo: "https://code.forgejo.org/forgejo/forgejo/raw/branch/forgejo/assets/logo.svg"

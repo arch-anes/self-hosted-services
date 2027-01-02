@@ -156,6 +156,60 @@ tests:
           path: data\.app_private_foo
           value: "true"
 
+  # ----- app.ingressClass -----
+  - it: app.ingressClass returns traefik-public for a public app
+    set:
+      makeAllApplicationsPrivateByDefault: false
+    asserts:
+      - equal:
+          path: data\.app_ingress_class_foo
+          value: "traefik-public"
+
+  - it: app.ingressClass returns traefik for a private app
+    set:
+      makeAllApplicationsPrivateByDefault: false
+      applications:
+        foo:
+          private: true
+    asserts:
+      - equal:
+          path: data\.app_ingress_class_foo
+          value: "traefik"
+
+  - it: app.ingressClass honors the global private default
+    set:
+      makeAllApplicationsPrivateByDefault: true
+    asserts:
+      - equal:
+          path: data\.app_ingress_class_foo
+          value: "traefik"
+
+  - it: app.ingressClass honors an explicit public override
+    set:
+      makeAllApplicationsPrivateByDefault: true
+      applications:
+        foo:
+          private: false
+    asserts:
+      - equal:
+          path: data\.app_ingress_class_foo
+          value: "traefik-public"
+
+  - it: app.ingressClass reads each app independently
+    set:
+      makeAllApplicationsPrivateByDefault: true
+      applications:
+        foo:
+          private: false
+        bar: {}
+    asserts:
+      - equal:
+          path: data\.app_ingress_class_foo
+          value: "traefik-public"
+      - equal:
+          path: data\.app_ingress_class_bar
+          value: "traefik"
+
   # ----- metrics helpers (wrap app.enabled for "prometheus") -----
   - it: metrics.enabled returns "true" when prometheus explicitly enabled
     set:
@@ -293,7 +347,7 @@ tests:
   - it: ip.public_proxy_ranges appends the tcp proxy as a /32 when behindTcpProxy is true
     set:
       behindTcpProxy: true
-      tcpProxyIp: 192.168.1.2
+      publicTcpProxyIp: 192.168.1.2
     asserts:
       - equal:
           path: data\.ip_public_proxy_ranges_count
@@ -315,29 +369,53 @@ tests:
           path: data\.ip_private_proxy_ranges_joined
           value: "10.42.0.0/16,10.43.0.0/16"
 
-  # ----- ip.proxy_protocol_ranges (cluster CIDRs, plus tcp proxy when enabled) -----
-  - it: ip.proxy_protocol_ranges excludes tcp proxy when behindTcpProxy is false
+  # ----- ip.public_proxy_protocol_ranges (cluster CIDRs, plus tcp proxy when enabled) -----
+  - it: ip.public_proxy_protocol_ranges excludes tcp proxy when behindTcpProxy is false
     set:
       behindTcpProxy: false
     asserts:
       - equal:
-          path: data\.ip_proxy_protocol_ranges_count
+          path: data\.ip_public_proxy_protocol_ranges_count
           value: "2"
       - equal:
-          path: data\.ip_proxy_protocol_ranges_string
+          path: data\.ip_public_proxy_protocol_ranges_string
           value: "10.42.0.0/16,10.43.0.0/16"
 
-  - it: ip.proxy_protocol_ranges appends the tcp proxy as a /32 when behindTcpProxy is true
+  - it: ip.public_proxy_protocol_ranges appends the tcp proxy as a /32 when behindTcpProxy is true
     set:
       behindTcpProxy: true
-      tcpProxyIp: 192.168.1.2
+      publicTcpProxyIp: 192.168.1.2
     asserts:
       - equal:
-          path: data\.ip_proxy_protocol_ranges_count
+          path: data\.ip_public_proxy_protocol_ranges_count
           value: "3"
       - equal:
-          path: data\.ip_proxy_protocol_ranges_last
+          path: data\.ip_public_proxy_protocol_ranges_last
           value: "192.168.1.2/32"
+
+  # ----- ip.private_proxy_protocol_ranges (cluster CIDRs, plus private tcp proxy when enabled) -----
+  - it: ip.private_proxy_protocol_ranges excludes private tcp proxy when behindTcpProxy is false
+    set:
+      behindTcpProxy: false
+    asserts:
+      - equal:
+          path: data\.ip_private_proxy_protocol_ranges_count
+          value: "2"
+      - equal:
+          path: data\.ip_private_proxy_protocol_ranges_string
+          value: "10.42.0.0/16,10.43.0.0/16"
+
+  - it: ip.private_proxy_protocol_ranges appends the private tcp proxy as a /32 when behindTcpProxy is true
+    set:
+      behindTcpProxy: true
+      privateTcpProxyIp: 192.168.1.3
+    asserts:
+      - equal:
+          path: data\.ip_private_proxy_protocol_ranges_count
+          value: "3"
+      - equal:
+          path: data\.ip_private_proxy_protocol_ranges_last
+          value: "192.168.1.3/32"
 
   # ----- ip.private_ranges (local + tailscale) -----
   - it: ip.private_ranges combines the static local and tailscale ranges

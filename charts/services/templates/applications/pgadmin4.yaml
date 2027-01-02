@@ -47,13 +47,11 @@ spec:
       enabled: false
     ingress:
       enabled: true
+      ingressClassName: {{ include "app.ingressClass" (list . "pgadmin4") | quote }}
       annotations:
         homer.service.name: Administration
         homer.item.name: pgAdmin4
         homer.item.logo: "https://www.pgadmin.org/static/docs/pgadmin4-dev/docs/en_US/_build/html/_images/logo-right-128.png"
-        {{- if include "app.private" (list . "pgadmin4") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
       hosts:
         - host: pgadmin4.{{ .Values.fqdn }}
           paths:

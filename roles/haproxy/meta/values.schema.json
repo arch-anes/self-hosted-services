@@ -12,9 +12,13 @@
         "servers"
       ],
       "properties": {
-        "virtual_ip": {
+        "public_virtual_ip": {
           "type": "string",
-          "description": "Virtual IP shared by the cluster nodes. Defaults to the router LAN IP plus one."
+          "description": "Public virtual IP used by the public HAProxy. Defaults to the router LAN IP plus one."
+        },
+        "private_virtual_ip": {
+          "type": "string",
+          "description": "Private virtual IP used by the private HAProxy. Defaults to the public virtual IP plus one."
         },
         "servers": {
           "type": "object",

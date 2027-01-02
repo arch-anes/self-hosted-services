@@ -88,10 +88,8 @@ spec:
       storageClass: local-path-persistent-namespaced
     ingress:
       enabled: true
+      className: {{ include "app.ingressClass" (list . "netbox") | quote }}
       annotations:
-        {{- if include "app.private" (list . "netbox") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
         homer.service.name: Administration
         homer.item.logo: "https://raw.githubusercontent.com/netbox-community/netbox/b88b5b0b1b5b78f5a6221019ac41d7a6dd6d73b2/docs/netbox_logo_dark.svg"
       hosts:

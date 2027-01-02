@@ -103,10 +103,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "obico") | quote }}
         annotations:
-          {{- if include "app.private" (list . "obico") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Automation
           homer.item.name: obico
           homer.item.rank: "1"

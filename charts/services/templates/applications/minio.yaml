@@ -73,10 +73,8 @@ spec:
     {{- end }}
     ingress:
       enabled: true
+      ingressClassName: {{ include "app.ingressClass" (list . "minio") | quote }}
       annotations:
-        {{- if include "app.private" (list . "minio") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
         prometheus.io/probe: "false"
         homer.item.excluded: "true"
       hosts:
@@ -87,10 +85,8 @@ spec:
             - s3.{{ .Values.fqdn }}
     consoleIngress:
       enabled: true
+      ingressClassName: {{ include "app.ingressClass" (list . "minio") | quote }}
       annotations:
-        {{- if include "app.private" (list . "minio") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
         homer.service.name: Media
         homer.item.name: MinIO
         homer.item.logo: "https://cdn.prod.website-files.com/681c8426519d8db8f867c1e8/68656cb290ee4fa91989c2dc_Brand-Logo%20%E2%9C%85.svg"

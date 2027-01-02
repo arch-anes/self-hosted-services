@@ -103,10 +103,8 @@ spec:
           cpu: null
     ingress:
       enabled: true
+      className: {{ include "app.ingressClass" (list . "sparkyfitness") | quote }}
       annotations:
-        {{- if include "app.private" (list . "sparkyfitness") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
         homer.service.name: "Monitoring"
         homer.item.name: "SparkyFitness"
         homer.item.logo: "https://codewithcj.github.io/SparkyFitness/logo.png"
