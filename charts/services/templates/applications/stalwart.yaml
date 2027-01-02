@@ -24,382 +24,415 @@ metadata:
   namespace: "{{ .Values.applicationsNamespace }}"
 spec:
   chart: oci://ghcr.io/arch-anes/charts/stalwart
-  version: 3.6.0
+  version: 4.0.1
   targetNamespace: "{{ .Values.applicationsNamespace }}"
   serverSide: "true"
   forceConflicts: true
   values:
-    fullnameOverride: stalwart
-    replicaCount: 1
+    podOptions:
+      defaultAffinity: false
+    global:
+      traefik:
+        commonMiddlewares: []
     certificate:
-      secretName: "{{ .Values.fqdn }}-tls"
-      certmanager:
+      cert:
         enabled: false
-    config:
-      "@type": PostgreSql
-      host: {{ include "postgresql.host" $ }}
-      database: stalwart
-      authUsername: stalwart
-      authSecret:
-        "@type": "EnvironmentVariable"
-        variableName: POSTGRESQL_PASSWORD
-      useTls: true
-      tlsSettings:
-        "@type": Custom
-        caCertificates:
-          "@type": File
-          filePath: "/etc/postgres/tls/ca.crt"
-        certificate:
-          "@type": File
-          filePath: "/etc/postgres/tls/tls.crt"
-        privateKey:
-          "@type": File
-          filePath: "/etc/postgres/tls/tls.key"
-    runtimeConfig:
-      - "@type": upsert
-        object: Tracer
-        matchOn:
-          - "@type"
-        value:
-            stdout:
-              "@type": Stdout
-              level: info
-              events:
-                http.x-forwarded-missing: true
-              eventsPolicy: exclude
-            otel:
-              "@type": OtelHttp
-              level: debug
-              enable: {{ (include "app.enabled" (list . "tempo")) | default false }}
-              url: http://tempo.platform.svc.cluster.local:4318
-              httpAuth:
-                "@type": Unauthenticated
-              enableLogExporter: false
-              enableSpanExporter: true
-      - "@type": update
-        object: Metrics
-        value:
-            prometheus:
-              {{- if include "metrics.enabled" . }}
-              "@type": Enabled
-              authUsername: prometheus
-              authSecret:
-                "@type": EnvironmentVariable
-                variableName: METRICS_SECRET
-              {{- else }}
-              "@type": Disabled
-              {{- end }}
-      - "@type": update
-        object: BlobStore
-        value:
-            "@type": S3
-            bucket: "stalwart"
-            region:
-              "@type": Custom
-              url: http://minio:9000
-              region: us-east-1
-            accessKeyId:
-              "@type": "EnvironmentVariable"
-              variableName: BUCKET_ACCESS_KEY
-            secretKey:
-              "@type": "EnvironmentVariable"
-              variableName: BUCKET_SECRET_KEY
-            sessionToken:
-              "@type": None
-      - "@type": upsert
-        object: Directory
-        matchOn:
-          - "@type"
-        value:
-            authentik:
-              "@type": Ldap
-              description: "Authentik LDAP"
-              url: ldap://ak-outpost-ldap-outpost:389
-              baseDn: {{ include "ldap.base_dn" . }}
-              bindDn: "cn=ldapservice,{{ include "ldap.base_dn" . }}"
-              bindSecret:
+    stalwart:
+      baseConfig:
+        "@type": PostgreSql
+        host: {{ include "postgresql.host" $ }}
+        database: stalwart
+        authUsername: stalwart
+        authSecret:
+          "@type": "EnvironmentVariable"
+          variableName: POSTGRESQL_PASSWORD
+        useTls: true
+        tlsSettings:
+          "@type": Custom
+          caCertificates:
+            "@type": File
+            filePath: "/etc/postgres/tls/ca.crt"
+          certificate:
+            "@type": File
+            filePath: "/etc/postgres/tls/tls.crt"
+          privateKey:
+            "@type": File
+            filePath: "/etc/postgres/tls/tls.key"
+      runtimeConfig:
+        - "@type": upsert
+          object: Tracer
+          matchOn:
+            - "@type"
+          value:
+              stdout:
+                "@type": Stdout
+                level: info
+                events:
+                  http.x-forwarded-missing: true
+                eventsPolicy: exclude
+              otel:
+                "@type": OtelHttp
+                level: debug
+                enable: {{ (include "app.enabled" (list . "tempo")) | default false }}
+                url: http://tempo.platform.svc.cluster.local:4318
+                httpAuth:
+                  "@type": Unauthenticated
+                enableLogExporter: false
+                enableSpanExporter: true
+        - "@type": update
+          object: Metrics
+          value:
+              prometheus:
+                {{- if include "metrics.enabled" . }}
+                "@type": Enabled
+                authUsername: prometheus
+                authSecret:
+                  "@type": EnvironmentVariable
+                  variableName: METRICS_SECRET
+                {{- else }}
+                "@type": Disabled
+                {{- end }}
+        - "@type": update
+          object: BlobStore
+          value:
+              "@type": S3
+              bucket: "stalwart"
+              region:
+                "@type": Custom
+                url: http://minio:9000
+                region: us-east-1
+              accessKeyId:
                 "@type": "EnvironmentVariable"
-                variableName: LDAP_BIND_PASSWORD
-              filterLogin: "(&(objectClass=posixAccount)(|(mail=?)(mailAlias=?)))"
-              filterRecipient: "(|(mail=?)(mailAlias=?))"
-              groupClass: posixGroup
-              attrDescription:
-                sAMAccountName: true
-              attrSecretChanged:
-                pwdChangedTime: true
-      - "@type": update
-        object: Authentication
-        value:
-            directoryId: "#authentik"
-      - "@type": upsert
-        object: Domain
-        matchOn:
-          - name
-        value:
-            default:
-              name: "{{ .Values.fqdn }}"
-              dkimManagement:
-                "@type": Manual
-      - "@type": update
-        object: SystemSettings
-        value:
-            defaultDomainId: "#default"
-            defaultHostname: "mail.{{ .Values.fqdn }}"
-      - "@type": upsert
-        object: NetworkListener
-        matchOn:
-          - name
-        value:
-            smtp:
-              name: smtp
-              bind:
-                "[::]:25": true
-              protocol: smtp
-              useTls: true
-              implicitTls: true
-              overrideProxyTrustedNetworks:
-                {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
-                {{ $network }}: true
-                {{- end }}
-            smtps:
-              name: submissions
-              bind:
-                "[::]:465": true
-              protocol: smtp
-              implicitTls: true
-              overrideProxyTrustedNetworks:
-                {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
-                {{ $network }}: true
-                {{- end }}
-            imaps:
-              name: imaps
-              bind:
-                "[::]:993": true
-              protocol: imap
-              implicitTls: true
-              overrideProxyTrustedNetworks:
-                {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
-                {{ $network }}: true
-                {{- end }}
-            pop3s:
-              name: pop3s
-              bind:
-                "[::]:995": true
-              protocol: pop3
-              implicitTls: true
-              overrideProxyTrustedNetworks:
-                {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
-                {{ $network }}: true
-                {{- end }}
-      - "@type": update
-        object: Http
-        value:
-          clientIpSource: xForwardedFor
-      - "@type": upsert
-        object: Certificate
-        matchOn:
-          - certificate
-        value:
-            default:
-              certificate:
-                "@type": "File"
-                filePath: "/opt/stalwart/etc/certs/tls.crt"
-              privateKey:
-                "@type": "File"
-                filePath: "/opt/stalwart/etc/certs/tls.key"
-      - "@type": update
-        object: MtaStageAuth
-        value:
-            saslMechanisms:
-              else: "[plain, login]"
-            require:
-              else: "listener != 'smtp'"
-      - "@type": upsert
-        object: MtaRoute
-        matchOn:
-          - name
-        value:
-            relay:
-              "@type": Relay
-              name: relay
-              host: "${SMTP_HOST}"
-              port: 465
-              implicitTls: true
-              protocol: smtp
-              auth:
-                "@type": Basic
-                username: "${SMTP_NAME}"
-                secret:
+                variableName: BUCKET_ACCESS_KEY
+              secretKey:
+                "@type": "EnvironmentVariable"
+                variableName: BUCKET_SECRET_KEY
+              sessionToken:
+                "@type": None
+        - "@type": upsert
+          object: Directory
+          matchOn:
+            - "@type"
+          value:
+              authentik:
+                "@type": Ldap
+                description: "Authentik LDAP"
+                url: ldap://ak-outpost-ldap-outpost:389
+                baseDn: {{ include "ldap.base_dn" . }}
+                bindDn: "cn=ldapservice,{{ include "ldap.base_dn" . }}"
+                bindSecret:
                   "@type": "EnvironmentVariable"
-                  variableName: SMTP_PASSWORD
-      - "@type": update
-        object: MtaOutboundStrategy
-        value:
-          route:
-            match:
-              "0":
-                if: "is_local_domain(rcpt_domain)"
-                then: "'local'"
-            else: "'relay'"
-      - "@type": upsert
-        object: SpamRule
-        matchOn:
-          - name
-        value:
-            aws_ses_flagged:
-              "@type": Header
-              name: AWS_SES_FLAGGED
-              description: "Trust AWS SES Spam and Virus verdicts"
-              condition:
-                match:
-                  "0":
-                    if: "(name_lower == 'x-ses-spam-verdict' || name_lower == 'x-ses-virus-verdict') && contains(value_lower, 'fail')"
-                    then: "'AWS_SES_FLAGGED'"
-                else: "''"
-      - "@type": upsert
-        object: SpamTag
-        matchOn:
-          - tag
-        value:
-            ses_flagged:
-              "@type": Score
-              tag: AWS_SES_FLAGGED
-              score: 1000
-      - "@type": create
-        object: Action
-        value:
-            reload_settings:
-              "@type": "ReloadSettings"
-            reload_certificates:
-              "@type": "ReloadTlsCertificates"
-    env:
-      - name: POSTGRESQL_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ include "postgresql.secretName" (dict "user" "stalwart") }}
-            key: password
-      - name: STALWART_RECOVERY_ADMIN
-        valueFrom:
-          secretKeyRef:
-            name: stalwart
-            key: recovery-admin
-      - name: LDAP_BIND_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: ldap
-            key: bind_password
-      - name: BUCKET_ACCESS_KEY
-        valueFrom:
-          secretKeyRef:
-            name: stalwart
-            key: bucket-access-key
-      - name: BUCKET_SECRET_KEY
-        valueFrom:
-          secretKeyRef:
-            name: stalwart
-            key: bucket-secret-key
-      - name: SMTP_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: smtp
-            key: password
-      {{- if include "metrics.enabled" . }}
-      - name: METRICS_SECRET
-        valueFrom:
-          secretKeyRef:
-            name: stalwart-env
-            key: METRICS_SECRET
-      {{- end }}
-    secrets:
-      create: false
-    runtimeConfigJob:
+                  variableName: LDAP_BIND_PASSWORD
+                filterLogin: "(&(objectClass=posixAccount)(|(mail=?)(mailAlias=?)))"
+                filterRecipient: "(|(mail=?)(mailAlias=?))"
+                groupClass: posixGroup
+                attrDescription:
+                  sAMAccountName: true
+                attrSecretChanged:
+                  pwdChangedTime: true
+        - "@type": update
+          object: Authentication
+          value:
+              directoryId: "#authentik"
+        - "@type": upsert
+          object: Domain
+          matchOn:
+            - name
+          value:
+              default:
+                name: "{{ .Values.fqdn }}"
+                dkimManagement:
+                  "@type": Manual
+        - "@type": update
+          object: SystemSettings
+          value:
+              defaultDomainId: "#default"
+              defaultHostname: "mail.{{ .Values.fqdn }}"
+        - "@type": upsert
+          object: NetworkListener
+          matchOn:
+            - name
+          value:
+              smtp:
+                name: smtp
+                bind:
+                  "[::]:25": true
+                protocol: smtp
+                useTls: true
+                implicitTls: true
+                overrideProxyTrustedNetworks:
+                  {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
+                  {{ $network }}: true
+                  {{- end }}
+              smtps:
+                name: submissions
+                bind:
+                  "[::]:465": true
+                protocol: smtp
+                implicitTls: true
+                overrideProxyTrustedNetworks:
+                  {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
+                  {{ $network }}: true
+                  {{- end }}
+              imaps:
+                name: imaps
+                bind:
+                  "[::]:993": true
+                protocol: imap
+                implicitTls: true
+                overrideProxyTrustedNetworks:
+                  {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
+                  {{ $network }}: true
+                  {{- end }}
+              pop3s:
+                name: pop3s
+                bind:
+                  "[::]:995": true
+                protocol: pop3
+                implicitTls: true
+                overrideProxyTrustedNetworks:
+                  {{- range $network := (include "ip.private_proxy_ranges" . | fromYamlArray) }}
+                  {{ $network }}: true
+                  {{- end }}
+        - "@type": update
+          object: Http
+          value:
+            clientIpSource: xForwardedFor
+        - "@type": upsert
+          object: Certificate
+          matchOn:
+            - certificate
+          value:
+              default:
+                certificate:
+                  "@type": "File"
+                  filePath: "/opt/stalwart/etc/certs/tls.crt"
+                privateKey:
+                  "@type": "File"
+                  filePath: "/opt/stalwart/etc/certs/tls.key"
+        - "@type": update
+          object: MtaStageAuth
+          value:
+              saslMechanisms:
+                else: "[plain, login]"
+              require:
+                else: "listener != 'smtp'"
+        - "@type": upsert
+          object: MtaRoute
+          matchOn:
+            - name
+          value:
+              relay:
+                "@type": Relay
+                name: relay
+                host: "${SMTP_HOST}"
+                port: 465
+                implicitTls: true
+                protocol: smtp
+                auth:
+                  "@type": Basic
+                  username: "${SMTP_NAME}"
+                  secret:
+                    "@type": "EnvironmentVariable"
+                    variableName: SMTP_PASSWORD
+        - "@type": update
+          object: MtaOutboundStrategy
+          value:
+            route:
+              match:
+                "0":
+                  if: "is_local_domain(rcpt_domain)"
+                  then: "'local'"
+              else: "'relay'"
+        - "@type": upsert
+          object: SpamRule
+          matchOn:
+            - name
+          value:
+              aws_ses_flagged:
+                "@type": Header
+                name: AWS_SES_FLAGGED
+                description: "Trust AWS SES Spam and Virus verdicts"
+                condition:
+                  match:
+                    "0":
+                      if: "(name_lower == 'x-ses-spam-verdict' || name_lower == 'x-ses-virus-verdict') && contains(value_lower, 'fail')"
+                      then: "'AWS_SES_FLAGGED'"
+                  else: "''"
+        - "@type": upsert
+          object: SpamTag
+          matchOn:
+            - tag
+          value:
+              ses_flagged:
+                "@type": Score
+                tag: AWS_SES_FLAGGED
+                score: 1000
+        - "@type": create
+          object: Action
+          value:
+              reload_settings:
+                "@type": "ReloadSettings"
+              reload_certificates:
+                "@type": "ReloadTlsCertificates"
+    workload:
+      main:
+        replicas: 1
+        annotations:
+          reloader.stakater.com/auto: "true"
+        podSpec:
+          containers:
+            main:
+              envFrom: []
+              env:
+                POSTGRESQL_PASSWORD:
+                  secretKeyRef:
+                    name: {{ include "postgresql.secretName" (dict "user" "stalwart") }}
+                    key: password
+                    expandObjectName: false
+                STALWART_RECOVERY_ADMIN:
+                  secretKeyRef:
+                    name: stalwart
+                    key: recovery-admin
+                    expandObjectName: false
+                LDAP_BIND_PASSWORD:
+                  secretKeyRef:
+                    name: ldap
+                    key: bind_password
+                    expandObjectName: false
+                BUCKET_ACCESS_KEY:
+                  secretKeyRef:
+                    name: stalwart
+                    key: bucket-access-key
+                    expandObjectName: false
+                BUCKET_SECRET_KEY:
+                  secretKeyRef:
+                    name: stalwart
+                    key: bucket-secret-key
+                    expandObjectName: false
+                SMTP_PASSWORD:
+                  secretKeyRef:
+                    name: smtp
+                    key: password
+                    expandObjectName: false
+                {{- if include "metrics.enabled" . }}
+                METRICS_SECRET:
+                  secretKeyRef:
+                    name: stalwart-env
+                    key: METRICS_SECRET
+                    expandObjectName: false
+                {{- end }}
+      apply-config:
+        podSpec:
+          initContainers:
+            wait-for-stalwart:
+              envFrom: []
+              env:
+                SMTP_HOST:
+                  secretKeyRef:
+                    name: smtp
+                    key: hostname
+                    expandObjectName: false
+                SMTP_NAME:
+                  secretKeyRef:
+                    name: smtp
+                    key: username
+                    expandObjectName: false
+          containers:
+            apply-config:
+              envFrom: []
+              env:
+                SMTP_HOST:
+                  secretKeyRef:
+                    name: smtp
+                    key: hostname
+                    expandObjectName: false
+                SMTP_NAME:
+                  secretKeyRef:
+                    name: smtp
+                    key: username
+                    expandObjectName: false
+                STALWART_PASSWORD:
+                  secretKeyRef:
+                    name: stalwart
+                    key: default-admin-password
+                    expandObjectName: false
+    secret:
       env:
-        - name: SMTP_HOST
-          valueFrom:
-            secretKeyRef:
-              name: smtp
-              key: hostname
-        - name: SMTP_NAME
-          valueFrom:
-            secretKeyRef:
-              name: smtp
-              key: username
-      auth:
-        username: admin
-        passwordSecret:
-          name: stalwart
-          key: default-admin-password
+        enabled: false
+    persistence:
+      data:
+        enabled: true
+        type: emptyDir
+        size: null
+      certificate:
+        enabled: true
+        type: secret
+        objectName: "{{ .Values.fqdn }}-tls"
+        expandObjectName: false
+        optional: false
+      {{- include "postgresql.tlsPersistence" (dict "user" "stalwart") | nindent 6 }}
     ingress:
-      enabled: true
-      annotations:
-        {{- if include "app.private" (list . "stalwart") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
-        prometheus.io/probe: "false"
-        homer.service.name: Administration
-        homer.item.name: Stalwart
-        homer.item.logo: https://raw.githubusercontent.com/stalwartlabs/stalwart/de7f0e8e37edce397a196bf47f08f1eaa2743078/img/logo-red.svg
-      hosts:
-        - host: mail.{{ .Values.fqdn }}
-          paths:
-            - path: /
-              pathType: Prefix
-        - host: {{ .Values.fqdn }}
-          paths:
-            - path: /.well-known/
-              pathType: Prefix
-      tls:
-        - secretName: {{ .Values.fqdn }}-tls
-          hosts:
-            - mail.{{ .Values.fqdn }}
-            - {{ .Values.fqdn }}
-    traefik:
-      enabled: true
-      ports:
-        submissions:
-          match: HostSNI(`mail.{{ .Values.fqdn }}`)
-          entrypoint: smtp
-          proxyProtocol: true
-          passthroughTLS: true
-        imaptls:
-          match: HostSNI(`mail.{{ .Values.fqdn }}`)
-          entrypoint: imap
-          proxyProtocol: true
-          passthroughTLS: true
-        smtp: # MX port
-          match: HostSNI(`mail.{{ .Values.fqdn }}`)
-          entrypoint: mx
-          proxyProtocol: true
-          passthroughTLS: true
-        imap: null
-        pop3: null
-        pop3s: null
-        submission: null
-        sieve: null
-        http: null
-        https: null
-    grafana:
-      dashboards:
+      main:
+        enabled: true
+        annotations:
+          {{- if include "app.private" (list . "stalwart") }}
+          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
+          {{- end }}
+          prometheus.io/probe: "false"
+          homer.service.name: Administration
+          homer.item.name: Stalwart
+          homer.item.logo: https://raw.githubusercontent.com/stalwartlabs/stalwart/de7f0e8e37edce397a196bf47f08f1eaa2743078/img/logo-red.svg
+        hosts:
+          - host: mail.{{ .Values.fqdn }}
+            paths:
+              - path: /
+                pathType: Prefix
+          - host: {{ .Values.fqdn }}
+            paths:
+              - path: /.well-known/
+                pathType: Prefix
+        tls:
+          - secretName: {{ .Values.fqdn }}-tls
+            hosts:
+              - mail.{{ .Values.fqdn }}
+              - {{ .Values.fqdn }}
+    ingressRouteTCP:
+      smtp:
+        enabled: true
+        match: HostSNI(`mail.{{ .Values.fqdn }}`)
+        entryPoint: mx
+        proxyProtocol:
+          version: 2
+        tls:
+          passthrough: true
+      smtps:
+        enabled: true
+        match: HostSNI(`mail.{{ .Values.fqdn }}`)
+        entryPoint: smtp
+        proxyProtocol:
+          version: 2
+        tls:
+          passthrough: true
+      imaps:
+        enabled: true
+        match: HostSNI(`mail.{{ .Values.fqdn }}`)
+        entryPoint: imap
+        proxyProtocol:
+          version: 2
+        tls:
+          passthrough: true
+    configmap:
+      grafana-dashboard:
         enabled: {{ include "metrics.enabled" . | default false }}
-        labels:
-          grafana_dashboard: "1"
     resources:
       limits:
+        cpu: 0
         memory: 1Gi
       requests:
         cpu: {{ include "app.resources.cpu" (list $ "100m") }}
         memory: {{ include "app.resources.memory" (list $ "256Mi") }}
-    persistence:
-      enabled: false
-    volumes:
-      - name: logs
-        emptyDir: {}
-      {{- include "postgresql.tlsVolume" (dict "user" "stalwart") | nindent 6 }}
-    volumeMounts:
-      - name: logs
-        mountPath: /var/log/stalwart
-      {{- include "postgresql.tlsMount" (dict) | nindent 6 }}
-    extraManifests:
+    extraTpl:
       {{- if include "metrics.enabled" . }}
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
@@ -434,9 +467,10 @@ spec:
           selector:
             matchLabels:
               app.kubernetes.io/name: stalwart
-              app.kubernetes.io/component: main
+              app.kubernetes.io/instance: stalwart
+              service.name: main
           endpoints:
-            - port: http
+            - port: main
               path: /metrics/prometheus
               basicAuth:
                 username:
@@ -445,6 +479,11 @@ spec:
                 password:
                   name: stalwart-env
                   key: METRICS_SECRET
+              relabelings:
+                - action: replace
+                  sourceLabels:
+                    - __meta_kubernetes_pod_name
+                  targetLabel: instance
       {{- end }}
       - apiVersion: v1
         kind: ConfigMap
