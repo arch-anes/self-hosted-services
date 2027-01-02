@@ -39,6 +39,8 @@ spec:
         metadata:
           name: mosquitto-plain
           namespace: "{{ .Values.applicationsNamespace }}"
+          labels:
+            networking.arch-anes.io/public: {{ if include "app.private" (list . "mosquitto") }}"false"{{ else }}"true"{{ end }}
         spec:
           entryPoints:
             - mqtt
@@ -52,6 +54,8 @@ spec:
         metadata:
           name: mosquitto-secure
           namespace: "{{ .Values.applicationsNamespace }}"
+          labels:
+            networking.arch-anes.io/public: {{ if include "app.private" (list . "mosquitto") }}"false"{{ else }}"true"{{ end }}
         spec:
           entryPoints:
             - mqtts

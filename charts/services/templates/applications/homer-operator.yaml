@@ -26,10 +26,8 @@ spec:
         memory: 64Mi
     ingress:
       enabled: true
+      className: {{ include "app.ingressClass" (list . "homer_operator") | quote }}
       annotations:
-        {{- if include "app.private" (list . "homer_operator") }}
-        traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-        {{- end }}
         homer.item.excluded: "true"
       hosts:
         - host: dash.{{ .Values.fqdn }}

@@ -23,10 +23,8 @@ metadata:
   annotations:
     prometheus.io/probe: "false"
     homer.item.excluded: "true"
-    {{- if include "app.private" (list . "epicgames_freegames") }}
-    traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-    {{- end }}
 spec:
+  ingressClassName: {{ include "app.ingressClass" (list . "epicgames_freegames") | quote }}
   tls:
     - hosts:
         - epicgames-freegames.{{ .Values.fqdn }}

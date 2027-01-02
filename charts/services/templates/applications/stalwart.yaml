@@ -32,6 +32,8 @@ spec:
     podOptions:
       defaultAffinity: false
     global:
+      labels:
+        networking.arch-anes.io/public: {{ if include "app.private" (list . "stalwart") }}"false"{{ else }}"true"{{ end }}
       traefik:
         commonMiddlewares: []
     certificate:
@@ -375,10 +377,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "stalwart") | quote }}
         annotations:
-          {{- if include "app.private" (list . "stalwart") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           prometheus.io/probe: "false"
           homer.service.name: Administration
           homer.item.name: Stalwart

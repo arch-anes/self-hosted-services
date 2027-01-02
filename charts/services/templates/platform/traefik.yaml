@@ -23,6 +23,10 @@ spec:
   serverSide: "true"
   forceConflicts: true
   values:
+    ingressClass:
+      enabled: true
+      isDefaultClass: true
+      name: traefik
     extraObjects:
       - apiVersion: traefik.io/v1alpha1
         kind: Middleware
@@ -37,6 +41,8 @@ spec:
         metadata:
           name: traefik-websecure
           namespace: platform
+          labels:
+            networking.arch-anes.io/public: "true"
         spec:
           headers:
             browserXssFilter: true
@@ -49,6 +55,8 @@ spec:
         metadata:
           name: traefik-redirect-www
           namespace: platform
+          labels:
+            networking.arch-anes.io/public: "true"
         spec:
           redirectRegex:
             regex: ^https?://www\.(.*)
@@ -57,12 +65,14 @@ spec:
       - apiVersion: traefik.io/v1alpha1
         kind: Middleware
         metadata:
-          name: intranet-allowlist
+          name: traefik-https-redirect
           namespace: platform
+          labels:
+            networking.arch-anes.io/public: "true"
         spec:
-          ipAllowList:
-            sourceRange:
-              {{- include "ip.private_ranges" . | nindent 14 }}
+          redirectScheme:
+            scheme: https
+            permanent: true
       {{- if and (include "metrics.enabled" .) (include "app.enabled" (list . "alloy")) (include "app.enabled" (list . "loki")) }}
       - apiVersion: monitoring.coreos.com/v1
         kind: PrometheusRule
@@ -73,52 +83,15 @@ spec:
           groups:
             - name: traefik
               rules:
-                - alert: TraefikIntranetAllowlist403Collapsed
-                  annotations:
-                    description: 'Traefik logged no intranet-allowlist 403 responses in the last 15 minutes, or the Traefik access log metric is missing. Check the intranet-allowlist middleware and private ingress annotations.'
-                    summary: Traefik intranet allowlist 403 rate has collapsed to zero.
-                  expr: |-
-                    (
-                      sum(increase(loki_process_custom_traefik_intranet_allowlist_403_total[10m]))
-                      or vector(0)
-                    ) == 0
-                  for: 5m
-                  labels:
-                    severity: warning
                 - alert: TraefikClientIpIsGatewayOrProxy
                   annotations:
-                    description: 'Traefik logs show the gateway IP {{ .Values.gatewayIp }}{{ if .Values.behindTcpProxy }} or the TCP proxy IP {{ .Values.tcpProxyIp }}{{ end }} as the client IP. Proxy protocol or forwarded headers may be broken, causing trusted-network bypasses.'
+                    description: 'Traefik logs show the gateway IP {{ .Values.gatewayIp }}{{ if .Values.behindTcpProxy }} or the TCP proxy IPs {{ .Values.publicTcpProxyIp }} and {{ .Values.privateTcpProxyIp }}{{ end }} as the client IP. Proxy protocol or forwarded headers may be broken.'
                     summary: Traefik is logging a gateway or TCP proxy IP as the client IP.
                   expr: |-
                     sum(loki_process_custom_traefik_bad_client_ip_total) > 0
                   for: 1m
                   labels:
                     severity: critical
-      {{- end }}
-      {{- if (include "app.enabled" (list . "crowdsec")) }}
-      - apiVersion: traefik.io/v1alpha1
-        kind: Middleware
-        metadata:
-          name: crowdsec
-          namespace: platform
-        spec:
-          plugin:
-            crowdsec-bouncer-traefik-plugin:
-              enabled: true
-              crowdsecAppsecEnabled: true
-              crowdsecAppsecHost: crowdsec-appsec-service:7422
-              crowdsecAppsecFailureBlock: false
-              crowdsecAppsecUnreachableBlock: false
-              crowdsecMode: stream
-              crowdsecLapiScheme: http
-              crowdsecLapiHost: crowdsec-service:8080
-              crowdsecLapiKeyFile: /etc/traefik/secrets/crowdsec/bouncer_key
-              updateMaxFailure: 10
-              redisCacheEnabled: false
-              forwardedHeadersTrustedIPs:
-                {{- include "ip.public_proxy_ranges" . | nindent 16 }}
-              clientTrustedIPs:
-                {{- include "ip.private_ranges" . | nindent 16 }}
       {{- end }}
       {{- if (include "app.enabled" (list . "vpa")) }}
       - apiVersion: autoscaling.k8s.io/v1
@@ -144,6 +117,228 @@ spec:
                 maxAllowed:
                   memory: 2Gi
       {{- end }}
+    deployment:
+      kind: DaemonSet
+      {{- if (include "app.enabled" (list . "vpa")) }}
+      goMemLimitPercentage: 0
+      {{- end }}
+    {{- if (include "app.enabled" (list . "vpa")) }}
+    env:
+      - name: GOMEMLIMIT
+        valueFrom:
+          resourceFieldRef:
+            divisor: "1"
+            resource: limits.memory
+    {{- end }}
+    global:
+      checkNewVersion: false
+    tlsOptions:
+      default:
+        minVersion: VersionTLS13
+    accessLog:
+      enabled: true
+      addInternals: true
+      fields:
+        headers:
+          defaultMode: keep
+    metrics:
+      addInternals: {{ include "metrics.enabled" . | default false }}
+      prometheus:
+        service:
+          enabled: {{ include "metrics.enabled" . | default false }}
+        serviceMonitor:
+          enabled: {{ include "metrics.enabled" . | default false }}
+    {{- if (include "app.enabled" (list . "tempo")) }}
+    tracing:
+      capturedRequestHeaders:
+        - "X-Real-Ip"
+        - "X-Forwarded-For"
+        - "True-Client-IP"
+        - "CF-Connecting-IP"
+      otlp:
+        enabled: true
+        http:
+          enabled: true
+          endpoint: http://tempo:4318/v1/traces
+    {{- end }}
+    nodeSelector:
+      public: "true"
+    ingressRoute:
+      healthcheck:
+        enabled: true
+        annotations:
+          homer.item.excluded: "true"
+      dashboard:
+        enabled: true
+        annotations:
+          homer.service.name: Monitoring
+          homer.service.icon: "fas fa-heartbeat"
+          homer.service.rank: "6"
+          homer.item.name: "Traefik Dashboard"
+          homer.item.logo: "https://raw.githubusercontent.com/traefik/traefik/aa8eb1af6eb5457516169315676ec22f968e727d/webui/public/app-logo-128x128.png"
+        matchRule: Host(`traefik.{{ .Values.fqdn }}`)
+        middlewares:
+          - name: platform-cluster-admin-authentication@kubernetescrd
+        entryPoints:
+          - web
+          - websecure
+        tls:
+          secretName: "{{ .Values.fqdn }}-tls"
+    providers:
+      kubernetesCRD:
+        allowCrossNamespace: true
+      kubernetesIngress:
+        ingressClass: ""
+        # This release also serves traefik-public Ingresses for LAN and
+        # Tailscale clients. Leave status publication to the public release so
+        # two controllers do not fight over the same Ingress status.
+        publishedService:
+          enabled: false
+    service:
+      spec:
+        externalTrafficPolicy: {{ if .Values.behindTcpProxy }}Local{{ else }}Cluster{{ end }}
+    ports:
+      traefik:
+        expose:
+          default: true
+        exposedPort: 9000
+      web:
+        exposedPort: 80
+        http:
+          middlewares:
+            - platform-traefik-https-redirect@kubernetescrd
+        {{- if .Values.behindTcpProxy }}
+        proxyProtocol:
+          trustedIPs:
+            # HAProxy uses privateTcpProxyIp, while K3s ServiceLB can SNAT
+            # cross-node traffic to a cluster pod or service address.
+            {{- include "ip.private_proxy_protocol_ranges" . | nindent 12 }}
+        forwardedHeaders:
+          trustedIPs:
+            {{- include "ip.private_proxy_protocol_ranges" . | nindent 12 }}
+        {{- end }}
+      websecure:
+        exposedPort: 443
+        {{- if .Values.behindTcpProxy }}
+        proxyProtocol:
+          trustedIPs:
+            {{- include "ip.private_proxy_protocol_ranges" . | nindent 12 }}
+        forwardedHeaders:
+          trustedIPs:
+            {{- include "ip.private_proxy_protocol_ranges" . | nindent 12 }}
+        {{- end }}
+        transport:
+          respondingTimeouts:
+            readTimeout: 0
+        http:
+          middlewares:
+            - platform-traefik-redirect-www@kubernetescrd
+            - platform-traefik-websecure@kubernetescrd
+          tls:
+            enabled: true
+        http3:
+          enabled: true
+      {{- range list
+        (dict "name" "imap" "port" 993 "exposedPort" 10993)
+        (dict "name" "smtp" "port" 465 "exposedPort" 10465)
+        (dict "name" "mx" "port" 2465 "exposedPort" 12465)
+        (dict "name" "mqtt" "port" 1883 "exposedPort" 11883)
+        (dict "name" "mqtts" "port" 8883 "exposedPort" 18883) }}
+      {{ .name }}:
+        {{- if $.Values.behindTcpProxy }}
+        proxyProtocol:
+          trustedIPs:
+            {{- include "ip.private_proxy_protocol_ranges" $ | nindent 12 }}
+        {{- end }}
+        port: {{ .port }}
+        expose:
+          default: true
+        exposedPort: {{ .exposedPort }}
+        protocol: TCP
+        transport:
+          respondingTimeouts:
+            readTimeout: 0
+            idleTimeout: 1h
+      {{- end }}
+    resources:
+      requests:
+        memory: {{ include "app.resources.memory" (list $ "512Mi") }}
+        cpu: {{ include "app.resources.cpu" (list $ "1000m") }}
+      limits:
+        memory: 512Mi
+
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: traefik-public
+  namespace: platform
+spec:
+  chart: traefik
+  repo: https://traefik.github.io/charts
+  version: 43.4.0
+  targetNamespace: platform
+  serverSide: "true"
+  forceConflicts: true
+  values:
+    ingressClass:
+      enabled: true
+      isDefaultClass: false
+      name: traefik-public
+    {{- if or (include "app.enabled" (list . "crowdsec")) (include "app.enabled" (list . "vpa")) }}
+    extraObjects:
+      {{- if (include "app.enabled" (list . "crowdsec")) }}
+      - apiVersion: traefik.io/v1alpha1
+        kind: Middleware
+        metadata:
+          name: crowdsec
+          namespace: platform
+          labels:
+            networking.arch-anes.io/public: "true"
+        spec:
+          plugin:
+            crowdsec-bouncer-traefik-plugin:
+              enabled: true
+              crowdsecAppsecEnabled: true
+              crowdsecAppsecHost: crowdsec-appsec-service:7422
+              crowdsecAppsecFailureBlock: false
+              crowdsecAppsecUnreachableBlock: false
+              crowdsecMode: stream
+              crowdsecLapiScheme: http
+              crowdsecLapiHost: crowdsec-service:8080
+              crowdsecLapiKeyFile: /etc/traefik/secrets/crowdsec/bouncer_key
+              updateMaxFailure: 10
+              redisCacheEnabled: false
+              forwardedHeadersTrustedIPs:
+                {{- include "ip.public_proxy_ranges" . | nindent 16 }}
+              clientTrustedIPs:
+                {{- include "ip.private_ranges" . | nindent 16 }}
+      {{- end }}
+      {{- if (include "app.enabled" (list . "vpa")) }}
+      - apiVersion: autoscaling.k8s.io/v1
+        kind: VerticalPodAutoscaler
+        metadata:
+          name: traefik-public
+          namespace: platform
+        spec:
+          targetRef:
+            apiVersion: apps/v1
+            kind: DaemonSet
+            name: traefik-public
+          updatePolicy:
+            minReplicas: 1
+            updateMode: InPlaceOrRecreate
+          resourcePolicy:
+            containerPolicies:
+              - containerName: traefik
+                controlledResources:
+                  - memory
+                minAllowed:
+                  memory: 512Mi
+                maxAllowed:
+                  memory: 2Gi
+      {{- end }}
+    {{- end }}
     {{- if (include "app.enabled" (list . "crowdsec")) }}
     experimental:
       plugins:
@@ -213,25 +408,12 @@ spec:
         annotations:
           homer.item.excluded: "true"
       dashboard:
-        enabled: true
-        annotations:
-          homer.service.name: Monitoring
-          homer.service.icon: "fas fa-heartbeat"
-          homer.service.rank: "6"
-          homer.item.name: "Traefik Dashboard"
-          homer.item.logo: "https://raw.githubusercontent.com/traefik/traefik/aa8eb1af6eb5457516169315676ec22f968e727d/webui/public/app-logo-128x128.png"
-        matchRule: Host(`traefik.{{ .Values.fqdn }}`)
-        middlewares:
-          - name: platform-intranet-allowlist@kubernetescrd
-          - name: platform-cluster-admin-authentication@kubernetescrd
-        entryPoints:
-          - web
-          - websecure
-        tls:
-          secretName: "{{ .Values.fqdn }}-tls"
+        enabled: false
     providers:
       kubernetesCRD:
-        allowCrossNamespace: true
+        labelSelector: networking.arch-anes.io/public=true
+      kubernetesIngress:
+        ingressClass: traefik-public
     service:
       spec:
         externalTrafficPolicy: {{ if .Values.behindTcpProxy }}Local{{ else }}Cluster{{ end }}
@@ -239,28 +421,28 @@ spec:
       traefik:
         expose:
           default: true
+        exposedPort: 9001
       web:
+        exposedPort: 9080
         http:
-          redirections:
-            entryPoint:
-              to: websecure
-              scheme: https
-              permanent: true
+          middlewares:
+            - platform-traefik-https-redirect@kubernetescrd
         {{- if .Values.behindTcpProxy }}
         proxyProtocol:
           trustedIPs:
-            # HAProxy uses tcpProxyIp, while K3s ServiceLB can SNAT
+            # HAProxy uses publicTcpProxyIp, while K3s ServiceLB can SNAT
             # cross-node traffic to a cluster pod or service address.
-            {{- include "ip.proxy_protocol_ranges" . | nindent 12 }}
+            {{- include "ip.public_proxy_protocol_ranges" . | nindent 12 }}
         forwardedHeaders:
           trustedIPs:
             {{- include "ip.public_proxy_ranges" . | nindent 12 }}
         {{- end }}
       websecure:
+        exposedPort: 9443
         {{- if .Values.behindTcpProxy }}
         proxyProtocol:
           trustedIPs:
-            {{- include "ip.proxy_protocol_ranges" . | nindent 12 }}
+            {{- include "ip.public_proxy_protocol_ranges" . | nindent 12 }}
         forwardedHeaders:
           trustedIPs:
             {{- include "ip.public_proxy_ranges" . | nindent 12 }}
@@ -279,17 +461,22 @@ spec:
             enabled: true
         http3:
           enabled: true
-      {{- range $name, $port := dict "imap" 993 "smtp" 465 "mx" 2465 "mqtt" 1883 "mqtts" 8883 }}
-      {{ $name }}:
+      {{- range list
+        (dict "name" "imap" "port" 993 "exposedPort" 9993)
+        (dict "name" "smtp" "port" 465 "exposedPort" 9465)
+        (dict "name" "mx" "port" 2465 "exposedPort" 2465)
+        (dict "name" "mqtt" "port" 1883 "exposedPort" 1883)
+        (dict "name" "mqtts" "port" 8883 "exposedPort" 8883) }}
+      {{ .name }}:
         {{- if $.Values.behindTcpProxy }}
         proxyProtocol:
           trustedIPs:
-            {{- include "ip.proxy_protocol_ranges" $ | nindent 12 }}
+            {{- include "ip.public_proxy_protocol_ranges" $ | nindent 12 }}
         {{- end }}
-        port: {{ $port }}
+        port: {{ .port }}
         expose:
           default: true
-        exposedPort: {{ $port }}
+        exposedPort: {{ .exposedPort }}
         protocol: TCP
         transport:
           respondingTimeouts:

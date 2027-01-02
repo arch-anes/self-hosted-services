@@ -18,13 +18,31 @@ defaults
     option log-health-checks
     option dontlognull
     option dontlog-normal
-    source {{ prepare_detect_haproxy_virtual_ip }}
 
+# Public listeners: WAN traffic reaches this virtual IP through the router's
+# port forwards. They may only reach the public Traefik release.
 {% for service in haproxy_services %}
-frontend {{ service.name }}-in
-    bind {{ prepare_detect_haproxy_virtual_ip }}:{{ service.port }}
+frontend public_{{ service.name }}
+    bind {{ prepare_detect_haproxy_public_ip }}:{{ service.port }}
     mode tcp
-    default_backend {{ service.name }}-servers
+    default_backend public-{{ service.name }}-servers
+{% if service.timeouts is defined %}
+    timeout client  {{ service.timeouts[0] }}
+    timeout server  {{ service.timeouts[1] }}
+{% endif %}
+{% if service.client_timeout is defined %}
+    timeout client {{ service.client_timeout }}
+{% endif %}
+
+{% endfor %}
+# Private listeners: LAN and Tailscale clients use this virtual IP. It is
+# never forwarded from the WAN and may reach the private Traefik release,
+# which also serves public applications.
+{% for service in haproxy_services %}
+frontend private_{{ service.name }}
+    bind {{ prepare_detect_haproxy_private_ip }}:{{ service.port }}
+    mode tcp
+    default_backend private-{{ service.name }}-servers
 {% if service.timeouts is defined %}
     timeout client  {{ service.timeouts[0] }}
     timeout server  {{ service.timeouts[1] }}
@@ -35,20 +53,43 @@ frontend {{ service.name }}-in
 
 {% endfor %}
 {% for service in haproxy_services %}
-backend {{ service.name }}-servers
+backend public-{{ service.name }}-servers
     mode tcp
     balance roundrobin
+    source {{ prepare_detect_haproxy_public_ip }}
 {% if service.check == 'http' %}
     option httpchk
-    http-check connect port 8080
+    http-check connect port 9001
     http-check send meth GET uri /ping
 {% else %}
     option tcp-check
-    tcp-check connect port {{ service.port }}
+    tcp-check connect port {{ service.public_backend_port }}
 {% endif %}
     default-server inter 3s fall 3 rise 2
 {% for server_name, ip in haproxy.servers.items() %}
-    server {{ server_name }} {{ ip }}:{{ service.port }} send-proxy-v2 check
+    server {{ server_name }} {{ ip }}:{{ service.public_backend_port }} send-proxy-v2 check
+{% endfor %}
+{% if service.server_timeout is defined %}
+    timeout server {{ service.server_timeout }}
+{% endif %}
+
+{% endfor %}
+{% for service in haproxy_services %}
+backend private-{{ service.name }}-servers
+    mode tcp
+    balance roundrobin
+    source {{ prepare_detect_haproxy_private_ip }}
+{% if service.check == 'http' %}
+    option httpchk
+    http-check connect port 9000
+    http-check send meth GET uri /ping
+{% else %}
+    option tcp-check
+    tcp-check connect port {{ service.private_backend_port }}
+{% endif %}
+    default-server inter 3s fall 3 rise 2
+{% for server_name, ip in haproxy.servers.items() %}
+    server {{ server_name }} {{ ip }}:{{ service.private_backend_port }} send-proxy-v2 check
 {% endfor %}
 {% if service.server_timeout is defined %}
     timeout server {{ service.server_timeout }}

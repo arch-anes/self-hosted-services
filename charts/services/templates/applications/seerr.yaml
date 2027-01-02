@@ -43,10 +43,8 @@ spec:
     ingress:
       main:
         enabled: true
+        ingressClassName: {{ include "app.ingressClass" (list . "jellyseerr") | quote }}
         annotations:
-          {{- if include "app.private" (list . "jellyseerr") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Arr
           homer.service.logo: "fas fa-ship"
           homer.service.rank: "3"

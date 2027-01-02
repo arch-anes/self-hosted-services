@@ -1,16 +1,32 @@
 # code: language=ansible
 ---
 
-- name: Configure virtual IP interface for HAProxy
+- name: Remove legacy HAProxy virtual IP interface
+  community.openwrt.uci:
+    command: absent
+    config: network
+    name: haproxy_vip
+    type: interface
+    autocommit: true
+  notify: Reload network
+
+- name: Configure virtual IP interfaces for HAProxy
   community.openwrt.uci:
     command: section
     config: network
-    name: haproxy_vip
+    name: "{{ item.name }}"
     type: interface
     value:
       proto: static
       device: br-lan
-      ipaddr: "{{ prepare_detect_haproxy_virtual_ip }}"
+      ipaddr: "{{ item.ip }}"
       netmask: 255.255.255.0
     autocommit: true
+  loop:
+    - name: haproxy_public_vip
+      ip: "{{ prepare_detect_haproxy_public_ip }}"
+    - name: haproxy_private_vip
+      ip: "{{ prepare_detect_haproxy_private_ip }}"
+  loop_control:
+    label: "{{ item.name }}"
   notify: Reload network

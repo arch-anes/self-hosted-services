@@ -10,7 +10,8 @@
     "storageLocation",
     "fqdn",
     "behindTcpProxy",
-    "tcpProxyIp",
+    "publicTcpProxyIp",
+    "privateTcpProxyIp",
     "gatewayIp",
     "enableAllApplicationsByDefault",
     "makeAllApplicationsPrivateByDefault",
@@ -59,13 +60,22 @@
       "title": "Behind TCP proxy",
       "description": "Enable proxy protocol and trusted proxy headers when ingress traffic passes through HAProxy or another TCP proxy."
     },
-    "tcpProxyIp": {
+    "publicTcpProxyIp": {
       "type": "string",
-      "title": "TCP proxy IPv4 address",
-      "description": "IPv4 address of the TCP proxy.",
+      "title": "Public TCP proxy IPv4 address",
+      "description": "IPv4 address of the public HAProxy TCP proxy.",
       "format": "ipv4",
       "examples": [
         "192.168.1.2"
+      ]
+    },
+    "privateTcpProxyIp": {
+      "type": "string",
+      "title": "Private TCP proxy IPv4 address",
+      "description": "IPv4 address of the private HAProxy TCP proxy.",
+      "format": "ipv4",
+      "examples": [
+        "192.168.1.3"
       ]
     },
     "gatewayIp": {
@@ -85,7 +95,7 @@
     "makeAllApplicationsPrivateByDefault": {
       "type": "boolean",
       "title": "Make all applications private by default",
-      "description": "Default privacy for applications that do not set applications.<app>.private. Private applications only allow intranet traffic."
+      "description": "Default privacy for applications that do not set applications.<app>.private. Private applications are only exposed through the private ingress path."
     },
     "highAvailability": {
       "type": "boolean",
@@ -400,7 +410,7 @@
     "private": {
       "type": "boolean",
       "title": "Private",
-      "description": "Restrict ingress to intranet clients. When unset, makeAllApplicationsPrivateByDefault decides."
+      "description": "Expose only through the private ingress path. When unset, makeAllApplicationsPrivateByDefault decides."
     },
     "gpuVendor": {
       "type": [

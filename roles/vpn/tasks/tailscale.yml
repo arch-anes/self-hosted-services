@@ -27,6 +27,6 @@
     tailscale_args: >-
       --accept-dns=false
       {{ '' if prepare_detect_is_openwrt else '--netfilter-mode=off' }}
-      {{ '--advertise-routes=' ~ prepare_detect_haproxy_virtual_ip ~ '/32' if prepare_detect_is_openwrt else '' }}
+      {{ '--advertise-routes=' ~ prepare_detect_haproxy_private_ip ~ '/32' if prepare_detect_is_openwrt else '' }}
       {{ '--advertise-exit-node' if tailscale_exit_node | default(false) else '' }}
       {{ '--login-server http://' ~ hostvars[vpn_headscale_host]['ansible_facts']['default_ipv4']['address'] ~ ':8080' if vpn_headscale_host != 'localhost' else '' }}

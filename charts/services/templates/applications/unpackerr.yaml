@@ -98,10 +98,8 @@ spec:
     ingress:
       main:
         enabled: {{ .Values.applications.unpackerr.dashboard.enabled }}
+        ingressClassName: {{ include "app.ingressClass" (list . "unpackerr") | quote }}
         annotations:
-          {{- if include "app.private" (list . "unpackerr") }}
-          traefik.ingress.kubernetes.io/router.middlewares: platform-intranet-allowlist@kubernetescrd
-          {{- end }}
           homer.service.name: Arr
           homer.item.name: Unpackerr
           homer.item.logo: "https://unpackerr.zip/img/icon.png"
